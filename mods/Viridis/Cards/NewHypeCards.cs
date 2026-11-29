@@ -182,6 +182,9 @@ public sealed class StreetTreeStream : PlaceholderArtCard, IHypeCard
 {
     public StreetTreeStream() : base(3, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy) { }
 
+    public override CardAssetProfile AssetProfile =>
+        new(PortraitPath: $"{ModEntry.ResPath}/images/cards/street_tree_stream.ctex");
+
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(10m, ValueProp.Move)];
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>

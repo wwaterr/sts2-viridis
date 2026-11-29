@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Interop.AutoRegistration;
+using STS2RitsuLib.Scaffolding.Content;
 using Viridis.Cultivate;
 using Viridis.Hype;
 using Viridis.Pools;
@@ -18,6 +19,9 @@ namespace Viridis.Cards;
 public sealed class ToiletPaper : PlaceholderArtCard
 {
     public ToiletPaper() : base(0, CardType.Skill, CardRarity.Common, TargetType.Self) { }
+
+    public override CardAssetProfile AssetProfile =>
+        new(PortraitPath: $"{ModEntry.ResPath}/images/cards/toilet_paper.ctex");
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { AntiStompKeyword.Value };
 
@@ -36,6 +40,9 @@ public sealed class ToiletPaper : PlaceholderArtCard
 public sealed class Protection : PlaceholderArtCard
 {
     public Protection() : base(1, CardType.Skill, CardRarity.Common, TargetType.Self) { }
+
+    public override CardAssetProfile AssetProfile =>
+        new(PortraitPath: $"{ModEntry.ResPath}/images/cards/protection.ctex");
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { ViewerCountKeyword.Value };
 
