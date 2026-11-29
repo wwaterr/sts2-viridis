@@ -133,7 +133,11 @@ public sealed class WowXiaolv : PlaceholderArtCard, IHypeCard
             .Execute(ctx);
     }
 
-    protected override void OnUpgrade() => DynamicVars.ExtraDamage.UpgradeValueBy(1m);
+    protected override void OnUpgrade()
+    {
+        DynamicVars.CalculationBase.UpgradeValueBy(2m);
+        DynamicVars.ExtraDamage.UpgradeValueBy(1m);
+    }
 
     private static int CountRelevant(Player player)
     {
