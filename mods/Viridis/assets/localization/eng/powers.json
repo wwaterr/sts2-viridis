@@ -82,5 +82,11 @@
     "VIRIDIS_POWER_OVERWATER_POWER.title": "Overwater",
     "VIRIDIS_POWER_OVERWATER_POWER.description": "Whenever you Cultivate a card, Wither it to gain {Amount} Energy and draw 1 card.",
     "VIRIDIS_POWER_DAY0_POWER.title": "Day0",
-    "VIRIDIS_POWER_DAY0_POWER.description": "At the start of next turn, lose 2 Energy and draw 2 fewer cards."
+    "VIRIDIS_POWER_DAY0_POWER.description": "At the start of next turn, lose 2 Energy and draw 2 fewer cards.",
+    "VIRIDIS_POWER_MANGO_POWER.title": "Mulberry",
+    "VIRIDIS_POWER_MANGO_POWER.description": "At the end of your next turn, deal {Amount} damage to ALL enemies.",
+    "VIRIDIS_POWER_YEW_POWER.title": "Yew",
+    "VIRIDIS_POWER_YEW_POWER.description": "Whenever you are hit by an attack this turn, gain 1 Energy and draw 1 card at the start of your next turn.",
+    "VIRIDIS_POWER_LONG_LEAF_FERN_POWER.title": "Long-Leaf Fern",
+    "VIRIDIS_POWER_LONG_LEAF_FERN_POWER.description": "All Long-Leaf Ferns deal {Amount} additional damage this combat."
 }

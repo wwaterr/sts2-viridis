@@ -82,5 +82,11 @@
     "VIRIDIS_POWER_OVERWATER_POWER.title": "养啥死啥",
     "VIRIDIS_POWER_OVERWATER_POWER.description": "当你栽培一张牌后，令其枯萎，获得{Amount}点能量并抽1张牌。",
     "VIRIDIS_POWER_DAY0_POWER.title": "Day0",
-    "VIRIDIS_POWER_DAY0_POWER.description": "下个回合开始时失去2点能量，少抽2张牌。"
+    "VIRIDIS_POWER_DAY0_POWER.description": "下个回合开始时失去2点能量，少抽2张牌。",
+    "VIRIDIS_POWER_MANGO_POWER.title": "桑葚",
+    "VIRIDIS_POWER_MANGO_POWER.description": "在你的下个回合的回合结束时，对所有敌人造成{Amount}点伤害。",
+    "VIRIDIS_POWER_YEW_POWER.title": "红豆杉",
+    "VIRIDIS_POWER_YEW_POWER.description": "本回合每当你被攻击命中，下回合开始时获得1点能量并抽1张牌。",
+    "VIRIDIS_POWER_LONG_LEAF_FERN_POWER.title": "长叶肾蕨",
+    "VIRIDIS_POWER_LONG_LEAF_FERN_POWER.description": "本场战斗中所有长叶肾蕨的伤害增加{Amount}点。"
 }

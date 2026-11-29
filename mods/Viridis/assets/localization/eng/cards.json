@@ -350,5 +350,20 @@
     "VIRIDIS_CARD_FULL_GREEN.smartDescription": "Put all unexhausted cards in your hand, draw pile, and discard pile whose description mentions [gold]Viewer[/gold] or [gold]Kaozi[/gold] into your hand. They cost 0 this turn.",
     "VIRIDIS_CARD_DAY0.title": "Day0",
     "VIRIDIS_CARD_DAY0.description":  "Gain {Energy:energyIcons()}. Draw {Cards:diff()} cards. At the start of next turn, lose {energyPrefix:energyIcons(2)} and draw 2 fewer cards.",
-    "VIRIDIS_CARD_DAY0.smartDescription":  "Gain {Energy:energyIcons()}. Draw {Cards:diff()} cards. At the start of next turn, lose {energyPrefix:energyIcons(2)} and draw 2 fewer cards."
+    "VIRIDIS_CARD_DAY0.smartDescription":  "Gain {Energy:energyIcons()}. Draw {Cards:diff()} cards. At the start of next turn, lose {energyPrefix:energyIcons(2)} and draw 2 fewer cards.",
+    "VIRIDIS_CARD_MULBERRY.title": "Mulberry",
+    "VIRIDIS_CARD_MULBERRY.description": "Apply {IfUpgraded:show:3|2} [gold]Vulnerable[/gold] to ALL enemies. At the end of your next turn, deal {IfUpgraded:show:75|60} damage to ALL enemies.",
+    "VIRIDIS_CARD_MULBERRY.smartDescription": "Apply {IfUpgraded:show:3|2} [gold]Vulnerable[/gold] to ALL enemies. At the end of your next turn, deal {IfUpgraded:show:75|60} damage to ALL enemies.",
+    "VIRIDIS_CARD_MABAOER.title": "Mabaoer",
+    "VIRIDIS_CARD_MABAOER.description": "Convert all your [gold]Kaozi[/gold] and [gold]Poison[/gold] into an equal amount of [gold]Regen[/gold]. After this turn ends, take an extra turn. End your turn. {IfUpgraded:show:Also convert [gold]Anti-Stomp[/gold] into an equal amount of [gold]Regen[/gold].|}",
+    "VIRIDIS_CARD_MABAOER.smartDescription": "Convert all your [gold]Kaozi[/gold] and [gold]Poison[/gold] into an equal amount of [gold]Regen[/gold]. After this turn ends, take an extra turn. End your turn. {IfUpgraded:show:Also convert [gold]Anti-Stomp[/gold] into an equal amount of [gold]Regen[/gold].|}",
+    "VIRIDIS_CARD_YEW.title": "Yew",
+    "VIRIDIS_CARD_YEW.description": "Gain {IfUpgraded:show:20|16} [gold]Block[/gold]. Whenever you are hit by an attack this turn, gain 1 Energy and draw 1 additional card at the start of your next turn.",
+    "VIRIDIS_CARD_YEW.smartDescription": "Gain {IfUpgraded:show:20|16} [gold]Block[/gold]. Whenever you are hit by an attack this turn, gain 1 Energy and draw 1 additional card at the start of your next turn.",
+    "VIRIDIS_CARD_BRACKEN_FERN.title": "Bracken Fern",
+    "VIRIDIS_CARD_BRACKEN_FERN.description": "Deal {IfUpgraded:show:9|6} damage. Deal 1 additional hit for each 0-cost card you have played this combat.",
+    "VIRIDIS_CARD_BRACKEN_FERN.smartDescription": "Deal {IfUpgraded:show:9|6} damage. Deal 1 additional hit for each 0-cost card you have played this combat.",
+    "VIRIDIS_CARD_LONG_LEAF_FERN.title": "Long-Leaf Fern",
+    "VIRIDIS_CARD_LONG_LEAF_FERN.description": "Deal {IfUpgraded:show:16|12} damage. All Long-Leaf Ferns deal {IfUpgraded:show:7|5} additional damage this combat. Add a copy of this card to your discard pile and draw pile.",
+    "VIRIDIS_CARD_LONG_LEAF_FERN.smartDescription": "Deal {IfUpgraded:show:16|12} damage. All Long-Leaf Ferns deal {IfUpgraded:show:7|5} additional damage this combat. Add a copy of this card to your discard pile and draw pile."
 }
