@@ -133,14 +133,20 @@ public sealed class LongLeafFern : AncientPlaceholderArtCard
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(12m, ValueProp.Move),
+        new CalculationBaseVar(12m),
+        new ExtraDamageVar(1m),
+        new CalculatedDamageVar(ValueProp.Move)
+            .WithMultiplier((card, _) => card.Owner.Creature.GetPower<LongLeafFernPower>()?.Amount ?? 0),
         new PowerVar<LongLeafFernPower>(5m),
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        var bonus = play.Player.Creature.GetPower<LongLeafFernPower>()?.Amount ?? 0;
-        await Hit(ctx, play, play.Target!, DynamicVars.Damage.BaseValue + bonus);
+        await DamageCmd.Attack(DynamicVars.CalculatedDamage)
+            .FromCard(this, play)
+            .Targeting(play.Target!)
+            .WithHitFx("vfx/vfx_attack_slash")
+            .Execute(ctx);
         await Apply<LongLeafFernPower>(ctx, play, play.Player.Creature, DynamicVars["LongLeafFernPower"].BaseValue);
 
         var combat = play.Player.Creature.CombatState;
@@ -161,7 +167,7 @@ public sealed class LongLeafFern : AncientPlaceholderArtCard
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(4m);
+        DynamicVars.CalculationBase.UpgradeValueBy(4m);
         DynamicVars["LongLeafFernPower"].UpgradeValueBy(2m);
     }
 }

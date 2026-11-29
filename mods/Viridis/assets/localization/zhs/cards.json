@@ -355,15 +355,15 @@
     "VIRIDIS_CARD_MULBERRY.description": "给予所有敌人{IfUpgraded:show:3|2}层[gold]易伤[/gold]。在你的下个回合的回合结束时，对所有敌人造成{IfUpgraded:show:75|60}点伤害。",
     "VIRIDIS_CARD_MULBERRY.smartDescription": "给予所有敌人{IfUpgraded:show:3|2}层[gold]易伤[/gold]。在你的下个回合的回合结束时，对所有敌人造成{IfUpgraded:show:75|60}点伤害。",
     "VIRIDIS_CARD_MABAOER.title": "马瓟儿",
-    "VIRIDIS_CARD_MABAOER.description": "将你的所有[gold]考子[/gold]和[gold]中毒[/gold]转化为等量的[gold]再生[/gold]。在本回合结束后，额外获得一回合。结束你的回合。{IfUpgraded:show:同时将[gold]反踩[/gold]转化为等量[gold]再生[/gold]。|}",
-    "VIRIDIS_CARD_MABAOER.smartDescription": "将你的所有[gold]考子[/gold]和[gold]中毒[/gold]转化为等量的[gold]再生[/gold]。在本回合结束后，额外获得一回合。结束你的回合。{IfUpgraded:show:同时将[gold]反踩[/gold]转化为等量[gold]再生[/gold]。|}",
+    "VIRIDIS_CARD_MABAOER.description": "{IfUpgraded:show:将你的所有[gold]考子[/gold]，[gold]反踩[/gold]和[gold]中毒[/gold]转化为等量的[gold]再生[/gold]。|将你的所有[gold]考子[/gold]和[gold]中毒[/gold]转化为等量的[gold]再生[/gold]。}在本回合结束后，额外获得一回合。结束你的回合。",
+    "VIRIDIS_CARD_MABAOER.smartDescription": "{IfUpgraded:show:将你的所有[gold]考子[/gold]，[gold]反踩[/gold]和[gold]中毒[/gold]转化为等量的[gold]再生[/gold]。|将你的所有[gold]考子[/gold]和[gold]中毒[/gold]转化为等量的[gold]再生[/gold]。}在本回合结束后，额外获得一回合。结束你的回合。",
     "VIRIDIS_CARD_YEW.title": "红豆杉",
-    "VIRIDIS_CARD_YEW.description": "获得{IfUpgraded:show:20|16}点[gold]格挡[/gold]。本回合每当你被攻击命中，下回合开始时便获得1点能量并额外抽1张牌。",
-    "VIRIDIS_CARD_YEW.smartDescription": "获得{IfUpgraded:show:20|16}点[gold]格挡[/gold]。本回合每当你被攻击命中，下回合开始时便获得1点能量并额外抽1张牌。",
+    "VIRIDIS_CARD_YEW.description": "获得{IfUpgraded:show:20|16}点[gold]格挡[/gold]。本回合每当你被攻击命中，下回合开始时便获得{energyPrefix:energyIcons(1)}并额外抽1张牌。",
+    "VIRIDIS_CARD_YEW.smartDescription": "获得{IfUpgraded:show:20|16}点[gold]格挡[/gold]。本回合每当你被攻击命中，下回合开始时便获得{energyPrefix:energyIcons(1)}并额外抽1张牌。",
     "VIRIDIS_CARD_BRACKEN_FERN.title": "欧洲蕨",
     "VIRIDIS_CARD_BRACKEN_FERN.description": "造成{IfUpgraded:show:9|6}点伤害。本场战斗中你每打出过一张费用为0的牌，就额外造成一次伤害。",
     "VIRIDIS_CARD_BRACKEN_FERN.smartDescription": "造成{IfUpgraded:show:9|6}点伤害。本场战斗中你每打出过一张费用为0的牌，就额外造成一次伤害。",
     "VIRIDIS_CARD_LONG_LEAF_FERN.title": "长叶肾蕨",
-    "VIRIDIS_CARD_LONG_LEAF_FERN.description": "造成{IfUpgraded:show:16|12}点伤害。本场战斗中所有长叶肾蕨卡牌的伤害增加{IfUpgraded:show:7|5}点。将一张此牌的复制品加入你的弃牌堆和抽牌堆。",
-    "VIRIDIS_CARD_LONG_LEAF_FERN.smartDescription": "造成{IfUpgraded:show:16|12}点伤害。本场战斗中所有长叶肾蕨卡牌的伤害增加{IfUpgraded:show:7|5}点。将一张此牌的复制品加入你的弃牌堆和抽牌堆。"
+    "VIRIDIS_CARD_LONG_LEAF_FERN.description": "造成{CalculatedDamage:diff()}点伤害。本场战斗中所有长叶肾蕨卡牌的伤害增加{IfUpgraded:show:7|5}点。将一张此牌的复制品加入你的弃牌堆和抽牌堆。",
+    "VIRIDIS_CARD_LONG_LEAF_FERN.smartDescription": "造成{CalculatedDamage:diff()}点伤害。本场战斗中所有长叶肾蕨卡牌的伤害增加{IfUpgraded:show:7|5}点。将一张此牌的复制品加入你的弃牌堆和抽牌堆。"
 }
