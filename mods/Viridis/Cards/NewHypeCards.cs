@@ -5,9 +5,12 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Interop.AutoRegistration;
 using STS2RitsuLib.Scaffolding.Content;
@@ -22,31 +25,28 @@ public sealed class LikeYou : PlaceholderArtCard, IHypeCard
 {
     public LikeYou() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
 
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-    [
-        new EnergyVar(2),
-        new PowerVar<KaoziPower>(2m),
-    ];
-
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
     [
+        HoverTipFactory.FromCard<Joy>(),
         HoverTipFactory.FromPower<KaoziPower>(),
         HoverTipFactory.FromKeyword(ViewerCountKeyword.Value),
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        await Energy(ctx, play, (int)DynamicVars.Energy.BaseValue);
-        await CardPileCmd.Draw(ctx, 1m, play.Player);
-        await Apply<KaoziPower>(ctx, play, play.Player.Creature, DynamicVars["KaoziPower"].BaseValue);
-    }
-
-    protected override void OnUpgrade()
-    {
-        DynamicVars.Energy.UpgradeValueBy(1m);
-        DynamicVars["KaoziPower"].UpgradeValueBy(1m);
+        var state = play.Player.Creature.CombatState!;
+        var joys = new List<CardModel>();
+        for (var i = 0; i < 2; i++)
+        {
+            var joy = state.CreateCard<Joy>(play.Player);
+            if (IsUpgraded)
+                CardCmd.Upgrade(joy, CardPreviewStyle.None);
+            joys.Add(joy);
+        }
+        await CardPileCmd.AddGeneratedCardsToCombat(joys, PileType.Hand, play.Player);
+        await Apply<KaoziPower>(ctx, play, play.Player.Creature, 2m);
     }
 }
 
@@ -128,6 +128,10 @@ public sealed class EssentialFlirtingPower : ModPowerTemplate
     public override PowerType Type => PowerType.Buff;
 
     public override PowerStackType StackType => PowerStackType.Single;
+
+    public override LocString Title => new("powers", "VIRIDIS_POWER_ESSENTIAL_FLIRTING_POWER.title");
+
+    public override LocString Description => new("powers", "VIRIDIS_POWER_ESSENTIAL_FLIRTING_POWER.description");
 
     public override async Task AfterPowerAmountChanged(PlayerChoiceContext ctx, PowerModel power, decimal amount,
         Creature? applier, CardModel? cardSource)

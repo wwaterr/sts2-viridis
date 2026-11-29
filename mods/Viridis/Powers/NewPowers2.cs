@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
@@ -20,6 +21,9 @@ public sealed class CedarPower : PowerModel
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
 
+    public override LocString Title => new("powers", "VIRIDIS_POWER_CEDAR_POWER.title");
+    public override LocString Description => new("powers", "VIRIDIS_POWER_CEDAR_POWER.description");
+
     public override async Task AfterDamageReceived(
         PlayerChoiceContext choiceContext,
         Creature target,
@@ -28,7 +32,7 @@ public sealed class CedarPower : PowerModel
         Creature? dealer,
         CardModel? cardSource)
     {
-        if (target != Owner || !props.HasFlag(ValueProp.Move) || result.UnblockedDamage <= 0m)
+        if (target != Owner || !props.HasFlag(ValueProp.Move))
             return;
         await CreatureCmd.GainBlock(Owner, Amount, ValueProp.Move, null);
     }
@@ -39,6 +43,9 @@ public sealed class FlightPower : PowerModel
 {
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
+
+    public override LocString Title => new("powers", "VIRIDIS_POWER_FLIGHT_POWER.title");
+    public override LocString Description => new("powers", "VIRIDIS_POWER_FLIGHT_POWER.description");
 
     public override decimal ModifyDamageMultiplicative(
         Creature? target,

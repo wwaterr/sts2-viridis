@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
@@ -24,6 +25,19 @@ public sealed class ClimbHill : PlaceholderArtCard, IHypeCard
     [
         new PowerVar<FlightPower>(1m),
     ];
+
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips => IsUpgraded
+        ?
+        [
+            HoverTipFactory.FromPower<FlightPower>(),
+            HoverTipFactory.FromPower<KaoziPower>(),
+        ]
+        :
+        [
+            HoverTipFactory.FromPower<FlightPower>(),
+            HoverTipFactory.FromPower<KaoziPower>(),
+            HoverTipFactory.FromPower<AntiStompPower>(),
+        ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
@@ -104,22 +118,22 @@ public sealed class WowXiaolv : PlaceholderArtCard, IHypeCard
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(6m, ValueProp.Move),
-        new IntVar("Bonus", 3m),
+        new CalculationBaseVar(6m),
+        new ExtraDamageVar(3m),
+        new CalculatedDamageVar(ValueProp.Move)
+            .WithMultiplier((card, _) => CountRelevant(card.Owner)),
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        var count = CountRelevant(play.Player);
-        var damage = DynamicVars.Damage.BaseValue + DynamicVars["Bonus"].BaseValue * count;
-        await Hit(ctx, play, play.Target!, damage);
+        await DamageCmd.Attack(DynamicVars.CalculatedDamage)
+            .FromCard(this, play)
+            .Targeting(play.Target!)
+            .WithHitFx("vfx/vfx_attack_slash")
+            .Execute(ctx);
     }
 
-    protected override void OnUpgrade()
-    {
-        DynamicVars.Damage.UpgradeValueBy(2m);
-        DynamicVars["Bonus"].UpgradeValueBy(1m);
-    }
+    protected override void OnUpgrade() => DynamicVars.ExtraDamage.UpgradeValueBy(1m);
 
     private static int CountRelevant(Player player)
     {
