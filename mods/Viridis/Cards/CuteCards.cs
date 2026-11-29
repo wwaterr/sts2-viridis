@@ -137,14 +137,6 @@ public sealed class InternetBonsai : PlaceholderArtCard
 {
     public InternetBonsai() : base(2, CardType.Power, CardRarity.Rare, TargetType.Self) { }
 
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        HoverTipFactory.FromPower<VulnerablePower>(),
-        HoverTipFactory.FromPower<WeakPower>(),
-        HoverTipFactory.FromPower<FrailPower>(),
-        HoverTipFactory.FromPower<RegenPower>()
-    ];
-
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         new DynamicVar[] { new PowerVar<RegenPower>(8m) };
 

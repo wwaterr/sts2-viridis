@@ -12,14 +12,18 @@ using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using Viridis.Cultivate;
 using Viridis.Hype;
+using STS2RitsuLib.Scaffolding.Content;
 
 namespace Viridis.Powers;
 
 /// <summary>雪松：被攻击命中后获得格挡。</summary>
-public sealed class CedarPower : PowerModel
+public sealed class CedarPower : ModPowerTemplate
 {
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
+
+    public override PowerAssetProfile AssetProfile =>
+        new("res://Viridis/images/powers/cedar.ctex", "res://Viridis/images/powers/cedar.ctex");
 
     public override LocString Title => new("powers", "VIRIDIS_POWER_CEDAR_POWER.title");
     public override LocString Description => new("powers", "VIRIDIS_POWER_CEDAR_POWER.description");
@@ -39,10 +43,13 @@ public sealed class CedarPower : PowerModel
 }
 
 /// <summary>飞行：受到的攻击伤害减半；每次受到未被格挡的攻击伤害消耗 1 层，回合结束不衰减。</summary>
-public sealed class FlightPower : PowerModel
+public sealed class FlightPower : ModPowerTemplate
 {
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
+
+    public override PowerAssetProfile AssetProfile =>
+        new("res://Viridis/images/powers/flight.ctex", "res://Viridis/images/powers/flight.ctex");
 
     public override LocString Title => new("powers", "VIRIDIS_POWER_FLIGHT_POWER.title");
     public override LocString Description => new("powers", "VIRIDIS_POWER_FLIGHT_POWER.description");
@@ -71,10 +78,16 @@ public sealed class FlightPower : PowerModel
 }
 
 /// <summary>直播间皇帝：回合开始扣考子、加反踩、回能并额外抽牌。</summary>
-public sealed class EmperorPower : PowerModel
+public sealed class EmperorPower : ModPowerTemplate
 {
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Single;
+
+    public override LocString Title => new("powers", "VIRIDIS_POWER_EMPEROR_POWER.title");
+    public override LocString Description => new("powers", "VIRIDIS_POWER_EMPEROR_POWER.description");
+
+    public override PowerAssetProfile AssetProfile =>
+        new("res://Viridis/images/powers/emperor.ctex", "res://Viridis/images/powers/emperor.ctex");
 
     public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
     {
@@ -109,10 +122,16 @@ public sealed class OverwaterPower : CultivatePowerBase
 }
 
 /// <summary>Day0：下回合少抽 2 张、少 2 点能量。</summary>
-public sealed class Day0Power : PowerModel
+public sealed class Day0Power : ModPowerTemplate
 {
     public override PowerType Type => PowerType.Debuff;
     public override PowerStackType StackType => PowerStackType.Single;
+
+    public override LocString Title => new("powers", "VIRIDIS_POWER_DAY0_POWER.title");
+    public override LocString Description => new("powers", "VIRIDIS_POWER_DAY0_POWER.description");
+
+    public override PowerAssetProfile AssetProfile =>
+        new("res://Viridis/images/powers/day0.ctex", "res://Viridis/images/powers/day0.ctex");
 
     public override decimal ModifyHandDraw(Player player, decimal count)
         => player == Owner.Player ? Math.Max(0m, count - 2m) : count;

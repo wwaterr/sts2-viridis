@@ -4,16 +4,20 @@ using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
+using STS2RitsuLib.Scaffolding.Content;
 using Viridis.Cards;
 
 namespace Viridis.Powers;
 
 /// <summary>可爱动静：打出娘笑/娘摇/娘养时抽 1 张牌。</summary>
-public sealed class CuteCommotionPower : PowerModel
+public sealed class CuteCommotionPower : ModPowerTemplate
 {
     public override PowerType Type => PowerType.Buff;
 
     public override PowerStackType StackType => PowerStackType.Counter;
+
+    public override PowerAssetProfile AssetProfile =>
+        new("res://Viridis/images/powers/cute_commotion.ctex", "res://Viridis/images/powers/cute_commotion.ctex");
 
     public override LocString Title => new("powers", "VIRIDIS_POWER_CUTE_COMMOTION_POWER.title");
 

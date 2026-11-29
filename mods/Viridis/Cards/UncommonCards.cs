@@ -27,7 +27,6 @@ public sealed class Gymnosperm : CultivateCard
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
     [
-        HoverTipFactory.FromPower<MuleDutyPower>(),
         HoverTipFactory.FromPower<KaoziPower>(),
     ];
 
@@ -97,11 +96,6 @@ public sealed class RootNetwork : CultivateCard
 {
     public RootNetwork() : base(1, CardType.Power, CardRarity.Uncommon, TargetType.Self) { }
 
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        HoverTipFactory.FromPower<RootNetworkPower>(),
-    ];
-
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         new[] { new PowerVar<RootNetworkPower>(3m) };
 
@@ -115,11 +109,6 @@ public sealed class RootNetwork : CultivateCard
 public sealed class Mycorrhiza : CultivateCard
 {
     public Mycorrhiza() : base(2, CardType.Power, CardRarity.Uncommon, TargetType.Self) { }
-
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        HoverTipFactory.FromPower<MycorrhizaPower>(),
-    ];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         new[] { new PowerVar<MycorrhizaPower>(1m) };
@@ -249,7 +238,6 @@ public sealed class LandedRoot : CultivateCard
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
     [
-        HoverTipFactory.FromPower<LandedRootPower>(),
         HoverTipFactory.FromPower<PlatingPower>(),
     ];
 
@@ -266,11 +254,6 @@ public sealed class LandedRoot : CultivateCard
 public sealed class OldTreeRoots : CultivateCard
 {
     public OldTreeRoots() : base(2, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
-
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        HoverTipFactory.FromPower<OldTreeRootsPower>(),
-    ];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         new[] { new PowerVar<OldTreeRootsPower>(10m) };
@@ -362,11 +345,6 @@ public sealed class ApicalGrowth : CultivateCard
 public sealed class FlowerBud : CultivateCard
 {
     public FlowerBud() : base(1, CardType.Power, CardRarity.Uncommon, TargetType.Self) { }
-
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        HoverTipFactory.FromPower<FlowerBudPower>(),
-    ];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         new[] { new DamageVar(6m, ValueProp.Move) };

@@ -31,7 +31,6 @@ public sealed class FarmerForm : CultivateCard
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
     [
-        HoverTipFactory.FromPower<FarmerFormPower>(),
         CultivateTips.Cultivate,
         CultivateTips.Harvest
     ];

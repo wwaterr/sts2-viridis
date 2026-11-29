@@ -101,7 +101,6 @@ public sealed class EssentialFlirting : PlaceholderArtCard, IHypeCard
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
     [
-        HoverTipFactory.FromPower<EssentialFlirtingPower>(),
         HoverTipFactory.FromPower<KaoziPower>(),
         HoverTipFactory.FromPower<AntiStompPower>(),
     ];

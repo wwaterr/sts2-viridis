@@ -90,13 +90,6 @@ public sealed class MountainHedge : CultivateCard
 {
     public MountainHedge() : base(4, CardType.Power, CardRarity.Ancient, TargetType.Self) { }
 
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        HoverTipFactory.FromPower<IntangiblePower>(),
-        HoverTipFactory.FromPower<PoisonPower>(),
-    ];
-
-
     public override CardAssetProfile AssetProfile =>
         new(PortraitPath: $"{ModEntry.ResPath}/images/cards/mountain_hedge.ctex");
 

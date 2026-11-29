@@ -45,11 +45,6 @@ public sealed class ForestLord : CultivateCard
 {
     public ForestLord() : base(2, CardType.Power, CardRarity.Rare, TargetType.Self) { }
 
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        HoverTipFactory.FromPower<ForestLordPower>(),
-    ];
-
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         var power = await PowerCmd.Apply<ForestLordPower>(ctx, play.Player.Creature, 1m, play.Player.Creature, this);
@@ -115,11 +110,6 @@ public sealed class RainOfChange : CultivateCard
 public sealed class Canopy : CultivateCard
 {
     public Canopy() : base(3, CardType.Power, CardRarity.Rare, TargetType.Self) { }
-
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        HoverTipFactory.FromPower<CanopyPower>(),
-    ];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         [new PowerVar<CanopyPower>(2m), new EnergyVar(2)];
@@ -301,11 +291,6 @@ public sealed class ExtremeGrowth : CultivateCard
 public sealed class LeafVein : CultivateCard
 {
     public LeafVein() : base(1, CardType.Power, CardRarity.Rare, TargetType.Self) { }
-
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        HoverTipFactory.FromPower<LeafVeinPower>(),
-    ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
         => await Apply<LeafVeinPower>(ctx, play, play.Player.Creature, 1m);

@@ -24,7 +24,7 @@ public abstract class CultivatePowerBase : ModPowerTemplate
     public override LocString Description => new("powers", $"VIRIDIS_POWER_{Id.Entry}.description");
 
     public override PowerAssetProfile AssetProfile =>
-        new($"{ModEntry.ResPath}/images/ui/cultivate_pile.ctex", $"{ModEntry.ResPath}/images/ui/cultivate_pile.ctex");
+        new(ViridisPowerIcons.For(GetType().Name), ViridisPowerIcons.For(GetType().Name));
 
     public override PowerType Type => PowerType.Buff;
 

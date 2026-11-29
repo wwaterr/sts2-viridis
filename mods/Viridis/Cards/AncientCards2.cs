@@ -202,12 +202,6 @@ public sealed class YellowRose : AncientPlaceholderArtCard
 {
     public YellowRose() : base(3, CardType.Power, CardRarity.Ancient, TargetType.Self) { }
 
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        HoverTipFactory.FromPower<YellowRosePower>(),
-        HoverTipFactory.FromPower<ThornsPower>()
-    ];
-
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         new DynamicVar[] { new PowerVar<YellowRosePower>(1m) };
 
