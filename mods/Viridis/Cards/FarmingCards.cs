@@ -158,7 +158,7 @@ public sealed class KaoziSlayer : CultivateCard, IHypeCard
 
     protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[]
     {
-        new DamageVar(20m, ValueProp.Move)
+        new DamageVar(16m, ValueProp.Move)
     };
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)

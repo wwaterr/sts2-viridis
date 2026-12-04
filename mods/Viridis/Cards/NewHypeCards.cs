@@ -151,7 +151,7 @@ public sealed class EssentialFlirtingPower : ModPowerTemplate
 [RegisterCard(typeof(ViridisCardPool))]
 public sealed class MountainClimbing : PlaceholderArtCard, IHypeCard
 {
-    public MountainClimbing() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
+    public MountainClimbing() : base(2, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
@@ -174,7 +174,7 @@ public sealed class MountainClimbing : PlaceholderArtCard, IHypeCard
         PlayerCmd.EndTurn(play.Player, canBackOut: false);
     }
 
-    protected override void OnUpgrade() => DynamicVars["AntiStomp"].UpgradeValueBy(-2m);
+    protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }
 
 [RegisterCard(typeof(ViridisCardPool))]
@@ -232,7 +232,7 @@ public sealed class VtuberAppreciationStream : PlaceholderArtCard, IHypeCard
 {
     public VtuberAppreciationStream() : base(0, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(10m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(8m, ValueProp.Move)];
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
     [

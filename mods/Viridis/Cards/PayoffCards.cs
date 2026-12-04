@@ -165,7 +165,7 @@ public sealed class MeltToWater : PlaceholderArtCard
 }
 
 /// <summary>荆刺：6（9）伤害，获得 2 格挡，每株作物额外 1 格挡。</summary>
-[RegisterCard(typeof(ViridisCardPool))]
+[RegisterCard(typeof(TokenCardPool))]
 public sealed class Thorns : CultivateCard
 {
     public Thorns() : base(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy) { }
@@ -230,7 +230,7 @@ public sealed class ResinShell : CultivateCard
 }
 
 /// <summary>枼绿素爆发：按当前同接造成伤害，每有 1 层考子重复 1 次。</summary>
-[RegisterCard(typeof(ViridisCardPool))]
+[RegisterCard(typeof(TokenCardPool))]
 public sealed class ChlorophyllBurst : CultivateCard
 {
     public ChlorophyllBurst() : base(3, CardType.Attack, CardRarity.Rare, TargetType.RandomEnemy) { }

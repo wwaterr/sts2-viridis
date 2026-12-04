@@ -81,7 +81,7 @@ public sealed class TowerRhubarb : AncientPlaceholderArtCard
 [RegisterCard(typeof(ViridisCardPool))]
 public sealed class CushionWillow : AncientPlaceholderArtCard
 {
-    public CushionWillow() : base(0, CardType.Skill, CardRarity.Ancient, TargetType.Self) { }
+    public CushionWillow() : base(1, CardType.Skill, CardRarity.Ancient, TargetType.Self) { }
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
@@ -102,8 +102,8 @@ public sealed class Apple : AncientPlaceholderArtCard
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         new DynamicVar[]
         {
-            new BlockVar(25m, ValueProp.Move),
-            new DamageVar(25m, ValueProp.Move),
+            new BlockVar(18m, ValueProp.Move),
+            new DamageVar(18m, ValueProp.Move),
         };
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
@@ -114,8 +114,8 @@ public sealed class Apple : AncientPlaceholderArtCard
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Block.UpgradeValueBy(10m);
-        DynamicVars.Damage.UpgradeValueBy(10m);
+        DynamicVars.Block.UpgradeValueBy(7m);
+        DynamicVars.Damage.UpgradeValueBy(7m);
     }
 }
 
@@ -133,7 +133,7 @@ public sealed class BlackEyedSusan : AncientPlaceholderArtCard
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         new DynamicVar[]
         {
-            new DamageVar(15m, ValueProp.Move),
+            new DamageVar(10m, ValueProp.Move),
             new EnergyVar(2),
         };
 
@@ -148,7 +148,7 @@ public sealed class BlackEyedSusan : AncientPlaceholderArtCard
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(5m);
+        DynamicVars.Damage.UpgradeValueBy(4m);
         DynamicVars.Energy.UpgradeValueBy(1m);
     }
 }
@@ -168,7 +168,7 @@ public sealed class EveningPrimrose : AncientPlaceholderArtCard
         new[] { CardKeyword.Exhaust, CardKeyword.Ethereal };
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        new DynamicVar[] { new PowerVar<VulnerablePower>(2m) };
+        new DynamicVar[] { new PowerVar<VulnerablePower>(1m) };
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
@@ -179,7 +179,7 @@ public sealed class EveningPrimrose : AncientPlaceholderArtCard
 
     protected override void OnUpgrade()
     {
-        DynamicVars["VulnerablePower"].UpgradeValueBy(2m);
+        AddKeyword(CardKeyword.Retain);
     }
 
     private static decimal GetAttackIntentDamage(Creature target, Player player)
@@ -266,6 +266,5 @@ public sealed class Bittercress : AncientPlaceholderArtCard
     protected override void OnUpgrade()
     {
         DynamicVars.Damage.UpgradeValueBy(4m);
-        DynamicVars["Draw"].UpgradeValueBy(1m);
     }
 }

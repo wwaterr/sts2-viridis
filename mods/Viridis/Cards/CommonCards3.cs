@@ -154,7 +154,7 @@ public sealed class Confrontation : PlaceholderArtCard
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(14m, ValueProp.Move),
+        new DamageVar(5m, ValueProp.Move),
         new PowerVar<AntiStompPower>(2m)
     ];
 
@@ -169,7 +169,7 @@ public sealed class Confrontation : PlaceholderArtCard
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(5m);
+        DynamicVars.Damage.UpgradeValueBy(2m);
         DynamicVars["AntiStompPower"].UpgradeValueBy(1m);
     }
 }
