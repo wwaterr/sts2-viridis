@@ -25,6 +25,9 @@ public sealed class LikeYou : PlaceholderArtCard, IHypeCard
 {
     public LikeYou() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
 
+    public override CardAssetProfile AssetProfile =>
+        new(PortraitPath: $"{ModEntry.ResPath}/images/cards/like_you.ctex");
+
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
