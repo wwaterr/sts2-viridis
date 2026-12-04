@@ -242,7 +242,7 @@ public sealed class DeepRootPower : CultivatePowerBase
     }
 }
 
-/// <summary>花芽分化：每回合第一次栽培时，生长 1。</summary>
+/// <summary>花芽分化：每个你的回合开始时，按栽培区牌数对随机敌人造成伤害。</summary>
 public sealed class FlowerBudPower : CultivatePowerBase
 {
     public decimal DamageValue { get; set; }
@@ -263,14 +263,14 @@ public sealed class FlowerBudPower : CultivatePowerBase
         int targets = Pile(player) + (CountHarvested ? _harvested : 0);
         if (targets <= 0)
         {
-            await PowerCmd.Remove(this);
+            _harvested = 0;
             return;
         }
 
         var enemies = Owner.CombatState?.HittableEnemies;
         if (enemies is null || enemies.Count == 0)
         {
-            await PowerCmd.Remove(this);
+            _harvested = 0;
             return;
         }
 
@@ -284,7 +284,7 @@ public sealed class FlowerBudPower : CultivatePowerBase
             await CreatureCmd.Damage(ctx, target, DamageValue, ValueProp.Unpowered, Owner);
         }
 
-        await PowerCmd.Remove(this);
+        _harvested = 0;
     }
 }
 

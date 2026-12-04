@@ -20,5 +20,10 @@
     "VIRIDIS_KEYWORD_GYMNOSPERM.title": "裸子植物",
     "VIRIDIS_KEYWORD_GYMNOSPERM.description": "带有此特性的牌会与裸子植物相关效果联动。",
     "VIRIDIS_KEYWORD_HARVEST.title": "收获",
-    "VIRIDIS_KEYWORD_HARVEST.description": "通常生成1张比原牌高一级稀有度的牌加入手牌，手牌已满则放入弃牌堆。新牌继承原牌的升级。先古牌改为生成2张同名牌。\n若原牌的基础费用至少为2，收获的牌首次打出至多消耗1点能量。"
+    "VIRIDIS_KEYWORD_HARVEST.description": "通常生成1张比原牌高一级稀有度的牌加入手牌，手牌已满则放入弃牌堆。新牌继承原牌的升级。先古牌改为生成2张同名牌。\n若原牌的基础费用至少为2，收获的牌首次打出至多消耗1点能量。",
+    "VIRIDIS_CULTIVATE_PILE.title": "栽培区",
+    "VIRIDIS_CULTIVATE_PILE.empty": "（空）",
+    "VIRIDIS_CULTIVATE_PILE.count": "栽培 {Count}",
+    "VIRIDIS_CULTIVATE_PILE.turns": "{CardTitle}  剩余 {Turns} 回合",
+    "VIRIDIS_CULTIVATE_PILE.permanent": "{CardTitle}  永久"
 }

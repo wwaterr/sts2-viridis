@@ -20,5 +20,10 @@
     "VIRIDIS_KEYWORD_GYMNOSPERM.title": "Gymnosperm",
     "VIRIDIS_KEYWORD_GYMNOSPERM.description": "Cards with this trait interact with Gymnosperm effects.",
     "VIRIDIS_KEYWORD_HARVEST.title": "Harvest",
-    "VIRIDIS_KEYWORD_HARVEST.description": "Add a new card to your Hand, or to your Discard Pile if your Hand is full. It is usually one rarity higher and inherits the original card’s upgrade. An Ancient yields 2 cards of the same name instead.\nIf the original card’s base cost was 2 or higher, each harvested card costs at most 1 Energy the first time you play it."
+    "VIRIDIS_KEYWORD_HARVEST.description": "Add a new card to your Hand, or to your Discard Pile if your Hand is full. It is usually one rarity higher and inherits the original card’s upgrade. An Ancient yields 2 cards of the same name instead.\nIf the original card’s base cost was 2 or higher, each harvested card costs at most 1 Energy the first time you play it.",
+    "VIRIDIS_CULTIVATE_PILE.title": "Cultivate Pile",
+    "VIRIDIS_CULTIVATE_PILE.empty": "(empty)",
+    "VIRIDIS_CULTIVATE_PILE.count": "Cultivate {Count}",
+    "VIRIDIS_CULTIVATE_PILE.turns": "{CardTitle}  {Turns} turns left",
+    "VIRIDIS_CULTIVATE_PILE.permanent": "{CardTitle}  Permanent"
 }
