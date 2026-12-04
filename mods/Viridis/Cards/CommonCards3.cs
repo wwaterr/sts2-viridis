@@ -98,6 +98,9 @@ public sealed class Documentary : PlaceholderArtCard
 {
     public Documentary() : base(2, CardType.Skill, CardRarity.Common, TargetType.Self) { }
 
+    public override CardAssetProfile AssetProfile =>
+        new(PortraitPath: $"{ModEntry.ResPath}/images/cards/documentary.ctex");
+
     public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { KaoziKeyword.Value };
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
@@ -133,6 +136,9 @@ public sealed class Documentary : PlaceholderArtCard
 public sealed class BrainDeadGame : PlaceholderArtCard
 {
     public BrainDeadGame() : base(3, CardType.Attack, CardRarity.Common, TargetType.AllEnemies) { }
+
+    public override CardAssetProfile AssetProfile =>
+        new(PortraitPath: $"{ModEntry.ResPath}/images/cards/brain_dead_game.ctex");
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { ViewerCountKeyword.Value };
 
