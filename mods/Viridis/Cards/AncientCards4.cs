@@ -26,7 +26,7 @@ public sealed class Mulberry : AncientPlaceholderArtCard
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new PowerVar<VulnerablePower>(2m),
-        new PowerVar<MangoPower>(60m),
+        new PowerVar<MangoPower>(45m),
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
@@ -38,7 +38,7 @@ public sealed class Mulberry : AncientPlaceholderArtCard
     protected override void OnUpgrade()
     {
         DynamicVars["VulnerablePower"].UpgradeValueBy(1m);
-        DynamicVars["MangoPower"].UpgradeValueBy(15m);
+        DynamicVars["MangoPower"].UpgradeValueBy(10m);
     }
 }
 
@@ -52,6 +52,7 @@ public sealed class Mabaoer : AncientPlaceholderArtCard
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         var creature = play.Player.Creature;
+        var beforeStance = HypeSystem.GetStance(play.Player);
         var total = 0;
 
         if (creature.GetPower<KaoziPower>() is { } kaozi)
@@ -71,6 +72,9 @@ public sealed class Mabaoer : AncientPlaceholderArtCard
             total += antiStomp.Amount;
             await PowerCmd.Remove(antiStomp);
         }
+
+        HypeSystem.RefreshPolarityDependents(play.Player);
+        await HypeSystem.NotifyIfStanceChanged(ctx, play.Player, beforeStance);
 
         if (total > 0)
             await Apply<RegenPower>(ctx, play, creature, total);
@@ -120,7 +124,7 @@ public sealed class BrackenFern : AncientPlaceholderArtCard
         await Hit(ctx, play, play.Target!, DynamicVars.Damage.BaseValue, 1 + zeroCostPlayed);
     }
 
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2m);
 }
 
 [RegisterCard(typeof(ViridisCardPool))]
@@ -137,7 +141,7 @@ public sealed class LongLeafFern : AncientPlaceholderArtCard
         new ExtraDamageVar(1m),
         new CalculatedDamageVar(ValueProp.Move)
             .WithMultiplier((card, _) => card.Owner.Creature.GetPower<LongLeafFernPower>()?.Amount ?? 0),
-        new PowerVar<LongLeafFernPower>(5m),
+        new PowerVar<LongLeafFernPower>(3m),
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)

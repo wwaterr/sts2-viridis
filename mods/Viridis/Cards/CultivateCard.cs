@@ -43,16 +43,29 @@ public abstract class CultivateCard : ModCardTemplate
         }
     }
 
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-        (ShowsCultivateKeyword, ShowsGrowKeyword) switch
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips
+    {
+        get
         {
-            (true, _) => [CultivateTips.Harvest],
-            (_, true) => [CultivateTips.Cultivate],
-            _ => base.AdditionalHoverTips
-        };
+            var tips = (ShowsCultivateKeyword, ShowsGrowKeyword) switch
+            {
+                (true, _) => new List<IHoverTip> { CultivateTips.Harvest },
+                (_, true) => new List<IHoverTip> { CultivateTips.Cultivate, CultivateTips.Harvest },
+                _ => base.AdditionalHoverTips.ToList()
+            };
+
+            if (TargetedHarvestCardId is not null)
+                tips.Add(CultivateTips.TargetedHarvest);
+
+            return tips;
+        }
+    }
 
     /// <summary>这张牌被栽培时触发；默认无效果。</summary>
     public virtual Task OnCultivated(PlayerChoiceContext ctx, Player player) => Task.CompletedTask;
+
+    /// <summary>定向收获：若非 null，则栽培此牌成熟时固定收获该 ModelId 对应的卡牌。</summary>
+    public virtual ModelId? TargetedHarvestCardId => null;
 
     /// <summary>这张牌是否走“永久栽培”路径（不进入收获倒计时）。</summary>
     public virtual bool CultivatesPermanently => false;

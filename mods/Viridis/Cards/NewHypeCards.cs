@@ -46,7 +46,7 @@ public sealed class LikeYou : PlaceholderArtCard, IHypeCard
             joys.Add(joy);
         }
         await CardPileCmd.AddGeneratedCardsToCombat(joys, PileType.Hand, play.Player);
-        await Apply<KaoziPower>(ctx, play, play.Player.Creature, 2m);
+        await HypeSystem.GainKaozi(ctx, play.Player, 2, this);
     }
 }
 
@@ -84,7 +84,7 @@ public sealed class HateYou : PlaceholderArtCard, IHypeCard
         await Apply<VulnerablePower>(ctx, play, play.Target!, DynamicVars["VulnerablePower"].BaseValue);
         if (IsUpgraded)
             await Apply<DebilitatePower>(ctx, play, play.Target!, DynamicVars["DebilitatePower"].BaseValue);
-        await Apply<KaoziPower>(ctx, play, play.Player.Creature, DynamicVars["KaoziPower"].BaseValue);
+        await HypeSystem.GainKaozi(ctx, play.Player, (int)DynamicVars["KaoziPower"].BaseValue, this);
     }
 
     protected override void OnUpgrade()
@@ -113,8 +113,8 @@ public sealed class EssentialFlirting : PlaceholderArtCard, IHypeCard
             if (anti is { Amount: > 0 })
             {
                 var amount = anti.Amount;
-                anti.SetAmount(0);
-                await Apply<KaoziPower>(ctx, play, play.Player.Creature, amount);
+                await PowerCmd.Remove(anti);
+                await HypeSystem.GainKaozi(ctx, play.Player, amount, this);
             }
         }
 
@@ -135,7 +135,7 @@ public sealed class EssentialFlirtingPower : ModPowerTemplate
     public override async Task AfterPowerAmountChanged(PlayerChoiceContext ctx, PowerModel power, decimal amount,
         Creature? applier, CardModel? cardSource)
     {
-        if (power is not AntiStompPower || power.Owner != Owner || amount <= 0m)
+        if (HypeSystem.IsMutatingPolarity || power is not AntiStompPower || power.Owner != Owner || amount <= 0m)
             return;
 
         var current = power.Amount;
@@ -143,15 +143,20 @@ public sealed class EssentialFlirtingPower : ModPowerTemplate
         if (converted <= 0)
             return;
 
-        power.SetAmount(current - converted);
-        await PowerCmd.Apply<KaoziPower>(ctx, Owner, converted, Owner, null);
+        if (current - converted <= 0)
+            await PowerCmd.Remove(power);
+        else
+            power.SetAmount(current - converted);
+
+        if (Owner.Player is { } player)
+            await HypeSystem.GainKaozi(ctx, player, converted, cardSource);
     }
 }
 
 [RegisterCard(typeof(ViridisCardPool))]
 public sealed class MountainClimbing : PlaceholderArtCard, IHypeCard
 {
-    public MountainClimbing() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
+    public MountainClimbing() : base(2, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
@@ -170,11 +175,11 @@ public sealed class MountainClimbing : PlaceholderArtCard, IHypeCard
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         await Apply<IntangiblePower>(ctx, play, play.Player.Creature, DynamicVars["IntangiblePower"].BaseValue);
-        await Apply<AntiStompPower>(ctx, play, play.Player.Creature, DynamicVars["AntiStomp"].BaseValue);
+        await HypeSystem.GainAntiStomp(ctx, play.Player, (int)DynamicVars["AntiStomp"].BaseValue, this);
         PlayerCmd.EndTurn(play.Player, canBackOut: false);
     }
 
-    protected override void OnUpgrade() => DynamicVars["AntiStomp"].UpgradeValueBy(-2m);
+    protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }
 
 [RegisterCard(typeof(ViridisCardPool))]
@@ -232,7 +237,7 @@ public sealed class VtuberAppreciationStream : PlaceholderArtCard, IHypeCard
 {
     public VtuberAppreciationStream() : base(0, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(10m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(8m, ValueProp.Move)];
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
     [
@@ -244,7 +249,7 @@ public sealed class VtuberAppreciationStream : PlaceholderArtCard, IHypeCard
     {
         await Block(ctx, play, HypeSystem.GetAmount(play.Player) + DynamicVars.Block.BaseValue);
         await Apply<WeakPower>(ctx, play, play.Player.Creature, 2m);
-        await Apply<AntiStompPower>(ctx, play, play.Player.Creature, 2m);
+        await HypeSystem.GainAntiStomp(ctx, play.Player, 2, this);
     }
 
     protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(5m);
@@ -286,7 +291,7 @@ public sealed class MoeRadioStream : PlaceholderArtCard, IHypeCard
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        await Apply<KaoziPower>(ctx, play, play.Player.Creature, DynamicVars["KaoziPower"].BaseValue);
+        await HypeSystem.GainKaozi(ctx, play.Player, (int)DynamicVars["KaoziPower"].BaseValue, this);
         HypeSystem.Add(play.Player, (int)DynamicVars["Viewer"].BaseValue);
 
         var enemies = CombatState?.HittableEnemies?.ToList();

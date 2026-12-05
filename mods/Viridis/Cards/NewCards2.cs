@@ -44,11 +44,16 @@ public sealed class ClimbHill : PlaceholderArtCard, IHypeCard
         var player = play.Player;
         await Apply<FlightPower>(ctx, play, player.Creature, DynamicVars["FlightPower"].BaseValue);
 
-        if (player.Creature.GetPower<KaoziPower>() is { Amount: > 0 } kaozi)
-            await PowerCmd.Apply<KaoziPower>(ctx, player.Creature, kaozi.Amount, player.Creature, this);
+        int kaozi = HypeSystem.KaoziStacks(player);
+        if (kaozi > 0)
+            await HypeSystem.GainKaozi(ctx, player, kaozi, this);
 
-        if (!IsUpgraded && player.Creature.GetPower<AntiStompPower>() is { Amount: > 0 } anti)
-            await PowerCmd.Apply<AntiStompPower>(ctx, player.Creature, anti.Amount, player.Creature, this);
+        if (!IsUpgraded)
+        {
+            int anti = HypeSystem.AntiStompStacks(player);
+            if (anti > 0)
+                await HypeSystem.GainAntiStomp(ctx, player, anti, this);
+        }
     }
 
     protected override void OnUpgrade() => DynamicVars["FlightPower"].UpgradeValueBy(1m);
@@ -79,14 +84,12 @@ public sealed class FruitSmash : PlaceholderArtCard, IHypeCard
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         var player = play.Player;
-        await PowerCmd.Apply<KaoziPower>(
-            ctx, player.Creature, DynamicVars["KaoziGain"].BaseValue, player.Creature, this);
+        await HypeSystem.GainKaozi(ctx, player, (int)DynamicVars["KaoziGain"].BaseValue, this);
 
-        var planting = await CultivateSystem.SelectPlanting(ctx, player, "VIRIDIS_CARD_SELECT_CULTIVATE_PROMPT");
-        if (planting is null || !await CultivateSystem.Wither(ctx, player, planting))
+        if (!await CultivateSystem.WitherExact(ctx, player, 1, "VIRIDIS_CARD_SELECT_CULTIVATE_PROMPT"))
             return;
 
-        var kaozi = player.Creature.GetPower<KaoziPower>()?.Amount ?? 0;
+        var kaozi = HypeSystem.KaoziStacks(player);
         if (kaozi <= 0)
             return;
         await Hit(ctx, play, play.Target!, kaozi * DynamicVars["Multiplier"].BaseValue);

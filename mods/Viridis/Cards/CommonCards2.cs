@@ -1,4 +1,5 @@
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Models.CardPools;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
@@ -14,7 +15,7 @@ namespace Viridis.Cards;
 
 // ---------- 普通牌（第二组） ----------
 
-[RegisterCard(typeof(ViridisCardPool))]
+[RegisterCard(typeof(TokenCardPool))]
 public sealed class VineWhip : CultivateCard
 {
     public VineWhip() : base(1, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy) { }
@@ -38,7 +39,7 @@ public sealed class VineWhip : CultivateCard
     }
 }
 
-[RegisterCard(typeof(ViridisCardPool))]
+[RegisterCard(typeof(TokenCardPool))]
 public sealed class Photosynthesis : CultivateCard
 {
     protected override IEnumerable<IHoverTip> AdditionalHoverTips => [CultivateTips.Cultivate];
@@ -60,7 +61,7 @@ public sealed class Photosynthesis : CultivateCard
     protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1m);
 }
 
-[RegisterCard(typeof(ViridisCardPool))]
+[RegisterCard(typeof(TokenCardPool))]
 public sealed class SporePowder : CultivateCard
 {
     public SporePowder() : base(1, CardType.Attack, CardRarity.Common, TargetType.AllEnemies) { }
@@ -78,7 +79,7 @@ public sealed class SporePowder : CultivateCard
     }
 }
 
-[RegisterCard(typeof(ViridisCardPool))]
+[RegisterCard(typeof(TokenCardPool))]
 public sealed class Bark : CultivateCard
 {
     public Bark() : base(3, CardType.Skill, CardRarity.Common, TargetType.Self) { }
@@ -95,7 +96,7 @@ public sealed class Bark : CultivateCard
         => await Block(ctx, play, DynamicVars.Block.BaseValue);
 }
 
-[RegisterCard(typeof(ViridisCardPool))]
+[RegisterCard(typeof(TokenCardPool))]
 public sealed class Cutting : CultivateCard
 {
     public Cutting() : base(1, CardType.Skill, CardRarity.Common, TargetType.Self) { }
@@ -113,7 +114,7 @@ public sealed class Cutting : CultivateCard
     protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1m);
 }
 
-[RegisterCard(typeof(ViridisCardPool))]
+[RegisterCard(typeof(TokenCardPool))]
 public sealed class Dew : CultivateCard
 {
     public Dew() : base(0, CardType.Skill, CardRarity.Common, TargetType.Self) { }
@@ -131,7 +132,7 @@ public sealed class Dew : CultivateCard
     }
 }
 
-[RegisterCard(typeof(ViridisCardPool))]
+[RegisterCard(typeof(TokenCardPool))]
 public sealed class Resin : CultivateCard
 {
     public Resin() : base(1, CardType.Skill, CardRarity.Common, TargetType.Self) { }
@@ -151,7 +152,7 @@ public sealed class Resin : CultivateCard
     protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1m);
 }
 
-[RegisterCard(typeof(ViridisCardPool))]
+[RegisterCard(typeof(TokenCardPool))]
 public sealed class Bud : CultivateCard
 {
     protected override IEnumerable<IHoverTip> AdditionalHoverTips => [CultivateTips.Cultivate, ..base.AdditionalHoverTips];

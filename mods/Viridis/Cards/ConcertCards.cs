@@ -92,7 +92,7 @@ public sealed class HeavenlyMelody : CultivateCard
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         HypeSystem.Add(play.Player, (int)DynamicVars["Viewer"].BaseValue);
-        await Apply<KaoziPower>(ctx, play, play.Player.Creature, DynamicVars["KaoziPower"].BaseValue);
+        await HypeSystem.GainKaozi(ctx, play.Player, (int)DynamicVars["KaoziPower"].BaseValue, this);
         await Energy(ctx, play, (int)DynamicVars.Energy.BaseValue);
         await CardPileCmd.Draw(ctx, 1m, play.Player);
     }

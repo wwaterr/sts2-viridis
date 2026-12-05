@@ -1,4 +1,5 @@
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Models.CardPools;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
@@ -35,7 +36,7 @@ public sealed class Humus : CultivateCard
 }
 
 /// <summary>拔节：7 伤害；生长 1。</summary>
-[RegisterCard(typeof(ViridisCardPool))]
+[RegisterCard(typeof(TokenCardPool))]
 public sealed class Bolting : CultivateCard
 {
     public Bolting() : base(1, CardType.Attack, CardRarity.Uncommon, TargetType.RandomEnemy) { }

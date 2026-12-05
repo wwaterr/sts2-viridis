@@ -93,8 +93,8 @@ public sealed class EmperorPower : ModPowerTemplate
     {
         if (player != Owner.Player)
             return;
-        await PowerCmd.Apply<KaoziPower>(choiceContext, Owner, -2m, Owner, null);
-        await PowerCmd.Apply<AntiStompPower>(choiceContext, Owner, 2m, Owner, null);
+        await HypeSystem.LoseKaozi(choiceContext, player, 2);
+        await HypeSystem.GainAntiStomp(choiceContext, player, 2);
         await PlayerCmd.GainEnergy(1m, player);
         await CardPileCmd.Draw(choiceContext, 1m, player);
     }

@@ -19,4 +19,7 @@ internal static class CultivateTips
     internal static IHoverTip Cultivate => HoverTipFactory.FromKeyword(CultivateKeyword.Value);
     internal static IHoverTip Grow => HoverTipFactory.FromKeyword(GrowKeyword.Value);
     internal static IHoverTip Harvest => HoverTipFactory.FromKeyword(HarvestKeyword.Value);
+    internal static IHoverTip Wither => HoverTipFactory.FromKeyword(WitherKeyword.Value);
+    internal static IHoverTip WitherXTo => HoverTipFactory.FromKeyword(WitherXToKeyword.Value);
+    internal static IHoverTip TargetedHarvest => HoverTipFactory.FromKeyword(TargetedHarvestKeyword.Value);
 }

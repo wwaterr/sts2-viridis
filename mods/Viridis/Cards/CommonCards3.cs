@@ -23,17 +23,29 @@ public sealed class ToiletPaper : PlaceholderArtCard
     public override CardAssetProfile AssetProfile =>
         new(PortraitPath: $"{ModEntry.ResPath}/images/cards/toilet_paper.ctex");
 
-    public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { AntiStompKeyword.Value };
+    public override IEnumerable<CardKeyword> CanonicalKeywords => new[]
+    {
+        CardKeyword.Exhaust,
+        AntiStompKeyword.Value
+    };
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(2)];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new CardsVar(2),
+        new PowerVar<AntiStompPower>(2m)
+    ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         await CardPileCmd.Draw(ctx, DynamicVars.Cards.BaseValue, play.Player);
-        await Apply<AntiStompPower>(ctx, play, play.Player.Creature, 3m);
+        await HypeSystem.GainAntiStomp(ctx, play.Player, (int)DynamicVars["AntiStompPower"].BaseValue, this);
     }
 
-    protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1m);
+    protected override void OnUpgrade()
+    {
+        DynamicVars.Cards.UpgradeValueBy(1m);
+        DynamicVars["AntiStompPower"].UpgradeValueBy(1m);
+    }
 }
 
 [RegisterCard(typeof(ViridisCardPool))]
@@ -118,7 +130,7 @@ public sealed class Documentary : PlaceholderArtCard
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         await Block(ctx, play, DynamicVars.Block.BaseValue);
-        await Apply<KaoziPower>(ctx, play, play.Player.Creature, DynamicVars["KaoziPower"].BaseValue);
+        await HypeSystem.GainKaozi(ctx, play.Player, (int)DynamicVars["KaoziPower"].BaseValue, this);
         await Apply<NextCultivateEnergyPower>(ctx, play, play.Player.Creature, 1m);
     }
 
@@ -154,7 +166,7 @@ public sealed class Confrontation : PlaceholderArtCard
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(14m, ValueProp.Move),
+        new DamageVar(5m, ValueProp.Move),
         new PowerVar<AntiStompPower>(2m)
     ];
 
@@ -164,12 +176,12 @@ public sealed class Confrontation : PlaceholderArtCard
             return;
 
         await Hit(ctx, play, play.Target, DynamicVars.Damage.BaseValue);
-        await Apply<AntiStompPower>(ctx, play, play.Player.Creature, DynamicVars["AntiStompPower"].BaseValue);
+        await HypeSystem.GainAntiStomp(ctx, play.Player, (int)DynamicVars["AntiStompPower"].BaseValue, this);
     }
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(5m);
+        DynamicVars.Damage.UpgradeValueBy(2m);
         DynamicVars["AntiStompPower"].UpgradeValueBy(1m);
     }
 }

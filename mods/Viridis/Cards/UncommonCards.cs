@@ -25,21 +25,25 @@ public sealed class Gymnosperm : CultivateCard
 {
     public Gymnosperm() : base(1, CardType.Power, CardRarity.Uncommon, TargetType.Self) { }
 
+    public override ModelId? TargetedHarvestCardId => ModelDb.Card<PteridophyteTears>().Id;
+
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
     [
         HoverTipFactory.FromPower<KaoziPower>(),
+        CultivateTips.TargetedHarvest,
+        HoverTipFactory.FromCard<PteridophyteTears>(IsUpgraded),
     ];
 
-    public override IEnumerable<CardKeyword> CanonicalKeywords =>
-        base.CanonicalKeywords.Append(GymnospermKeyword.Value);
-
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        new[] { new PowerVar<MuleDutyPower>(4m) };
+        new[] { new PowerVar<MuleDutyPower>(1m) };
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
         => await Apply<MuleDutyPower>(ctx, play, play.Player.Creature, DynamicVars["MuleDutyPower"].BaseValue);
 
-    protected override void OnUpgrade() => DynamicVars["MuleDutyPower"].UpgradeValueBy(2m);
+    public override async Task OnCultivated(PlayerChoiceContext ctx, MegaCrit.Sts2.Core.Entities.Players.Player player)
+        => await PowerCmd.Apply<MuleDutyPower>(ctx, player.Creature, DynamicVars["MuleDutyPower"].BaseValue, player.Creature, this);
+
+    protected override void OnUpgrade() => DynamicVars["MuleDutyPower"].UpgradeValueBy(1m);
 }
 
 [RegisterCard(typeof(TokenCardPool))]
@@ -91,7 +95,7 @@ public sealed class Transplant : CultivateCard
     protected override void OnUpgrade() => RemoveKeyword(CardKeyword.Exhaust);
 }
 
-[RegisterCard(typeof(ViridisCardPool))]
+[RegisterCard(typeof(TokenCardPool))]
 public sealed class RootNetwork : CultivateCard
 {
     public RootNetwork() : base(1, CardType.Power, CardRarity.Uncommon, TargetType.Self) { }
@@ -190,7 +194,7 @@ public sealed class TerminalBud : CultivateCard
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);
 }
 
-[RegisterCard(typeof(ViridisCardPool))]
+[RegisterCard(typeof(TokenCardPool))]
 public sealed class LeafWhirl : CultivateCard
 {
     public LeafWhirl() : base(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy) { }
@@ -303,7 +307,7 @@ public sealed class Pollen : CultivateCard
     }
 }
 
-[RegisterCard(typeof(ViridisCardPool))]
+[RegisterCard(typeof(TokenCardPool))]
 public sealed class ApicalGrowth : CultivateCard
 {
     protected override bool ShowsGrowKeyword => true;
@@ -363,7 +367,7 @@ public sealed class FlowerBud : CultivateCard
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2m);
 }
 
-[RegisterCard(typeof(ViridisCardPool))]
+[RegisterCard(typeof(TokenCardPool))]
 public sealed class MyceliumSpread : CultivateCard
 {
     public MyceliumSpread() : base(0, CardType.Attack, CardRarity.Uncommon, TargetType.AllEnemies) { }
@@ -403,7 +407,7 @@ public sealed class MyceliumSpread : CultivateCard
     }
 }
 
-[RegisterCard(typeof(ViridisCardPool))]
+[RegisterCard(typeof(TokenCardPool))]
 public sealed class NeedleRain : CultivateCard
 {
     public NeedleRain() : base(2, CardType.Attack, CardRarity.Uncommon, TargetType.AllEnemies) { }
@@ -421,7 +425,7 @@ public sealed class NeedleRain : CultivateCard
     protected override void OnUpgrade() => DynamicVars["Hits"].UpgradeValueBy(4m);
 }
 
-[RegisterCard(typeof(ViridisCardPool))]
+[RegisterCard(typeof(TokenCardPool))]
 public sealed class Trunk : CultivateCard
 {
     public Trunk() : base(3, CardType.Attack, CardRarity.Uncommon, TargetType.AllEnemies) { }

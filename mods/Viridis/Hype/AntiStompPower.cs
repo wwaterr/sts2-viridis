@@ -1,20 +1,28 @@
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Scaffolding.Content;
+using Viridis.Cultivate;
 
 namespace Viridis.Hype;
 
-/// <summary>反踩：每回合前 X 次打出的牌不会获得同接。</summary>
+/// <summary>
+/// 反踩：每受到一次伤害获得 1 同接；回合开始时失去 1 层反踩（上限 7）；
+/// 反踩 > 3 时进入黑子姿态：回合开始时枯萎 1 以获得 X 临时力量。
+/// 隐藏于 buff 栏，通过血条上方的姿态进度条显示。
+/// </summary>
 public sealed class AntiStompPower : ModPowerTemplate
 {
-    private int _blockedThisTurn;
-
-    public override PowerType Type => PowerType.Debuff;
+    public override PowerType Type => PowerType.Buff;
 
     public override PowerStackType StackType => PowerStackType.Counter;
+
+    protected override bool IsVisibleInternal => false;
 
     public override LocString Title => new("powers", "VIRIDIS_POWER_ANTI_STOMP_POWER.title");
 
@@ -23,21 +31,52 @@ public sealed class AntiStompPower : ModPowerTemplate
     public override PowerAssetProfile AssetProfile =>
         new("res://Viridis/images/powers/anti_stomp.ctex", "res://Viridis/images/powers/anti_stomp.ctex");
 
-    public override Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
+    public override Task AfterDamageReceived(
+        PlayerChoiceContext choiceContext,
+        Creature target,
+        DamageResult result,
+        ValueProp props,
+        Creature? dealer,
+        CardModel? cardSource)
     {
-        if (player == Owner.Player)
-            _blockedThisTurn = 0;
+        if (target != Owner || Owner.Player is not { } player)
+            return Task.CompletedTask;
+
+        if (result.TotalDamage > 0 || result.BlockedDamage > 0 || result.UnblockedDamage > 0)
+            HypeSystem.Add(player, 1);
 
         return Task.CompletedTask;
     }
 
-    /// <summary>由 HypeCounterPower 调用，保证不受能力钩子执行顺序影响。</summary>
-    public bool TryBlockCard()
+    public override async Task AfterPlayerTurnStartLate(PlayerChoiceContext choiceContext, Player player)
     {
-        if (_blockedThisTurn >= Amount)
-            return false;
+        if (player != Owner.Player)
+            return;
 
-        _blockedThisTurn++;
-        return true;
+        int stacks = Amount;
+        if (stacks <= 0)
+            return;
+
+        if (stacks > HypeSystem.StanceThreshold && HypeSystem.TryClaimHaterStanceTrigger(player))
+        {
+            if (await CultivateSystem.WitherExact(choiceContext, player, 1))
+                await PowerCmd.Apply<TempStrengthPower>(choiceContext, player.Creature, stacks, player.Creature, null);
+        }
+
+        await HypeSystem.LoseAntiStomp(choiceContext, player, 1);
+    }
+
+    public override async Task AfterPowerAmountChanged(
+        PlayerChoiceContext choiceContext,
+        PowerModel power,
+        decimal amount,
+        Creature? applier,
+        CardModel? cardSource)
+    {
+        if (!ReferenceEquals(power, this))
+            return;
+
+        if (Owner.Player is { } player)
+            await HypeSystem.NormalizePolarity(choiceContext, player);
     }
 }

@@ -158,13 +158,16 @@ public sealed class KaoziSlayer : CultivateCard, IHypeCard
 
     protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[]
     {
-        new DamageVar(20m, ValueProp.Move)
+        new DamageVar(16m, ValueProp.Move)
     };
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
+        var beforeStance = HypeSystem.GetStance(play.Player);
         var kaozi = play.Player.Creature.GetPower<KaoziPower>();
         await PowerCmd.Remove(kaozi);
+        HypeSystem.RefreshPolarityDependents(play.Player);
+        await HypeSystem.NotifyIfStanceChanged(ctx, play.Player, beforeStance);
 
         if (CombatState is not { } combat || combat.HittableEnemies.Count == 0)
             return;

@@ -420,7 +420,7 @@ public sealed class MuleDutyPower : CultivatePowerBase
     public override async Task AfterPlayerTurnStart(PlayerChoiceContext ctx, Player player)
     {
         if (player == Owner.Player)
-            await PowerCmd.Apply<KaoziPower>(ctx, player.Creature, Amount, Owner, null);
+            await HypeSystem.GainKaozi(ctx, player, Amount);
     }
 }
 

@@ -1,4 +1,5 @@
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Models.CardPools;
 using MegaCrit.Sts2.Core.Combat.History.Entries;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -35,7 +36,7 @@ public sealed class GoLive : CultivateCard, IHypeCard
 
         await Hit(ctx, play, play.Target, DynamicVars.Damage.BaseValue);
         HypeSystem.Add(play.Player, (int)DynamicVars["ViewerGain"].BaseValue);
-        await Apply<KaoziPower>(ctx, play, play.Player.Creature, 1m);
+        await HypeSystem.GainKaozi(ctx, play.Player, 1, this);
     }
 
     protected override void OnUpgrade()
@@ -99,7 +100,7 @@ public sealed class SurpriseStream : CultivateCard, IHypeCard
 }
 
 /// <summary>倒下：本回合已打出过牌则无法打出；给反踩/串子，回复 30% 最大生命并结束回合。</summary>
-[RegisterCard(typeof(ViridisCardPool))]
+[RegisterCard(typeof(TokenCardPool))]
 public sealed class SleepStream : CultivateCard, IHypeCard
 {
     public SleepStream() : base(0, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
@@ -118,7 +119,7 @@ public sealed class SleepStream : CultivateCard, IHypeCard
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        await Apply<AntiStompPower>(ctx, play, play.Player.Creature, 3m);
+        await HypeSystem.GainAntiStomp(ctx, play.Player, 3, this);
         await CreatureCmd.Heal(play.Player.Creature, Math.Floor(play.Player.Creature.MaxHp * 0.3m));
         PlayerCmd.EndTurn(play.Player, canBackOut: false);
     }

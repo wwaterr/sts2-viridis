@@ -211,12 +211,66 @@ public static class CultivateSystem
         }
     }
 
+    /// <summary>
+    /// 枯萎 X 以：栽培库有大于 X 张牌时须选择 X 张枯萎；仅有 X 张时自动枯萎全部；
+    /// 无牌或不足 X 张时不执行任何枯萎并返回 false（调用方后续效果亦不生效）。
+    /// </summary>
+    public static async Task<bool> WitherExact(
+        PlayerChoiceContext ctx,
+        Player player,
+        int count,
+        string promptKey = "VIRIDIS_CARD_WITHER_PROMPT")
+    {
+        if (count <= 0)
+            return false;
+
+        var power = player.Creature?.GetPower<CultivateFieldPower>();
+        if (power is null || power.Pending.Count < count)
+            return false;
+
+        List<Planting> targets;
+        if (power.Pending.Count == count)
+        {
+            targets = power.Pending.ToList();
+        }
+        else
+        {
+            targets = await SelectPlantings(ctx, player, promptKey, count);
+            if (targets.Count < count)
+                return false;
+        }
+
+        int withered = 0;
+        foreach (var target in targets)
+        {
+            if (await Wither(ctx, player, target))
+                withered++;
+        }
+
+        return withered == count;
+    }
+
     /// <summary>从栽培区选择一张牌；返回 null 表示没有可选牌或玩家取消。</summary>
     public static async Task<Planting?> SelectPlanting(PlayerChoiceContext ctx, Player player, string promptKey)
     {
+        var chosen = await SelectPlantings(ctx, player, promptKey, 1);
+        return chosen.FirstOrDefault();
+    }
+
+    /// <summary>从栽培区选择指定数量的牌；返回实际选中的列表。</summary>
+    public static async Task<List<Planting>> SelectPlantings(
+        PlayerChoiceContext ctx,
+        Player player,
+        string promptKey,
+        int count)
+    {
+        var result = new List<Planting>();
+        if (count <= 0)
+            return result;
+
         var power = player.Creature?.GetPower<CultivateFieldPower>();
         if (power is null || power.Pending.Count == 0)
-            return null;
+            return result;
 
         var pairs = new List<(Planting Planting, CardModel Card)>();
         foreach (var planting in power.Pending.ToList())
@@ -236,25 +290,28 @@ public static class CultivateSystem
         }
 
         if (pairs.Count == 0)
-            return null;
+            return result;
 
-        var prefs = new CardSelectorPrefs(new LocString("cards", promptKey), 1)
+        int selectCount = Math.Min(count, pairs.Count);
+        var prefs = new CardSelectorPrefs(new LocString("cards", promptKey), selectCount)
         {
             Cancelable = false,
             RequireManualConfirmation = false
         };
         var selected = await CardSelectCmd.FromSimpleGrid(ctx, pairs.Select(pair => pair.Card).ToList(), player, prefs);
-        var chosen = selected.FirstOrDefault();
-        if (chosen is null)
-            return null;
-
-        foreach (var pair in pairs)
+        foreach (var chosen in selected)
         {
-            if (ReferenceEquals(pair.Card, chosen))
-                return pair.Planting;
+            foreach (var pair in pairs)
+            {
+                if (ReferenceEquals(pair.Card, chosen))
+                {
+                    result.Add(pair.Planting);
+                    break;
+                }
+            }
         }
 
-        return null;
+        return result;
     }
 
     /// <summary>把栽培牌库中所有牌的剩余回合 +n（延缓）。</summary>
@@ -298,11 +355,119 @@ public static class CultivateSystem
             return 0;
 
         var src = candidates[Random.Shared.Next(candidates.Count)];
-        var copy = new Planting(src.SourceId, src.TargetRarity, 1, src.Count, src.SourceRarity, src.Upgraded, src.Title);
+        var copy = new Planting(src.SourceId, src.TargetRarity, 1, src.Count, src.SourceRarity, src.Upgraded, src.Title)
+        {
+            TargetedHarvestId = src.TargetedHarvestId
+        };
         power.Pending.Add(copy);
         CultivatePileUI.Refresh(player);
         Log.Info($"[Cultivate] duplicated {src.Title}, turns=1");
         return 1;
+    }
+
+    /// <summary>从栽培区选择任意数量（0..全部）的牌。</summary>
+    public static async Task<List<Planting>> SelectPlantingsAny(
+        PlayerChoiceContext ctx,
+        Player player,
+        string promptKey)
+    {
+        var result = new List<Planting>();
+        var power = player.Creature?.GetPower<CultivateFieldPower>();
+        if (power is null || power.Pending.Count == 0)
+            return result;
+
+        var pairs = new List<(Planting Planting, CardModel Card)>();
+        foreach (var planting in power.Pending.ToList())
+        {
+            var canonical = ModelDb.GetByIdOrNull<CardModel>(planting.SourceId);
+            if (canonical is null)
+                continue;
+
+            var display = player.RunState.CreateCard(canonical, player);
+            if (planting.Upgraded && display.IsUpgradable)
+            {
+                display.UpgradeInternal();
+                display.FinalizeUpgradeInternal();
+            }
+
+            pairs.Add((planting, display));
+        }
+
+        if (pairs.Count == 0)
+            return result;
+
+        var prefs = new CardSelectorPrefs(new LocString("cards", promptKey), 0, pairs.Count)
+        {
+            Cancelable = true,
+            RequireManualConfirmation = true
+        };
+        var selected = await CardSelectCmd.FromSimpleGrid(ctx, pairs.Select(pair => pair.Card).ToList(), player, prefs);
+        foreach (var chosen in selected)
+        {
+            foreach (var pair in pairs)
+            {
+                if (ReferenceEquals(pair.Card, chosen))
+                {
+                    result.Add(pair.Planting);
+                    break;
+                }
+            }
+        }
+
+        return result;
+    }
+
+    /// <summary>向栽培区添加指定牌的复制品，每个复制品的剩余回合数 = 原剩余回合 + extraTurns。</summary>
+    public static int DuplicatePlantings(Player player, IEnumerable<Planting> targets, int extraTurns)
+    {
+        var power = player.Creature?.GetPower<CultivateFieldPower>();
+        if (power is null)
+            return 0;
+
+        int added = 0;
+        foreach (var src in targets)
+        {
+            var copy = new Planting(src.SourceId, src.TargetRarity, src.X, src.Count, src.SourceRarity, src.Upgraded, src.Title)
+            {
+                TargetedHarvestId = src.TargetedHarvestId,
+                Permanent = src.Permanent,
+                StoredBlock = src.StoredBlock,
+                StoredDamage = src.StoredDamage,
+                Card = src.Card,
+                TurnsLeft = src.Permanent ? int.MaxValue : Math.Max(1, src.TurnsLeft + extraTurns)
+            };
+            power.Pending.Add(copy);
+            added++;
+        }
+
+        if (added > 0)
+            CultivatePileUI.Refresh(player);
+
+        return added;
+    }
+
+    /// <summary>从弃牌堆选一张牌栽培。</summary>
+    public static async Task<bool> CultivateFromDiscardPile(PlayerChoiceContext ctx, Player player, AbstractModel source)
+    {
+        if (!CultivateFlags.CanCultivate(player))
+            return false;
+
+        var pile = player.PlayerCombatState?.DiscardPile;
+        if (pile is null || pile.Cards.Count == 0)
+            return false;
+
+        var prefs = new CardSelectorPrefs(new LocString("cards", "VIRIDIS_CARD_CULTIVATE_DISCARD_PROMPT"), 1)
+        {
+            Cancelable = false,
+            RequireManualConfirmation = false
+        };
+
+        var selected = await CardSelectCmd.FromCombatPile(ctx, pile, player, prefs);
+        var target = selected?.FirstOrDefault();
+        if (target is null)
+            return false;
+
+        return await PlantCard(ctx, player, target, pile);
     }
 
     /// <summary>从抽牌堆选一张牌栽培。</summary>
@@ -350,7 +515,8 @@ public static class CultivateSystem
             target.IsUpgraded,
             target.Title + (target.IsUpgraded ? "+" : ""))
         {
-            CultivatedOnTurn = player.PlayerCombatState?.TurnNumber
+            CultivatedOnTurn = player.PlayerCombatState?.TurnNumber,
+            TargetedHarvestId = (target as CultivateCard)?.TargetedHarvestCardId
         };
 
         var fast = player.Creature?.GetPower<NextCultivateFastPower>();
@@ -463,7 +629,8 @@ public static class CultivateSystem
                 target.IsUpgraded,
                 target.Title + (target.IsUpgraded ? "+" : ""))
             {
-                CultivatedOnTurn = player.PlayerCombatState?.TurnNumber
+                CultivatedOnTurn = player.PlayerCombatState?.TurnNumber,
+                TargetedHarvestId = (target as CultivateCard)?.TargetedHarvestCardId
             };
 
             // 老树盘根：下一次栽培剩余回合为 1
@@ -502,7 +669,8 @@ public static class CultivateSystem
                     target.IsUpgraded,
                     target.Title + (target.IsUpgraded ? "+" : ""))
                 {
-                    CultivatedOnTurn = planting.CultivatedOnTurn
+                    CultivatedOnTurn = planting.CultivatedOnTurn,
+                    TargetedHarvestId = planting.TargetedHarvestId
                 };
                 copy.TurnsLeft = planting.TurnsLeft;
                 power.Pending.Add(copy);
@@ -698,9 +866,11 @@ public static class CultivateSystem
 
     private static async Task HarvestOne(PlayerChoiceContext ctx, Player player, Planting p)
     {
-        var canonical = p.SourceRarity == CardRarity.Ancient
-            ? ModelDb.GetByIdOrNull<CardModel>(p.SourceId)
-            : Pick(p.TargetRarity, p.X, p.SourceRarity == CardRarity.Curse);
+        var canonical = p.TargetedHarvestId is { } targetedId
+            ? ModelDb.GetByIdOrNull<CardModel>(targetedId)
+            : p.SourceRarity == CardRarity.Ancient
+                ? ModelDb.GetByIdOrNull<CardModel>(p.SourceId)
+                : Pick(p.TargetRarity, p.X, p.SourceRarity == CardRarity.Curse);
 
         if (canonical is null)
         {
@@ -844,6 +1014,9 @@ public sealed class Planting
 
     /// <summary>被栽培时的玩家回合号；直接复制的作物没有栽培动作。</summary>
     public int? CultivatedOnTurn { get; init; }
+
+    /// <summary>定向收获：若非 null，则成熟时固定收获该目标牌。</summary>
+    public ModelId? TargetedHarvestId { get; init; }
 
     /// <summary>永久栽培：不参与倒计时和收获。</summary>
     public bool Permanent { get; set; }
