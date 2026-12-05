@@ -36,7 +36,7 @@ public sealed class GoLive : CultivateCard, IHypeCard
 
         await Hit(ctx, play, play.Target, DynamicVars.Damage.BaseValue);
         HypeSystem.Add(play.Player, (int)DynamicVars["ViewerGain"].BaseValue);
-        await Apply<KaoziPower>(ctx, play, play.Player.Creature, 1m);
+        await HypeSystem.GainKaozi(ctx, play.Player, 1, this);
     }
 
     protected override void OnUpgrade()
@@ -119,7 +119,7 @@ public sealed class SleepStream : CultivateCard, IHypeCard
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        await Apply<AntiStompPower>(ctx, play, play.Player.Creature, 3m);
+        await HypeSystem.GainAntiStomp(ctx, play.Player, 3, this);
         await CreatureCmd.Heal(play.Player.Creature, Math.Floor(play.Player.Creature.MaxHp * 0.3m));
         PlayerCmd.EndTurn(play.Player, canBackOut: false);
     }

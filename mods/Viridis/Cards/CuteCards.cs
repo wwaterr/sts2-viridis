@@ -27,7 +27,7 @@ public sealed class NiangCare : PlaceholderArtCard, IHypeCard
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        await Apply<KaoziPower>(ctx, play, play.Player.Creature, DynamicVars["KaoziPower"].BaseValue);
+        await HypeSystem.GainKaozi(ctx, play.Player, (int)DynamicVars["KaoziPower"].BaseValue, this);
     }
 
     protected override void OnUpgrade() => DynamicVars["KaoziPower"].UpgradeValueBy(2m);
@@ -53,7 +53,7 @@ public sealed class NiangWave : PlaceholderArtCard, IHypeCard
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         await Block(ctx, play, DynamicVars.Block.BaseValue);
-        await Apply<KaoziPower>(ctx, play, play.Player.Creature, DynamicVars["KaoziPower"].BaseValue);
+        await HypeSystem.GainKaozi(ctx, play.Player, (int)DynamicVars["KaoziPower"].BaseValue, this);
     }
 
     protected override void OnUpgrade()
@@ -84,7 +84,7 @@ public sealed class NiangSmile : PlaceholderArtCard, IHypeCard
             return;
 
         await Hit(ctx, play, play.Target, DynamicVars.Damage.BaseValue);
-        await Apply<KaoziPower>(ctx, play, play.Player.Creature, DynamicVars["KaoziPower"].BaseValue);
+        await HypeSystem.GainKaozi(ctx, play.Player, (int)DynamicVars["KaoziPower"].BaseValue, this);
     }
 
     protected override void OnUpgrade()

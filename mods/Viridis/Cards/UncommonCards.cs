@@ -25,21 +25,25 @@ public sealed class Gymnosperm : CultivateCard
 {
     public Gymnosperm() : base(1, CardType.Power, CardRarity.Uncommon, TargetType.Self) { }
 
+    public override ModelId? TargetedHarvestCardId => ModelDb.Card<PteridophyteTears>().Id;
+
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
     [
         HoverTipFactory.FromPower<KaoziPower>(),
+        CultivateTips.TargetedHarvest,
+        HoverTipFactory.FromCard<PteridophyteTears>(IsUpgraded),
     ];
 
-    public override IEnumerable<CardKeyword> CanonicalKeywords =>
-        base.CanonicalKeywords.Append(GymnospermKeyword.Value);
-
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        new[] { new PowerVar<MuleDutyPower>(4m) };
+        new[] { new PowerVar<MuleDutyPower>(1m) };
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
         => await Apply<MuleDutyPower>(ctx, play, play.Player.Creature, DynamicVars["MuleDutyPower"].BaseValue);
 
-    protected override void OnUpgrade() => DynamicVars["MuleDutyPower"].UpgradeValueBy(2m);
+    public override async Task OnCultivated(PlayerChoiceContext ctx, MegaCrit.Sts2.Core.Entities.Players.Player player)
+        => await PowerCmd.Apply<MuleDutyPower>(ctx, player.Creature, DynamicVars["MuleDutyPower"].BaseValue, player.Creature, this);
+
+    protected override void OnUpgrade() => DynamicVars["MuleDutyPower"].UpgradeValueBy(1m);
 }
 
 [RegisterCard(typeof(TokenCardPool))]

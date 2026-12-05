@@ -52,6 +52,7 @@ public sealed class Mabaoer : AncientPlaceholderArtCard
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         var creature = play.Player.Creature;
+        var beforeStance = HypeSystem.GetStance(play.Player);
         var total = 0;
 
         if (creature.GetPower<KaoziPower>() is { } kaozi)
@@ -71,6 +72,9 @@ public sealed class Mabaoer : AncientPlaceholderArtCard
             total += antiStomp.Amount;
             await PowerCmd.Remove(antiStomp);
         }
+
+        HypeSystem.RefreshPolarityDependents(play.Player);
+        await HypeSystem.NotifyIfStanceChanged(ctx, play.Player, beforeStance);
 
         if (total > 0)
             await Apply<RegenPower>(ctx, play, creature, total);

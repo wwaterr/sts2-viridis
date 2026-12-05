@@ -26,18 +26,34 @@ public sealed class CultivateFieldPower : PowerModel
     /// <summary>内部计数器，不显示在角色能力栏。</summary>
     protected override bool IsVisibleInternal => false;
 
+    /// <summary>回合结束时先于考子姿态栽培更新倒计时，不在此刻收获。</summary>
+    public override Task BeforeSideTurnEndVeryEarly(
+        PlayerChoiceContext choiceContext,
+        CombatSide side,
+        IEnumerable<Creature> participants)
+    {
+        if (side != CombatSide.Player || !participants.Contains(Owner) || Pending.Count == 0)
+            return Task.CompletedTask;
+
+        var progress = 1 + (Owner.GetPower<FarmerFormPower>()?.Amount ?? 0);
+        foreach (var p in Pending.Where(p => !p.Permanent))
+            p.TurnsLeft = Math.Max(0, p.TurnsLeft - progress);
+
+        if (Owner.Player is { } player)
+            CultivatePileUI.Refresh(player);
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>回合开始时只负责收获倒计时已归 0 的牌。</summary>
     public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
     {
         if (player != Owner.Player || Pending.Count == 0)
             return;
 
-        var progress = 1 + (Owner.GetPower<FarmerFormPower>()?.Amount ?? 0);
-        foreach (var p in Pending.Where(p => !p.Permanent))
-            p.TurnsLeft -= progress;
-
         await CultivateSystem.HarvestAll(choiceContext, player, this);
 
-        // 倒计时变化后刷新牌堆显示
+        // 收获后刷新栽培区显示
         CultivatePileUI.Refresh(player);
     }
 
