@@ -1,0 +1,74 @@
+{
+  "schema_version": 3,
+  "batch_id": "batch_20261208_003147_arisa-inwonderland",
+  "title": "阶段性提交（调整 1 张）",
+  "author": "Arisa-inWonderland",
+  "global_notes": "",
+  "status": "pending",
+  "created_at": "2026-12-08T00:31:47+08:00",
+  "items": [
+    {
+      "class_name": "PermanentDemotion",
+      "snake_name": "permanent_demotion",
+      "set1_stem": "permanent_demotion",
+      "loc_key": "VIRIDIS_CARD_PERMANENT_DEMOTION",
+      "title_zhs": "永久下放！",
+      "title_eng": "Permanent Demotion!",
+      "source_file": "mods/Viridis/Cards/ReworkCards2.cs",
+      "start_line": 511,
+      "is_ancient_aspect": false,
+      "current_pool": "ViridisCardPool",
+      "referenced_by": [],
+      "pool_target": "",
+      "current_summary": "1费 / Common / Attack / ViridisCardPool",
+      "current_snapshot": {
+        "cost": 1,
+        "upgraded_cost": 1,
+        "rarity": "Common",
+        "card_type": "Attack",
+        "pool": "ViridisCardPool",
+        "desc_zhs_raw": "对所有敌人造成{Damage:diff()}点伤害。选择栽培区中一张牌的剩余回合改为99。",
+        "desc_eng_raw": "Deal {Damage:diff()} damage to ALL enemies. Choose a card in your Cultivate Pile and set its remaining turns to 99.",
+        "keywords": [],
+        "upgraded_keywords": [],
+        "dynamic_vars": {
+          "Damage": {
+            "base": 7,
+            "upgrade_delta": 2,
+            "upgraded": 9
+          }
+        }
+      },
+      "tags": [
+        "音效"
+      ],
+      "notes": "",
+      "proposed": {
+        "cost": "",
+        "rarity": "",
+        "card_type": "",
+        "title_zhs": "",
+        "description": ""
+      },
+      "art_set1_action": "keep",
+      "art_set1_file": null,
+      "art_set1_crop": {},
+      "art_action": "keep",
+      "art_file": null,
+      "art_crop": {},
+      "sfx_action": "set",
+      "sfx_file": "studio_data/submissions/batch_20261208_003147_arisa-inwonderland/sfx/permanent_demotion.mp3",
+      "sfx_volume_db": 4.0,
+      "status": "pending",
+      "sfx_applied": {
+        "snake_name": "permanent_demotion",
+        "ext": ".mp3",
+        "volume_db": 4.0,
+        "source_path": "mods/Viridis/art_source/audio/cards/permanent_demotion.mp3",
+        "asset_path": "mods/Viridis/assets/audio/cards/permanent_demotion.mp3",
+        "size_bytes": 50880
+      }
+    }
+  ],
+  "new_cards": []
+}
