@@ -24,9 +24,23 @@
 - **专属战斗 UI**：
   - 血条正上方四区段姿态进度条（等宽等高、人物立绘同步微上移、注释与角色 Buff 悬停提示整合显示）。
   - 左侧可折叠盆栽栽培区抽屉（普通陶土花盆 / 永久苔金花盆、顶部倒计时/`∞` 徽章、超过 4 张横向滚动）。
-- **第二套卡绘与交互式卡牌工作台（Card Studio）**：
-  - 模组配置（RitsuLib 模组设置 →「小松绿 Viridis」）新增 **卡绘方案**（第一套 / 第二套随时切换，缺图自动回退第一套）与 **百科大全默认全遇见状态**（默认开启，不改写真实存档）。
-  - 仓库内置本地交互式卡牌评审与卡绘上传工具（见下方「交互式改卡工具」或直接查阅 [使用指南](tools/card_studio/README.md) 与 [智能体执行协议](tools/card_studio/AGENT_WORKFLOW.md)）。
+- **双套卡绘、出牌音效与交互式卡牌工作台（Card Studio）**：
+  - 模组配置（RitsuLib 模组设置 →「小松绿 Viridis」）新增 **卡绘方案**（第一套默认 / 第二套备用实时切换，小图与放大检视 `BigPortrait` 同步生效，缺图自动回退第一套，占位图有同名 `.ctex` 时自动启用）与 **百科大全默认全遇见状态**（默认开启，不改写真实存档）。
+  - 新增 **卡牌自定义打出音效**（`assets/audio/cards/<snake>.{ogg,mp3,wav}` + 可选 `sfx_meta.json` 增益），出牌时自动播放并遵循游戏主音量与音效音量。
+  - 仓库内置本地交互式卡牌工作台 **Viridis Card Studio**，并附带 [AGENTS.md](AGENTS.md) 跨智能体接入指南（详见下方「交互式改卡工具」）。
+
+### 近期更新（2026-12-06 ~ 12-07）
+
+- **Viridis Card Studio 工作台完整落地与性能优化**：
+  - **第一套 / 第二套卡绘双框编辑**：同时支持点击、拖拽与 `Ctrl+V` 剪贴板粘贴上传，按普通牌 `500×380` / 先古牌 `832×1248` 实时缩放与焦点裁切，一键转为 PNG 与 Godot 4 `.ctex`。
+  - **卡牌打出音效（Play SFX）**：支持上传 `.ogg` / `.mp3` / `.wav` 音频、页面内流式试听（HTTP `Range` 分段）与 `-12 ~ +6 dB` 音量微调。
+  - **卡池启用 / 停用控制**：支持在角色卡池（`ViridisCardPool`）与衍生池（`TokenCardPool`）间切换，并自动扫描全仓库代码引用（无引用时移入 Token 池即等效停用）。
+  - **结构化添加新卡**：通过结构化表单（属性、关键词、`【升级前】（升级后）` 描述及可选卡绘）起草新卡并随批次一并提交给智能体实现。
+  - **分布式 Git 协作与性能重构**：批次文件按 `batch_<时间>_<署名>.*` 独立归档、零合并冲突；服务端引入目录与 `.ctex` 内存缓存、按需加载 C# 源码与原子写草稿，前端改为单卡原地刷新与提交防重锁，解决 145 张卡并发加载卡顿问题。
+  - **跨智能体快速接入**：新增根目录 [AGENTS.md](AGENTS.md) 与 [tools/card_studio/AGENT_WORKFLOW.md](tools/card_studio/AGENT_WORKFLOW.md)，任意编码智能体可按 6 步协议自动认领、应用卡绘/音效、改码验证并回写页面状态。
+- **已落地的首批 Card Studio 卡牌与素材调整**：
+  - 卡牌调整：「养术高超」重做（6 伤，枯萎 1 永久提升本局基础伤害 2(3)、先古牌 4(5)，消耗）、「直播间皇帝」（费用 +1，改为反踩 3）、「骡子职务」（能力层数 2→3）、「奖励自己」（消耗）、「行道树ppt」更名为「行道树鉴定」。
+  - 素材接入：已接入「直播间皇帝」「骡子职务」「行道树鉴定」「养啥死啥」「永久下放！」共 5 张第二套卡绘，以及「永久下放！」自定义打出音效。
 
 ### 新增与替换卡牌（共 34 张）
 
@@ -83,7 +97,7 @@ python tools/check_loc.py
 
 ## 交互式改卡工具（Viridis Card Studio）
 
-仓库内置本地 Web 工作台，支持浏览全部卡牌详情与源码、保存修改意见、上传并裁切第一套/第二套卡绘，以及通过 Git 分布式批次文件交由任意智能体执行并同步回页面：
+仓库内置本地 Web 工作台，支持浏览全部卡牌详情与 C# 源码、记录修改意见、上传并裁切第一套/第二套卡绘、上传打出音效、切换卡池（启用/停用）及结构化起草新卡，并通过 Git 分布式批次文件交由任意编码智能体批量执行并回写页面：
 
 ```powershell
 # 首次使用安装图片依赖
@@ -93,14 +107,16 @@ pip install pillow
 .\start_card_studio.ps1
 ```
 
-- **多人协作零冲突**：本地草稿、暂存图与索引均已写入 `.gitignore`；每次阶段性提交仅生成独立的 `studio_data/submissions/batch_<时间>_<署名>.*`，直接通过 Git PR 提交即可。
-- 详细说明见 [Card Studio 使用指南](tools/card_studio/README.md) 与 [智能体协同执行协议](tools/card_studio/AGENT_WORKFLOW.md)。
+- **主要能力**：双套卡绘上传/粘贴/裁切、打出音效上传与试听、卡池切换与引用检测、结构化新增卡牌、批次历史与一键复制智能体执行指令。
+- **多人协作零冲突**：本地草稿、暂存资源与索引均已写入 `.gitignore`；每次阶段性提交仅生成独立的 `studio_data/submissions/batch_<时间>_<署名>.*`，直接通过 Git PR 提交即可。
+- **详细文档**：[Card Studio 使用指南](tools/card_studio/README.md) · [智能体协同执行协议](tools/card_studio/AGENT_WORKFLOW.md) · [仓库智能体开发指南](AGENTS.md)。
 
 ## 开发与美术资料
 
 | 要做的事 | 从这里开始 |
 | --- | --- |
-| 交互式评审卡牌、上传第一/二套卡绘并提交批次 | [Card Studio 使用指南](tools/card_studio/README.md) · [智能体执行协议](tools/card_studio/AGENT_WORKFLOW.md) |
+| 编码智能体快速加入开发（架构、约定、验证命令） | [AGENTS.md](AGENTS.md) |
+| 交互式评审卡牌、上传第一/二套卡绘与音效、提交批次 | [Card Studio 使用指南](tools/card_studio/README.md) · [智能体执行协议](tools/card_studio/AGENT_WORKFLOW.md) |
 | 修改卡牌、遗物、药水或栽培结算 | [MOD 源码](mods/Viridis/) |
 | 调整卡图、头像、地图标记和 UI 图标 | [图片尺寸与接入步骤](design/IMAGE_ASSETS.md) |
 | 修改持铲动作，从关键帧重建游戏资源 | [战斗动画制作说明](mods/Viridis/art_source/characters/viridis/shovel-fullbody/README.md) |

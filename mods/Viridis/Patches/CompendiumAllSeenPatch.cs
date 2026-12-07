@@ -1,6 +1,9 @@
+using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.UI;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes;
+using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Screens.Bestiary;
 using MegaCrit.Sts2.Core.Nodes.Screens.CardLibrary;
 using MegaCrit.Sts2.Core.Nodes.Screens.PotionLab;
@@ -46,6 +49,41 @@ public static class CompendiumCardLibraryAllSeenPatch
 
         if (__result == ModelVisibility.NotSeen)
             __result = ModelVisibility.Visible;
+    }
+}
+
+/// <summary>
+/// NCardLibrary.ShowCardDetail 会直接检查 SaveManager.Instance.Progress.DiscoveredCards
+/// 并据此过滤放大检视列表，导致尚未在真实存档中遇见的牌在卡牌库里点击无反应。
+/// 开启「百科全遇见」时直接基于当前网格可见卡牌打开 NInspectCardScreen，不改写存档。
+/// </summary>
+[HarmonyPatch(typeof(NCardLibrary), "ShowCardDetail")]
+public static class CompendiumCardLibraryShowDetailPatch
+{
+    [HarmonyPrefix]
+    public static bool Prefix(
+        NCardHolder holder,
+        NCardLibraryGrid? ____grid,
+        NLibraryStatTickbox? ____viewUpgrades,
+        ref Control? ____lastHoveredControl)
+    {
+        if (!ViridisSettings.CompendiumAllSeen)
+            return true;
+
+        if (holder.CardModel is null || ____grid is null)
+            return false;
+
+        ____lastHoveredControl = holder;
+        List<CardModel> visible = ____grid.VisibleCards.ToList();
+        int idx = visible.IndexOf(holder.CardModel);
+        if (idx < 0)
+        {
+            visible.Add(holder.CardModel);
+            idx = visible.Count - 1;
+        }
+
+        NGame.Instance?.GetInspectCardScreen()?.Open(visible, idx, ____viewUpgrades?.IsTicked ?? false);
+        return false;
     }
 }
 
