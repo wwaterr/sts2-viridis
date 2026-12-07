@@ -102,34 +102,47 @@ public sealed class PteridophyteTears : PlaceholderArtCard
     protected override void OnUpgrade() => DynamicVars["PteridophyteTearsPower"].UpgradeValueBy(1m);
 }
 
-/// <summary>看着像某种竹芋：1（0）费-先古-能力。处于黑听时，视为同时处于考子和黑子。打出与栽入：失去所有考子和反踩，并回复等量生命。</summary>
+/// <summary>看着像某种竹芋：1费-先古-能力。处于黑听姿态时，视为同时处于飞行、lv4考子姿态和lv4黑子姿态。打出与栽入：失去所有考子和反踩，【并回复等量生命】（并获得等量再生）。</summary>
 [RegisterCard(typeof(ViridisCardPool))]
 public sealed class LooksLikeCalathea : AncientPlaceholderArtCard
 {
     public LooksLikeCalathea() : base(1, CardType.Power, CardRarity.Ancient, TargetType.Self) { }
 
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-    [
-        HoverTipFactory.FromKeyword(LurkingStanceKeyword.Value),
-        HoverTipFactory.FromKeyword(KaoziStanceKeyword.Value),
-        HoverTipFactory.FromKeyword(HaterStanceKeyword.Value),
-    ];
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips => IsUpgraded
+        ?
+        [
+            HoverTipFactory.FromPower<FlightPower>(),
+            HoverTipFactory.FromPower<RegenPower>(),
+            HoverTipFactory.FromKeyword(LurkingStanceKeyword.Value),
+            HoverTipFactory.FromKeyword(KaoziStanceKeyword.Value),
+            HoverTipFactory.FromKeyword(HaterStanceKeyword.Value),
+        ]
+        :
+        [
+            HoverTipFactory.FromPower<FlightPower>(),
+            HoverTipFactory.FromKeyword(LurkingStanceKeyword.Value),
+            HoverTipFactory.FromKeyword(KaoziStanceKeyword.Value),
+            HoverTipFactory.FromKeyword(HaterStanceKeyword.Value),
+        ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         await Apply<LooksLikeCalatheaPower>(ctx, play, play.Player.Creature, 1m);
-        await ClearAndHeal(ctx, play.Player);
+        await ClearAndReward(ctx, play.Player);
     }
 
     public override async Task OnCultivated(PlayerChoiceContext ctx, Player player)
-        => await ClearAndHeal(ctx, player);
+        => await ClearAndReward(ctx, player);
 
-    protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
-
-    private static async Task ClearAndHeal(PlayerChoiceContext ctx, Player player)
+    private async Task ClearAndReward(PlayerChoiceContext ctx, Player player)
     {
         int removed = await HypeSystem.ClearPolarity(ctx, player);
-        if (removed > 0)
+        if (removed <= 0)
+            return;
+
+        if (IsUpgraded)
+            await PowerCmd.Apply<RegenPower>(ctx, player.Creature, removed, player.Creature, this);
+        else
             await CreatureCmd.Heal(player.Creature, removed);
     }
 }
@@ -353,7 +366,7 @@ public sealed class DegreeSnob : PlaceholderArtCard
         new CalculationBaseVar(0m),
         new ExtraDamageVar(1m),
         new CalculatedDamageVar(ValueProp.Move)
-            .WithMultiplier((card, _) => HypeSystem.AntiStompStacks(card.Owner) + CultivateSystem.PileCount(card.Owner)),
+            .WithMultiplier((card, _) => HypeSystem.EffectiveAntiStompLevel(card.Owner) + CultivateSystem.PileCount(card.Owner)),
         new IntVar("Hits", 2m)
     ];
 

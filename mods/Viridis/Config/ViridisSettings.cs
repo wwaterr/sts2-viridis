@@ -1,0 +1,185 @@
+using MegaCrit.Sts2.Core.Logging;
+using STS2RitsuLib.Data;
+using STS2RitsuLib.Settings;
+using STS2RitsuLib.Utils.Persistence;
+
+namespace Viridis.Config;
+
+/// <summary>小松绿卡牌立绘套装选项。</summary>
+public enum CardArtSet
+{
+    /// <summary>第一套：默认卡绘（assets/images/cards/）。</summary>
+    Default = 0,
+
+    /// <summary>第二套：备用/自定义卡绘（assets/images/cards_alt/），缺图时自动回退第一套。</summary>
+    Alternate = 1,
+}
+
+/// <summary>小松绿模组持久化配置数据。</summary>
+public sealed class ViridisConfigData
+{
+    public CardArtSet CardArtSet { get; set; } = CardArtSet.Default;
+
+    /// <summary>百科大全是否默认全遇见（默认开启，不改写真实存档进度）。</summary>
+    public bool CompendiumAllSeen { get; set; } = true;
+}
+
+/// <summary>
+/// 小松绿模组配置入口：基于 RitsuLib ModDataStore 与 ModSettingsRegistry 注册原生设置页，
+/// 支持在游戏内「模组设置」中随时切换第一套 / 第二套卡绘与百科大全全遇见显示。
+/// </summary>
+public static class ViridisSettings
+{
+    private const string DataKey = "viridis_config";
+    private const string SettingsPageId = "viridis_main";
+
+    private static bool _initialized;
+
+    public static CardArtSet CurrentCardArtSet
+    {
+        get
+        {
+            if (!_initialized)
+                return CardArtSet.Default;
+
+            try
+            {
+                return ModDataStore.For(ModEntry.ModId).Get<ViridisConfigData>(DataKey).CardArtSet;
+            }
+            catch
+            {
+                return CardArtSet.Default;
+            }
+        }
+    }
+
+    public static bool UseAlternateCardArt => CurrentCardArtSet == CardArtSet.Alternate;
+
+    public static bool CompendiumAllSeen
+    {
+        get
+        {
+            if (!_initialized)
+                return true;
+
+            try
+            {
+                return ModDataStore.For(ModEntry.ModId).Get<ViridisConfigData>(DataKey).CompendiumAllSeen;
+            }
+            catch
+            {
+                return true;
+            }
+        }
+    }
+
+    public static void Initialize()
+    {
+        if (_initialized)
+            return;
+
+        try
+        {
+            var store = ModDataStore.For(ModEntry.ModId);
+            store.Register(
+                DataKey,
+                "settings.json",
+                SaveScope.Global,
+                () => new ViridisConfigData());
+
+            if (!store.IsGlobalInitialized)
+                store.InitializeGlobal();
+
+            var artSetBinding = ModSettingsBindings.Global<ViridisConfigData, CardArtSet>(
+                ModEntry.ModId,
+                DataKey,
+                data => data.CardArtSet,
+                (data, value) => data.CardArtSet = value);
+
+            var compendiumAllSeenBinding = ModSettingsBindings.Global<ViridisConfigData, bool>(
+                ModEntry.ModId,
+                DataKey,
+                data => data.CompendiumAllSeen,
+                (data, value) => data.CompendiumAllSeen = value);
+
+            ModSettingsRegistry.Register(ModEntry.ModId, page =>
+            {
+                page.WithModDisplayName(ModSettingsText.LocString(
+                        "card_keywords",
+                        "VIRIDIS_SETTINGS_MOD_NAME",
+                        "小松绿 Viridis"))
+                    .WithTitle(ModSettingsText.LocString(
+                        "card_keywords",
+                        "VIRIDIS_SETTINGS_PAGE_TITLE",
+                        "小松绿设置"))
+                    .WithDescription(ModSettingsText.LocString(
+                        "card_keywords",
+                        "VIRIDIS_SETTINGS_PAGE_DESC",
+                        "调整小松绿模组的外观与显示偏好。"))
+                    .AddSection("card_art", section =>
+                    {
+                        section.WithTitle(ModSettingsText.LocString(
+                                "card_keywords",
+                                "VIRIDIS_SETTINGS_ART_SECTION.title",
+                                "卡绘外观"))
+                            .WithDescription(ModSettingsText.LocString(
+                                "card_keywords",
+                                "VIRIDIS_SETTINGS_ART_SECTION.description",
+                                "切换卡牌使用的立绘方案。"))
+                            .AddEnumChoice(
+                                "card_art_set",
+                                ModSettingsText.LocString(
+                                    "card_keywords",
+                                    "VIRIDIS_SETTINGS_CARD_ART_SET.label",
+                                    "卡绘方案"),
+                                artSetBinding,
+                                optionLabelFactory: set => set switch
+                                {
+                                    CardArtSet.Alternate => ModSettingsText.LocString(
+                                        "card_keywords",
+                                        "VIRIDIS_SETTINGS_CARD_ART_SET.alternate",
+                                        "第二套（备用卡绘）"),
+                                    _ => ModSettingsText.LocString(
+                                        "card_keywords",
+                                        "VIRIDIS_SETTINGS_CARD_ART_SET.default",
+                                        "第一套（默认卡绘）"),
+                                },
+                                description: ModSettingsText.LocString(
+                                    "card_keywords",
+                                    "VIRIDIS_SETTINGS_CARD_ART_SET.description",
+                                    "选择游戏内展示的卡牌立绘套装。若某张牌尚未配置第二套卡绘，将自动回退显示第一套卡绘。"),
+                                presentation: ModSettingsChoicePresentation.Stepper);
+                    })
+                    .AddSection("compendium", section =>
+                    {
+                        section.WithTitle(ModSettingsText.LocString(
+                                "card_keywords",
+                                "VIRIDIS_SETTINGS_COMPENDIUM_SECTION.title",
+                                "百科大全"))
+                            .WithDescription(ModSettingsText.LocString(
+                                "card_keywords",
+                                "VIRIDIS_SETTINGS_COMPENDIUM_SECTION.description",
+                                "控制百科大全中未遇见条目的展示方式。"))
+                            .AddToggle(
+                                "compendium_all_seen",
+                                ModSettingsText.LocString(
+                                    "card_keywords",
+                                    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_SEEN.label",
+                                    "默认全遇见状态"),
+                                compendiumAllSeenBinding,
+                                description: ModSettingsText.LocString(
+                                    "card_keywords",
+                                    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_SEEN.description",
+                                    "开启后，百科大全中的卡牌库、遗物图鉴、药水实验室与怪物图鉴默认按已遇见状态完整展示（不修改真实存档进度）。"));
+                    });
+            }, SettingsPageId);
+
+            _initialized = true;
+            Log.Info($"[{ModEntry.ModId}] Mod settings registered (CardArtSet={CurrentCardArtSet}, CompendiumAllSeen={CompendiumAllSeen}).");
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"[{ModEntry.ModId}] ViridisSettings.Initialize failed: {ex}");
+        }
+    }
+}

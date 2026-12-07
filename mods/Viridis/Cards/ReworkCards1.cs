@@ -413,7 +413,7 @@ public sealed class RedCoin : PlaceholderArtCard
             return false;
         }
 
-        int reduction = HypeSystem.KaoziStacks(Owner) / 2;
+        int reduction = HypeSystem.EffectiveKaoziLevel(Owner) / 2;
         if (reduction <= 0)
         {
             modifiedCost = originalCost;

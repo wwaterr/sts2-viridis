@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
+using MegaCrit.Sts2.Core.Saves.Runs;
 using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Interop.AutoRegistration;
 using STS2RitsuLib.Scaffolding.Content;
@@ -84,9 +85,14 @@ public sealed class ScaleInsect : CultivateCard
     }
 }
 
+/// <summary>养术高超：1费-罕见-攻击。造成6点伤害。枯萎1以使本牌在本局游戏中的基础伤害提高【2】（3）点（若选择先古牌则提高【4】（5）点）。消耗。</summary>
 [RegisterCard(typeof(ViridisCardPool))]
 public sealed class CultivationMastery : CultivateCard
 {
+    private const int BaseDamageValue = 6;
+    private int _currentDamage = BaseDamageValue;
+    private int _increasedDamage;
+
     public CultivationMastery()
         : base(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
     {
@@ -95,50 +101,85 @@ public sealed class CultivationMastery : CultivateCard
     public override CardAssetProfile AssetProfile =>
         new(PortraitPath: $"{ModEntry.ResPath}/images/cards/cultivation_mastery.ctex");
 
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
     [
-        HoverTipFactory.FromKeyword(CardKeyword.Exhaust),
         HoverTipFactory.FromKeyword(WitherKeyword.Value),
+        CultivateTips.WitherXTo,
         CultivateTips.Cultivate
     ];
 
-    protected override CardLocation GetResultLocationForCardPlay()
-        => new(Owner, PileType.Exhaust, CardPilePosition.Bottom);
+    [SavedProperty]
+    public int CurrentDamage
+    {
+        get => _currentDamage;
+        set
+        {
+            AssertMutable();
+            _currentDamage = value;
+            DynamicVars.Damage.BaseValue = _currentDamage;
+        }
+    }
 
-    public override int MaxUpgradeLevel => 999999999;
+    [SavedProperty]
+    public int IncreasedDamage
+    {
+        get => _increasedDamage;
+        set
+        {
+            AssertMutable();
+            _increasedDamage = value;
+        }
+    }
 
     protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[]
     {
-        new DamageVar(7m, ValueProp.Move)
+        new DamageVar(6m, ValueProp.Move),
+        new IntVar("Gain", 2m),
+        new IntVar("AncientGain", 4m),
     };
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        var damage = DynamicVars.Damage.BaseValue;
-        var planting = await CultivateSystem.SelectPlanting(ctx, play.Player, "VIRIDIS_CARD_SELECT_CULTIVATE_PROMPT");
-        if (planting is not null && await CultivateSystem.Wither(ctx, play.Player, planting))
-        {
-            var upgrades = planting.SourceRarity == CardRarity.Ancient ? 2 : 1;
-            for (var i = 0; i < upgrades; i++)
-                UpgradeSelf();
-        }
+        await Hit(ctx, play, play.Target!, DynamicVars.Damage.BaseValue);
 
-        await Hit(ctx, play, play.Target!, damage);
+        var withered = await CultivateSystem.WitherExactAndReturn(
+            ctx,
+            play.Player,
+            1,
+            "VIRIDIS_CARD_SELECT_CULTIVATE_PROMPT");
+        if (withered.Count > 0)
+        {
+            bool anyAncient = withered.Any(p => p.SourceRarity == CardRarity.Ancient);
+            int delta = (int)(anyAncient ? DynamicVars["AncientGain"].BaseValue : DynamicVars["Gain"].BaseValue);
+            BuffFromPlay(delta);
+            if (DeckVersion is CultivationMastery deckCopy && !ReferenceEquals(deckCopy, this))
+                deckCopy.BuffFromPlay(delta);
+        }
     }
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(3m + CurrentUpgradeLevel);
+        DynamicVars["Gain"].UpgradeValueBy(1m);
+        DynamicVars["AncientGain"].UpgradeValueBy(1m);
     }
 
-    private void UpgradeSelf()
+    protected override void AfterDowngraded()
     {
-        var deck = DeckVersion;
-        if (deck is not null && deck.IsUpgradable)
-            CardCmd.Upgrade(deck, CardPreviewStyle.None);
+        base.AfterDowngraded();
+        UpdateDamage();
+    }
 
-        if (!ReferenceEquals(deck, this) && IsUpgradable)
-            CardCmd.Upgrade(this, CardPreviewStyle.None);
+    private void BuffFromPlay(int extraDamage)
+    {
+        IncreasedDamage += extraDamage;
+        UpdateDamage();
+    }
+
+    private void UpdateDamage()
+    {
+        CurrentDamage = BaseDamageValue + IncreasedDamage;
     }
 }
 

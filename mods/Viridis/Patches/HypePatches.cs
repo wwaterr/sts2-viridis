@@ -214,3 +214,18 @@ public static class CultivateAlwaysWithHarvestTipPatch
         hoverTips = list;
     }
 }
+
+/// <summary>将当前姿态与考子/反踩注释合入角色的 Buff 悬停提示，移入角色或血条区域即可一同显示。</summary>
+[HarmonyPatch(typeof(Creature), nameof(Creature.HoverTips), MethodType.Getter)]
+public static class CreaturePolarityHoverTipsPatch
+{
+    [HarmonyPostfix]
+    public static void Postfix(Creature __instance, ref IEnumerable<IHoverTip> __result)
+    {
+        if (!__instance.IsPlayer || __instance.Player is not { } player || !PolarityBarUI.ShouldShow(player))
+            return;
+
+        var polarityTips = PolarityBarUI.BuildHoverTips(player);
+        __result = __result is null ? polarityTips : polarityTips.Concat(__result);
+    }
+}

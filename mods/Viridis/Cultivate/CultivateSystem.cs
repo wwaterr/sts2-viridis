@@ -212,21 +212,22 @@ public static class CultivateSystem
     }
 
     /// <summary>
-    /// 枯萎 X 以：栽培库有大于 X 张牌时须选择 X 张枯萎；仅有 X 张时自动枯萎全部；
-    /// 无牌或不足 X 张时不执行任何枯萎并返回 false（调用方后续效果亦不生效）。
+    /// 枯萎 X 以：栽培区有大于 X 张牌时须选择 X 张枯萎；仅有 X 张时自动枯萎全部；
+    /// 无牌或不足 X 张时不执行任何枯萎并返回空列表。
     /// </summary>
-    public static async Task<bool> WitherExact(
+    public static async Task<List<Planting>> WitherExactAndReturn(
         PlayerChoiceContext ctx,
         Player player,
         int count,
         string promptKey = "VIRIDIS_CARD_WITHER_PROMPT")
     {
+        var result = new List<Planting>();
         if (count <= 0)
-            return false;
+            return result;
 
         var power = player.Creature?.GetPower<CultivateFieldPower>();
         if (power is null || power.Pending.Count < count)
-            return false;
+            return result;
 
         List<Planting> targets;
         if (power.Pending.Count == count)
@@ -237,17 +238,30 @@ public static class CultivateSystem
         {
             targets = await SelectPlantings(ctx, player, promptKey, count);
             if (targets.Count < count)
-                return false;
+                return result;
         }
 
-        int withered = 0;
         foreach (var target in targets)
         {
             if (await Wither(ctx, player, target))
-                withered++;
+                result.Add(target);
         }
 
-        return withered == count;
+        return result;
+    }
+
+    /// <summary>
+    /// 枯萎 X 以：栽培区有大于 X 张牌时须选择 X 张枯萎；仅有 X 张时自动枯萎全部；
+    /// 无牌或不足 X 张时不执行任何枯萎并返回 false（调用方后续效果亦不生效）。
+    /// </summary>
+    public static async Task<bool> WitherExact(
+        PlayerChoiceContext ctx,
+        Player player,
+        int count,
+        string promptKey = "VIRIDIS_CARD_WITHER_PROMPT")
+    {
+        var withered = await WitherExactAndReturn(ctx, player, count, promptKey);
+        return withered.Count == count && count > 0;
     }
 
     /// <summary>从栽培区选择一张牌；返回 null 表示没有可选牌或玩家取消。</summary>

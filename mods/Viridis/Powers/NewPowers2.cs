@@ -77,7 +77,7 @@ public sealed class FlightPower : ModPowerTemplate
     }
 }
 
-/// <summary>直播间皇帝：回合开始扣考子、加反踩、回能并额外抽牌。</summary>
+/// <summary>直播间皇帝：回合开始获得3层反踩、回能并额外抽牌。</summary>
 public sealed class EmperorPower : ModPowerTemplate
 {
     public override PowerType Type => PowerType.Buff;
@@ -93,8 +93,7 @@ public sealed class EmperorPower : ModPowerTemplate
     {
         if (player != Owner.Player)
             return;
-        await HypeSystem.LoseKaozi(choiceContext, player, 2);
-        await HypeSystem.GainAntiStomp(choiceContext, player, 2);
+        await HypeSystem.GainAntiStomp(choiceContext, player, 3);
         await PlayerCmd.GainEnergy(1m, player);
         await CardPileCmd.Draw(choiceContext, 1m, player);
     }

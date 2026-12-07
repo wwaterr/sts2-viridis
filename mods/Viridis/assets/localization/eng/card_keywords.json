@@ -45,5 +45,18 @@
     "VIRIDIS_KEYWORD_GYMNOSPERM.description": "Cards with this trait interact with Gymnosperm effects.",
     "VIRIDIS_KEYWORD_HARVEST.title": "Harvest",
     "VIRIDIS_KEYWORD_HARVEST.description": "A [gold]Harvested[/gold] card becomes a random card of your class with the same base cost and 1 higher rarity added to your hand, costing at most 1 Energy the first time you play it.",
-    "VIRIDIS_CULTIVATE_PILE.empty": "Cultivate Pile is empty"
+    "VIRIDIS_CULTIVATE_PILE.empty": "Cultivate Pile is empty",
+    "VIRIDIS_SETTINGS_MOD_NAME": "Viridis",
+    "VIRIDIS_SETTINGS_PAGE_TITLE": "Viridis Settings",
+    "VIRIDIS_SETTINGS_PAGE_DESC": "Customize appearance and display options for Viridis.",
+    "VIRIDIS_SETTINGS_ART_SECTION.title": "Card Art",
+    "VIRIDIS_SETTINGS_ART_SECTION.description": "Switch which card portrait set is used in game.",
+    "VIRIDIS_SETTINGS_CARD_ART_SET.label": "Card Art Set",
+    "VIRIDIS_SETTINGS_CARD_ART_SET.default": "Set 1 (Default)",
+    "VIRIDIS_SETTINGS_CARD_ART_SET.alternate": "Set 2 (Alternate)",
+    "VIRIDIS_SETTINGS_CARD_ART_SET.description": "Choose which card art set to display. Cards without Set 2 art automatically fall back to Set 1.",
+    "VIRIDIS_SETTINGS_COMPENDIUM_SECTION.title": "Compendium",
+    "VIRIDIS_SETTINGS_COMPENDIUM_SECTION.description": "Control how undiscovered entries are displayed in the Compendium.",
+    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_SEEN.label": "Show All Entries as Seen",
+    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_SEEN.description": "When enabled, Card Library, Relic Collection, Potion Lab, and Bestiary show all entries as seen by default without modifying your save progress."
 }

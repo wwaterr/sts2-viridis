@@ -26,6 +26,7 @@ public static class HypeSystem
     private static bool _mutatingPolarity;
     private static readonly Dictionary<Player, int> _kaoziStanceTriggeredTurn = new();
     private static readonly Dictionary<Player, int> _haterStanceTriggeredTurn = new();
+    private static readonly Dictionary<Player, int> _kaoziTurnStartViewerTurn = new();
 
     internal static bool IsMutatingPolarity => _mutatingPolarity;
 
@@ -33,6 +34,16 @@ public static class HypeSystem
     {
         _kaoziStanceTriggeredTurn.Clear();
         _haterStanceTriggeredTurn.Clear();
+        _kaoziTurnStartViewerTurn.Clear();
+    }
+
+    internal static bool TryClaimKaoziTurnStartViewer(Player player)
+    {
+        int turn = player.PlayerCombatState?.TurnNumber ?? -1;
+        if (_kaoziTurnStartViewerTurn.TryGetValue(player, out int prev) && prev == turn)
+            return false;
+        _kaoziTurnStartViewerTurn[player] = turn;
+        return true;
     }
 
     internal static bool TryClaimKaoziStanceTrigger(Player player)
@@ -88,6 +99,20 @@ public static class HypeSystem
     public static bool IsInHaterStance(Player? player)
         => GetStance(player) == PolarityStance.Hater
             || (IsInLurkingStance(player) && HasCalathea(player));
+
+    /// <summary>有效考子等级：持有「看着像某种竹芋」且处于黑听姿态时至少视为 lv4。</summary>
+    public static int EffectiveKaoziLevel(Player? player)
+    {
+        int actual = KaoziStacks(player);
+        return IsInLurkingStance(player) && HasCalathea(player) ? Math.Max(4, actual) : actual;
+    }
+
+    /// <summary>有效反踩等级：持有「看着像某种竹芋」且处于黑听姿态时至少视为 lv4。</summary>
+    public static int EffectiveAntiStompLevel(Player? player)
+    {
+        int actual = AntiStompStacks(player);
+        return IsInLurkingStance(player) && HasCalathea(player) ? Math.Max(4, actual) : actual;
+    }
 
     /// <summary>
     /// 小松绿始终显示；其它角色只有在任意战斗牌堆里出现同接相关卡时才显示。

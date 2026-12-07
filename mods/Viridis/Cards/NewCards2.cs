@@ -62,7 +62,7 @@ public sealed class ClimbHill : PlaceholderArtCard, IHypeCard
 [RegisterCard(typeof(ViridisCardPool))]
 public sealed class StreamEmperor : PlaceholderArtCard
 {
-    public StreamEmperor() : base(1, CardType.Power, CardRarity.Rare, TargetType.Self) { }
+    public StreamEmperor() : base(2, CardType.Power, CardRarity.Rare, TargetType.Self) { }
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
         => await Apply<EmperorPower>(ctx, play, play.Player.Creature, 1m);

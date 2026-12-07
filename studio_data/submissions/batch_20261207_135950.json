@@ -1,0 +1,114 @@
+{
+  "schema_version": 2,
+  "batch_id": "batch_20261207_135950",
+  "title": "阶段性调整 (2 张卡牌)",
+  "global_notes": "",
+  "status": "pending",
+  "created_at": "2026-12-07T13:59:50+08:00",
+  "items": [
+    {
+      "class_name": "StreetTreeStream",
+      "snake_name": "street_tree_stream",
+      "set1_stem": "street_tree_stream",
+      "loc_key": "VIRIDIS_CARD_STREET_TREE_STREAM",
+      "title_zhs": "行道树ppt",
+      "title_eng": "Street Tree PPT",
+      "source_file": "mods/Viridis/Cards/NewHypeCards.cs",
+      "start_line": 185,
+      "is_ancient_aspect": false,
+      "current_summary": "3费 / Uncommon / Attack",
+      "current_snapshot": {
+        "cost": 3,
+        "upgraded_cost": 3,
+        "rarity": "Uncommon",
+        "card_type": "Attack",
+        "desc_zhs_raw": "造成等同于当前[gold]同接[/gold]+{Damage:diff()}的伤害。你在抽牌堆、手牌、弃牌堆和栽培区中每有1张本职业的先古牌，便额外命中1次。",
+        "desc_eng_raw": "Deal damage equal to your current [gold]Viewer[/gold] + {Damage:diff()}. Hit 1 additional time for each Viridis Ancient card in your draw pile, hand, discard pile, or Cultivate Pile.",
+        "keywords": [],
+        "upgraded_keywords": [],
+        "dynamic_vars": {
+          "Damage": {
+            "base": 10,
+            "upgrade_delta": 5,
+            "upgraded": 15
+          }
+        }
+      },
+      "tags": [
+        "卡绘"
+      ],
+      "notes": "改名：行道树鉴定",
+      "proposed": {
+        "cost": "",
+        "rarity": "",
+        "card_type": "",
+        "title_zhs": "",
+        "description": ""
+      },
+      "art_set1_action": "keep",
+      "art_set1_file": null,
+      "art_set1_crop": {},
+      "art_action": "set",
+      "art_file": null,
+      "art_crop": {
+        "fit_mode": "cover",
+        "focus_x": 0.5,
+        "focus_y": 0.5,
+        "zoom": 1.0
+      },
+      "status": "pending"
+    },
+    {
+      "class_name": "Overwater",
+      "snake_name": "overwater",
+      "set1_stem": "overwater",
+      "loc_key": "VIRIDIS_CARD_OVERWATER",
+      "title_zhs": "养啥死啥",
+      "title_eng": "Overwater",
+      "source_file": "mods/Viridis/Cards/NewCards2.cs",
+      "start_line": 101,
+      "is_ancient_aspect": false,
+      "current_summary": "2费 / Rare / Power",
+      "current_snapshot": {
+        "cost": 2,
+        "upgraded_cost": 2,
+        "rarity": "Rare",
+        "card_type": "Power",
+        "desc_zhs_raw": "当你[gold]栽培[/gold]一张牌后，令其[gold]枯萎[/gold]以获得{OverwaterPower:diff()}点能量并抽1张牌。",
+        "desc_eng_raw": "Whenever you [gold]Cultivate[/gold] a card, [gold]Wither[/gold] it to gain {OverwaterPower:diff()} Energy and draw 1 card.",
+        "keywords": [],
+        "upgraded_keywords": [],
+        "dynamic_vars": {
+          "OverwaterPower": {
+            "base": 1,
+            "upgrade_delta": 1,
+            "upgraded": 2
+          }
+        }
+      },
+      "tags": [
+        "卡绘"
+      ],
+      "notes": "",
+      "proposed": {
+        "cost": "",
+        "rarity": "",
+        "card_type": "",
+        "title_zhs": "",
+        "description": ""
+      },
+      "art_set1_action": "keep",
+      "art_set1_file": null,
+      "art_set1_crop": {},
+      "art_action": "set",
+      "art_file": null,
+      "art_crop": {
+        "fit_mode": "cover",
+        "focus_x": 0.12,
+        "focus_y": 0.48,
+        "zoom": 1.15
+      },
+      "status": "pending"
+    }
+  ]
+}

@@ -35,7 +35,7 @@ public sealed class Gymnosperm : CultivateCard
     ];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        new[] { new PowerVar<MuleDutyPower>(1m) };
+        new[] { new PowerVar<MuleDutyPower>(2m) };
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
         => await Apply<MuleDutyPower>(ctx, play, play.Player.Creature, DynamicVars["MuleDutyPower"].BaseValue);
