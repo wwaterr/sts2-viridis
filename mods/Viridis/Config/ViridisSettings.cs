@@ -15,6 +15,16 @@ public enum CardArtSet
     Alternate = 1,
 }
 
+/// <summary>小松绿可获得牌池版本选项。</summary>
+public enum ObtainableCardPool
+{
+    /// <summary>牌池 1：主支原版可获得牌。</summary>
+    Pool1 = 0,
+
+    /// <summary>牌池 2：修改支当前启用牌。</summary>
+    Pool2 = 1,
+}
+
 /// <summary>小松绿模组持久化配置数据。</summary>
 public sealed class ViridisConfigData
 {
@@ -22,6 +32,12 @@ public sealed class ViridisConfigData
 
     /// <summary>百科大全是否默认全遇见（默认开启，不改写真实存档进度）。</summary>
     public bool CompendiumAllSeen { get; set; } = true;
+
+    /// <summary>当前启用的可获得牌池（默认牌池 2）。</summary>
+    public ObtainableCardPool CardPool { get; set; } = ObtainableCardPool.Pool2;
+
+    /// <summary>是否允许通过栽培收获获得多人模式专属卡。</summary>
+    public bool AllowMultiplayerCardsInCultivate { get; set; } = false;
 }
 
 /// <summary>
@@ -73,6 +89,42 @@ public static class ViridisSettings
         }
     }
 
+    public static ObtainableCardPool ActiveCardPool
+    {
+        get
+        {
+            if (!_initialized)
+                return ObtainableCardPool.Pool2;
+
+            try
+            {
+                return ModDataStore.For(ModEntry.ModId).Get<ViridisConfigData>(DataKey).CardPool;
+            }
+            catch
+            {
+                return ObtainableCardPool.Pool2;
+            }
+        }
+    }
+
+    public static bool AllowMultiplayerCardsInCultivate
+    {
+        get
+        {
+            if (!_initialized)
+                return false;
+
+            try
+            {
+                return ModDataStore.For(ModEntry.ModId).Get<ViridisConfigData>(DataKey).AllowMultiplayerCardsInCultivate;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+    }
+
     public static void Initialize()
     {
         if (_initialized)
@@ -101,6 +153,18 @@ public static class ViridisSettings
                 DataKey,
                 data => data.CompendiumAllSeen,
                 (data, value) => data.CompendiumAllSeen = value);
+
+            var cardPoolBinding = ModSettingsBindings.Global<ViridisConfigData, ObtainableCardPool>(
+                ModEntry.ModId,
+                DataKey,
+                data => data.CardPool,
+                (data, value) => data.CardPool = value);
+
+            var allowMultiplayerCultivateBinding = ModSettingsBindings.Global<ViridisConfigData, bool>(
+                ModEntry.ModId,
+                DataKey,
+                data => data.AllowMultiplayerCardsInCultivate,
+                (data, value) => data.AllowMultiplayerCardsInCultivate = value);
 
             ModSettingsRegistry.Register(ModEntry.ModId, page =>
             {
@@ -150,6 +214,51 @@ public static class ViridisSettings
                                     "选择游戏内展示的卡牌立绘套装。若某张牌尚未配置第二套卡绘，将自动回退显示第一套卡绘。"),
                                 presentation: ModSettingsChoicePresentation.Stepper);
                     })
+                    .AddSection("card_pool", section =>
+                    {
+                        section.WithTitle(ModSettingsText.LocString(
+                                "card_keywords",
+                                "VIRIDIS_SETTINGS_POOL_SECTION.title",
+                                "牌池与玩法"))
+                            .WithDescription(ModSettingsText.LocString(
+                                "card_keywords",
+                                "VIRIDIS_SETTINGS_POOL_SECTION.description",
+                                "切换游戏内可获得的卡牌池与栽培生成规则。"))
+                            .AddEnumChoice(
+                                "card_pool_mode",
+                                ModSettingsText.LocString(
+                                    "card_keywords",
+                                    "VIRIDIS_SETTINGS_CARD_POOL.label",
+                                    "可获得牌池"),
+                                cardPoolBinding,
+                                optionLabelFactory: pool => pool switch
+                                {
+                                    ObtainableCardPool.Pool1 => ModSettingsText.LocString(
+                                        "card_keywords",
+                                        "VIRIDIS_SETTINGS_CARD_POOL.pool1",
+                                        "牌池 1（主支原版）"),
+                                    _ => ModSettingsText.LocString(
+                                        "card_keywords",
+                                        "VIRIDIS_SETTINGS_CARD_POOL.pool2",
+                                        "牌池 2（修改支当前）"),
+                                },
+                                description: ModSettingsText.LocString(
+                                    "card_keywords",
+                                    "VIRIDIS_SETTINGS_CARD_POOL.description",
+                                    "切换游戏内奖励、商店、变化与栽培收获等可获得的小松绿卡牌池。"),
+                                presentation: ModSettingsChoicePresentation.Stepper)
+                            .AddToggle(
+                                "cultivate_multiplayer_cards",
+                                ModSettingsText.LocString(
+                                    "card_keywords",
+                                    "VIRIDIS_SETTINGS_CULTIVATE_MULTIPLAYER.label",
+                                    "栽培允许获得多人专属卡"),
+                                allowMultiplayerCultivateBinding,
+                                description: ModSettingsText.LocString(
+                                    "card_keywords",
+                                    "VIRIDIS_SETTINGS_CULTIVATE_MULTIPLAYER.description",
+                                    "开启后，通过栽培收获随机卡牌时也可能获得多人模式专属卡；关闭则排除多人专属卡。"));
+                    })
                     .AddSection("compendium", section =>
                     {
                         section.WithTitle(ModSettingsText.LocString(
@@ -175,7 +284,7 @@ public static class ViridisSettings
             }, SettingsPageId);
 
             _initialized = true;
-            Log.Info($"[{ModEntry.ModId}] Mod settings registered (CardArtSet={CurrentCardArtSet}, CompendiumAllSeen={CompendiumAllSeen}).");
+            Log.Info($"[{ModEntry.ModId}] Mod settings registered (CardArtSet={CurrentCardArtSet}, CardPool={ActiveCardPool}, AllowMpCultivate={AllowMultiplayerCardsInCultivate}, CompendiumAllSeen={CompendiumAllSeen}).");
         }
         catch (Exception ex)
         {

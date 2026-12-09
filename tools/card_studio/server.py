@@ -47,6 +47,7 @@ from catalog import (  # noqa: E402
     ASSETS_AUDIO_CARDS,
     ASSETS_CARDS_SET1,
     ASSETS_CARDS_SET2,
+    CARD_POOLS_PATH,
     CARDS_DIR,
     LOC_ENG_CARDS,
     LOC_ZHS_CARDS,
@@ -64,6 +65,7 @@ from catalog import (  # noqa: E402
     remove_card_art,
     remove_card_sfx,
     render_image_to_target,
+    set_card_pool_membership,
 )
 
 DRAFTS_PATH = STUDIO_DATA_DIR / "drafts.json"
@@ -111,6 +113,7 @@ def _compute_catalog_fingerprint() -> tuple[Any, ...]:
         _safe_stat_sig(LOC_ZHS_CARDS),
         _safe_stat_sig(LOC_ENG_CARDS),
         _safe_stat_sig(SFX_META_PATH),
+        _safe_stat_sig(CARD_POOLS_PATH),
         _safe_stat_sig(CARDS_DIR)[0],
         _safe_stat_sig(ASSETS_CARDS_SET1)[0],
         _safe_stat_sig(ASSETS_CARDS_SET2)[0],
@@ -319,6 +322,8 @@ def _has_draft_content(d: dict[str, Any]) -> bool:
         bool(str(d.get("notes", "")).strip())
         or bool(d.get("tags"))
         or bool(str(d.get("pool_target", "")).strip())
+        or d.get("pool1_target") is not None
+        or d.get("pool2_target") is not None
         or has_proposed
         or d.get("art_action") in ("set", "remove")
         or d.get("art_set1_action") in ("set", "remove")
@@ -353,19 +358,46 @@ def render_batch_markdown(batch: dict[str, Any]) -> str:
             lines.append(
                 f"- **源码定位**：`{item.get('source_file', '')}` · 当前：`{item.get('current_summary', '')}`"
             )
-            pool_target = item.get("pool_target") or ""
-            if pool_target:
-                cur_pool = item.get("current_pool") or ""
+            p1_t = item.get("pool1_target")
+            p2_t = item.get("pool2_target")
+            if p1_t is not None or p2_t is not None:
+                pool_changes: list[str] = []
+                if p1_t is True:
+                    pool_changes.append("牌池1（主支）：加入")
+                elif p1_t is False:
+                    pool_changes.append("牌池1（主支）：移出")
+                if p2_t is True:
+                    pool_changes.append("牌池2（修改支）：加入")
+                elif p2_t is False:
+                    pool_changes.append("牌池2（修改支）：移出")
                 refs = item.get("referenced_by") or []
+                will_have_any = (
+                    (p1_t if p1_t is not None else item.get("current_in_pool1", False))
+                    or (p2_t if p2_t is not None else item.get("current_in_pool2", False))
+                )
                 ref_note = (
-                    "无其他代码引用，移入 Token 池后等效停用"
-                    if (pool_target == "TokenCardPool" and not refs)
+                    "移出后两个牌池均不包含且无其他代码引用"
+                    if (not will_have_any and not refs)
                     else (f"仍被以下文件引用：{', '.join(refs)}" if refs else "")
                 )
                 lines.append(
-                    f"- **卡池切换**：`{cur_pool}` → `{pool_target}`"
+                    f"- **双牌池调整**：{' · '.join(pool_changes)}"
                     + (f"（{ref_note}）" if ref_note else "")
                 )
+            else:
+                pool_target = item.get("pool_target") or ""
+                if pool_target:
+                    cur_pool = item.get("current_pool") or ""
+                    refs = item.get("referenced_by") or []
+                    ref_note = (
+                        "无其他代码引用，移入 Token 池后等效停用"
+                        if (pool_target == "TokenCardPool" and not refs)
+                        else (f"仍被以下文件引用：{', '.join(refs)}" if refs else "")
+                    )
+                    lines.append(
+                        f"- **卡池切换**：`{cur_pool}` → `{pool_target}`"
+                        + (f"（{ref_note}）" if ref_note else "")
+                    )
             if item.get("tags"):
                 lines.append(f"- **分类标签**：{', '.join(item['tags'])}")
             proposed = item.get("proposed") or {}
@@ -533,7 +565,11 @@ def create_submission_batch(
                 "start_line": card["start_line"] if card else None,
                 "is_ancient_aspect": bool(card["art"]["is_ancient_aspect"]) if card else False,
                 "current_pool": card["pool"] if card else "",
+                "current_in_pool1": bool(card.get("in_pool1", False)) if card else False,
+                "current_in_pool2": bool(card.get("in_pool2", False)) if card else False,
                 "referenced_by": card.get("referenced_by", []) if card else [],
+                "pool1_target": draft.get("pool1_target"),
+                "pool2_target": draft.get("pool2_target"),
                 "pool_target": draft.get("pool_target", ""),
                 "current_summary": current_summary,
                 "current_snapshot": {
@@ -1010,6 +1046,8 @@ class CardStudioHandler(BaseHTTPRequestHandler):
                         "notes": str(body.get("notes", existing.get("notes", ""))),
                         "tags": body.get("tags", existing.get("tags", [])),
                         "pool_target": str(body.get("pool_target", existing.get("pool_target", ""))),
+                        "pool1_target": body["pool1_target"] if "pool1_target" in body else existing.get("pool1_target"),
+                        "pool2_target": body["pool2_target"] if "pool2_target" in body else existing.get("pool2_target"),
                         "proposed": body.get("proposed", existing.get("proposed", {})),
                         "art_set1_action": body.get("art_set1_action", existing.get("art_set1_action", "keep")),
                         "art_set1_crop": body.get("art_set1_crop", existing.get("art_set1_crop", {})),
@@ -1436,6 +1474,13 @@ class CardStudioHandler(BaseHTTPRequestHandler):
                         rs = remove_card_sfx(snake)
                         item["sfx_applied"] = rs
                         results.append(rs)
+
+                    p1_t = item.get("pool1_target")
+                    p2_t = item.get("pool2_target")
+                    if p1_t is not None or p2_t is not None:
+                        rp = set_card_pool_membership(cls, pool1_target=p1_t, pool2_target=p2_t)
+                        item["pools_applied"] = rp
+                        results.append(rp)
                 jpath.write_text(json.dumps(batch, ensure_ascii=False, indent=2), encoding="utf-8")
                 get_catalog(force_refresh=True)
                 export_catalog_snapshot()

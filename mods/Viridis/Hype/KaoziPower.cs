@@ -40,7 +40,7 @@ public sealed class KaoziPower : ModPowerTemplate
             return;
 
         if (HypeSystem.TryClaimKaoziTurnStartViewer(player))
-            HypeSystem.Add(player, HypeSystem.EffectiveKaoziLevel(player));
+            HypeSystem.Add(player, stacks);
 
         await HypeSystem.LoseKaozi(choiceContext, player, 1);
     }

@@ -154,12 +154,16 @@ public sealed class ChlorophyllStrike : CultivateCard, IHypeCard
     protected override void OnUpgrade() => AddKeyword(CardKeyword.Retain);
 }
 
-/// <summary>周表：1费-初始-技能。【固无。】（固有。）从“厕纸”和“晚上好！”中选择一张获得。</summary>
+/// <summary>周表：【1】（0）费-初始-技能。从“厕纸”和“晚上好！”中选择一张打出。消耗性7。</summary>
 [RegisterCard(typeof(ViridisCardPool))]
 [RegisterCharacterStarterCard(typeof(ViridisCharacter), 1)]
 public sealed class WeeklySchedule : PlaceholderArtCard, IHypeCard
 {
     public WeeklySchedule() : base(1, CardType.Skill, CardRarity.Basic, TargetType.Self) { }
+
+    public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { ConsumableKeyword.Value };
+
+    protected override IEnumerable<DynamicVar> CanonicalVars => new[] { new IntVar("Consumable", 7m) };
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
     [
@@ -170,26 +174,24 @@ public sealed class WeeklySchedule : PlaceholderArtCard, IHypeCard
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         var combat = play.Player.Creature.CombatState;
-        if (combat is null)
-            return;
-
-        var options = new MegaCrit.Sts2.Core.Models.CardModel[]
+        if (combat is not null)
         {
-            combat.CreateCard<ToiletPaper>(play.Player),
-            combat.CreateCard<GoodEvening>(play.Player),
-        };
+            var options = new MegaCrit.Sts2.Core.Models.CardModel[]
+            {
+                combat.CreateCard<ToiletPaper>(play.Player),
+                combat.CreateCard<GoodEvening>(play.Player),
+            };
 
-        var chosen = await CardSelectCmd.FromChooseACardScreen(ctx, options, play.Player, canSkip: false);
-        if (chosen is null)
-            return;
+            var chosen = await CardSelectCmd.FromChooseACardScreen(ctx, options, play.Player, canSkip: false);
+            if (chosen is not null)
+                await CardCmd.AutoPlay(ctx, chosen, null);
+        }
 
-        var hand = play.Player.PlayerCombatState?.Hand;
-        var dest = hand is not null && hand.Cards.Count < CardPile.MaxCardsInHand
-            ? PileType.Hand
-            : PileType.Discard;
-
-        await CardPileCmd.AddGeneratedCardToCombat(chosen, dest, play.Player);
+        int remaining = Math.Max(0, (int)DynamicVars["Consumable"].BaseValue - 1);
+        DynamicVars["Consumable"].BaseValue = remaining;
+        if (remaining <= 0)
+            AddKeyword(CardKeyword.Exhaust);
     }
 
-    protected override void OnUpgrade() => AddKeyword(CardKeyword.Innate);
+    protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }

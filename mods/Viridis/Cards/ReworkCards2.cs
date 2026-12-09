@@ -102,7 +102,7 @@ public sealed class PteridophyteTears : PlaceholderArtCard
     protected override void OnUpgrade() => DynamicVars["PteridophyteTearsPower"].UpgradeValueBy(1m);
 }
 
-/// <summary>看着像某种竹芋：1费-先古-能力。处于黑听姿态时，视为同时处于飞行、lv4考子姿态和lv4黑子姿态。打出与栽入：失去所有考子和反踩，【并回复等量生命】（并获得等量再生）。</summary>
+/// <summary>看着像某种竹芋：1费-先古-能力。处于黑听姿态时，攻击伤害翻倍，视为同时处于lv4考子姿态和lv4黑子姿态。打出与栽入：失去所有考子和反踩，【并回复等量生命】（并获得等量再生）。</summary>
 [RegisterCard(typeof(ViridisCardPool))]
 public sealed class LooksLikeCalathea : AncientPlaceholderArtCard
 {
@@ -111,7 +111,6 @@ public sealed class LooksLikeCalathea : AncientPlaceholderArtCard
     protected override IEnumerable<IHoverTip> AdditionalHoverTips => IsUpgraded
         ?
         [
-            HoverTipFactory.FromPower<FlightPower>(),
             HoverTipFactory.FromPower<RegenPower>(),
             HoverTipFactory.FromKeyword(LurkingStanceKeyword.Value),
             HoverTipFactory.FromKeyword(KaoziStanceKeyword.Value),
@@ -119,7 +118,6 @@ public sealed class LooksLikeCalathea : AncientPlaceholderArtCard
         ]
         :
         [
-            HoverTipFactory.FromPower<FlightPower>(),
             HoverTipFactory.FromKeyword(LurkingStanceKeyword.Value),
             HoverTipFactory.FromKeyword(KaoziStanceKeyword.Value),
             HoverTipFactory.FromKeyword(HaterStanceKeyword.Value),
@@ -366,7 +364,7 @@ public sealed class DegreeSnob : PlaceholderArtCard
         new CalculationBaseVar(0m),
         new ExtraDamageVar(1m),
         new CalculatedDamageVar(ValueProp.Move)
-            .WithMultiplier((card, _) => HypeSystem.EffectiveAntiStompLevel(card.Owner) + CultivateSystem.PileCount(card.Owner)),
+            .WithMultiplier((card, _) => HypeSystem.AntiStompStacks(card.Owner) + CultivateSystem.PileCount(card.Owner)),
         new IntVar("Hits", 2m)
     ];
 
@@ -451,7 +449,7 @@ public sealed class WhereIsEveryone : PlaceholderArtCard
     protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1m);
 }
 
-/// <summary>纪录片已报备：3费-普通-技能。本回合和下2回合，获得【13】（16）点格挡。将一张红sc放入抽牌堆。</summary>
+/// <summary>纪录片已报备：3费-普通-技能。打出后和下2回合开始时，获得【15】（19）点格挡。将一张红sc放入抽牌堆。</summary>
 [RegisterCard(typeof(ViridisCardPool))]
 public sealed class DocumentaryFiled : PlaceholderArtCard
 {
@@ -464,7 +462,7 @@ public sealed class DocumentaryFiled : PlaceholderArtCard
         HoverTipFactory.FromCard<RedSuperChat>(),
     ];
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(13m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(15m, ValueProp.Move)];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
@@ -488,7 +486,7 @@ public sealed class DocumentaryFiled : PlaceholderArtCard
         }
     }
 
-    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3m);
+    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(4m);
 }
 
 /// <summary>红sc：衍生-状态。不能被打出。在手牌中时，你不能获得同接。</summary>
@@ -508,7 +506,7 @@ public sealed class RedSuperChat : PlaceholderArtCard, IHypeCard
     };
 }
 
-/// <summary>永久下放！：1费-普通-攻击。对所有敌人造成【7】（9）点伤害。选择栽培牌库中一张牌的剩余回合改为99。</summary>
+/// <summary>永久下放！：1费-普通-攻击。对所有敌人造成【8】（11）点伤害。选择栽培牌库中一张牌的剩余回合改为99。</summary>
 [RegisterCard(typeof(ViridisCardPool))]
 public sealed class PermanentDemotion : PlaceholderArtCard
 {
@@ -516,7 +514,7 @@ public sealed class PermanentDemotion : PlaceholderArtCard
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips => [CultivateTips.Cultivate];
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(7m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(8m, ValueProp.Move)];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
@@ -533,7 +531,7 @@ public sealed class PermanentDemotion : PlaceholderArtCard
         }
     }
 
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2m);
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);
 }
 
 /// <summary>人怎么这么坏：2费-罕见-技能。（栽培2。）选择栽培库中任意张牌，向栽培库中添加它们栽培计时+1回合的复制品，并获得等量反踩和格挡。</summary>

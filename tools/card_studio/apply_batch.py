@@ -32,6 +32,7 @@ from catalog import (  # noqa: E402
     now_iso,
     remove_card_art,
     remove_card_sfx,
+    set_card_pool_membership,
 )
 
 SUBMISSIONS_DIR = STUDIO_DATA_DIR / "submissions"
@@ -258,9 +259,18 @@ def cmd_apply_art(raw_id: str) -> int:
             removed += 1
             print(f"[已移除出牌音效] {class_name} -> {res['removed']}")
 
+        # 4. Dual-pool (Pool 1 / Pool 2) membership changes
+        p1_t = item.get("pool1_target")
+        p2_t = item.get("pool2_target")
+        if p1_t is not None or p2_t is not None:
+            res = set_card_pool_membership(class_name, pool1_target=p1_t, pool2_target=p2_t)
+            item["pools_applied"] = res
+            applied += 1
+            print(f"[已更新牌池归属] {class_name} -> 牌池1={res['in_pool1']}, 牌池2={res['in_pool2']}")
+
     save_batch(path, batch)
     export_catalog_snapshot()
-    print(f"资源处理完成（第一套/第二套卡绘 + 出牌音效）：接入/更新 {applied} 项，移除 {removed} 项。已刷新 catalog_snapshot.json。")
+    print(f"资源与牌池处理完成（卡绘 + 音效 + 牌池1/2）：接入/更新 {applied} 项，移除 {removed} 项。已刷新 catalog_snapshot.json。")
     return 0
 
 

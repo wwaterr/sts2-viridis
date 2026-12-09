@@ -68,10 +68,13 @@
       </select>
 
       <select id="filterPool" aria-label="所属卡池">
-        <option value="ALL">全部卡池</option>
-        <option value="ViridisCardPool">角色卡池 (启用)</option>
-        <option value="TokenCardPool">Token 池 (衍生/停用)</option>
-        <option value="StatusCardPool">状态池 Status</option>
+        <option value="ALL">全部牌池</option>
+        <option value="POOL1">牌池 1（主支）</option>
+        <option value="POOL2">牌池 2（修改支）</option>
+        <option value="BOTH">同时在池 1 &amp; 2</option>
+        <option value="ONLY_POOL1">仅牌池 1</option>
+        <option value="ONLY_POOL2">仅牌池 2</option>
+        <option value="NEITHER">均不在（衍生/停用）</option>
       </select>
 
       <select id="filterReview" aria-label="评审状态">
@@ -271,16 +274,15 @@
             <span class="save-indicator" id="draftSaveStatus">未修改</span>
           </div>
 
-          <!-- Pool control: Character Pool vs Token Pool (Disable) -->
+          <!-- Dual-pool control: Pool 1 (Main) & Pool 2 (Rework) -->
           <div class="pool-control-box">
             <div class="pool-control-head">
-              <span>所属卡池切换（角色卡池 / Token 池停用）</span>
+              <span>双牌池归属（牌池 1 主支 / 牌池 2 修改支）</span>
               <span class="pool-ref-badge" id="inspRefSummary"></span>
             </div>
             <div class="pool-radio-row" id="poolTargetRow">
-              <button type="button" class="pool-btn active" data-pool="">保持当前</button>
-              <button type="button" class="pool-btn" data-pool="ViridisCardPool">🌿 置于角色卡池</button>
-              <button type="button" class="pool-btn pool-btn-warn" data-pool="TokenCardPool">📦 置于 Token 池（停用）</button>
+              <button type="button" class="pool-btn" id="btnPool1Toggle" data-pool-idx="1">牌池 1（主支）</button>
+              <button type="button" class="pool-btn" id="btnPool2Toggle" data-pool-idx="2">牌池 2（修改支）</button>
             </div>
             <div class="pool-hint" id="poolTargetHint"></div>
           </div>
@@ -364,12 +366,15 @@
           <label>费用（支持升级变费写法）
             <input type="text" id="ncCost" placeholder="如 1 / 0 / X / 【2】（1）" value="1" />
           </label>
-          <label>所属卡池
-            <select id="ncPool">
-              <option value="ViridisCardPool">角色卡池 (ViridisCardPool)</option>
-              <option value="TokenCardPool">Token 池 (衍生 / TokenCardPool)</option>
-              <option value="StatusCardPool">状态池 (StatusCardPool)</option>
-            </select>
+          <label>所属卡池（可多选，不勾选则归入衍生池）
+            <div class="pool-radio-row" style="margin-top:4px;">
+              <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;">
+                <input type="checkbox" id="ncInPool1" /> 牌池 1（主支）
+              </label>
+              <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;">
+                <input type="checkbox" id="ncInPool2" checked /> 牌池 2（修改支）
+              </label>
+            </div>
           </label>
           <label>稀有度
             <select id="ncRarity">
@@ -530,6 +535,6 @@
   </div>
 
   <div class="toast" id="toast"></div>
-  <script src="/app.js?v=2"></script>
+  <script src="/app.js?v=3"></script>
 </body>
 </html>

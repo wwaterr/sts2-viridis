@@ -1,0 +1,640 @@
+{
+  "schema_version": 3,
+  "batch_id": "batch_20261210_011257_arisa-inwonderland",
+  "title": "阶段性提交（调整 10 张）",
+  "author": "Arisa-inWonderland",
+  "global_notes": "",
+  "status": "applied",
+  "created_at": "2026-12-10T01:12:57+08:00",
+  "items": [
+    {
+      "class_name": "NoMoreChlorophyll",
+      "snake_name": "no_more_chlorophyll",
+      "set1_stem": "no_more_chlorophyll",
+      "loc_key": "VIRIDIS_CARD_NO_MORE_CHLOROPHYLL",
+      "title_zhs": "不要叶绿素了😭",
+      "title_eng": "No More Chlorophyll 😭",
+      "source_file": "mods/Viridis/Cards/ReworkCards1.cs",
+      "start_line": 198,
+      "is_ancient_aspect": false,
+      "current_pool": "ViridisCardPool",
+      "referenced_by": [],
+      "pool_target": "",
+      "current_summary": "0费 / Common / Skill / ViridisCardPool",
+      "current_snapshot": {
+        "cost": 0,
+        "upgraded_cost": 0,
+        "rarity": "Common",
+        "card_type": "Skill",
+        "pool": "ViridisCardPool",
+        "desc_zhs_raw": "[gold]考子姿态[/gold]：所有[gold]同接[/gold]转化为[gold]格挡[/gold]。\n[gold]黑子姿态[/gold]：所有[gold]同接[/gold]转化为[gold]活力[/gold]。\n[gold]黑听姿态[/gold]：获得{ChuanziPower:diff()}点[gold]串子[/gold]。",
+        "desc_eng_raw": "[gold]Kaozi Stance[/gold]: Convert all [gold]Viewer[/gold] into [gold]Block[/gold].\n[gold]Hater Stance[/gold]: Convert all [gold]Viewer[/gold] into [gold]Vigor[/gold].\n[gold]Lurking Stance[/gold]: Gain {ChuanziPower:diff()} [gold]Troll[/gold].",
+        "keywords": [
+          "Viewer",
+          "Chuanzi"
+        ],
+        "upgraded_keywords": [
+          "Viewer",
+          "Chuanzi"
+        ],
+        "dynamic_vars": {
+          "ChuanziPower": {
+            "base": 5,
+            "upgrade_delta": 2,
+            "upgraded": 7
+          }
+        }
+      },
+      "tags": [],
+      "notes": "调整字号使每行字都不换行",
+      "proposed": {
+        "cost": "",
+        "rarity": "",
+        "card_type": "",
+        "title_zhs": "",
+        "description": ""
+      },
+      "art_set1_action": "keep",
+      "art_set1_file": null,
+      "art_set1_crop": {},
+      "art_action": "keep",
+      "art_file": null,
+      "art_crop": {},
+      "sfx_action": "keep",
+      "sfx_file": null,
+      "sfx_volume_db": 6.0,
+      "status": "applied",
+      "applied_at": "2026-12-10T01:21:44+08:00",
+      "applied_by": "Antigravity",
+      "agent_note": "已新增 NoMoreChlorophyllFontPatch，将卡面描述字号统一调整为 15px 避免三行文本自动换行。"
+    },
+    {
+      "class_name": "WeeklySchedule",
+      "snake_name": "weekly_schedule",
+      "set1_stem": "weekly_schedule",
+      "loc_key": "VIRIDIS_CARD_WEEKLY_SCHEDULE",
+      "title_zhs": "周表",
+      "title_eng": "Weekly Schedule",
+      "source_file": "mods/Viridis/Cards/StarterCards.cs",
+      "start_line": 157,
+      "is_ancient_aspect": false,
+      "current_pool": "ViridisCardPool",
+      "referenced_by": [],
+      "pool_target": "",
+      "current_summary": "1费 / Basic / Skill / ViridisCardPool",
+      "current_snapshot": {
+        "cost": 1,
+        "upgraded_cost": 1,
+        "rarity": "Basic",
+        "card_type": "Skill",
+        "pool": "ViridisCardPool",
+        "desc_zhs_raw": "{IfUpgraded:show:|[gold]固无[/gold]。}从“厕纸”和“晚上好！”中选择一张获得。",
+        "desc_eng_raw": "{IfUpgraded:show:|[gold]Un-innate[/gold]. }Choose between \"Toilet Paper\" and \"Good Evening!\" and add it to your hand.",
+        "keywords": [],
+        "upgraded_keywords": [
+          "Innate"
+        ],
+        "dynamic_vars": {}
+      },
+      "tags": [],
+      "notes": "定义新词条：消耗性X。每次打出X减一，减至0时消耗。\n效果统一改为：从“厕纸”和“晚上好！”中选择一张打出。消耗性7。\n升级后：0费。",
+      "proposed": {
+        "cost": "",
+        "rarity": "",
+        "card_type": "",
+        "title_zhs": "",
+        "description": ""
+      },
+      "art_set1_action": "keep",
+      "art_set1_file": null,
+      "art_set1_crop": {},
+      "art_action": "keep",
+      "art_file": null,
+      "art_crop": {},
+      "sfx_action": "keep",
+      "sfx_file": null,
+      "sfx_volume_db": 0.0,
+      "status": "applied",
+      "applied_at": "2026-12-10T01:21:44+08:00",
+      "applied_by": "Antigravity",
+      "agent_note": "已新增词条 ConsumableKeyword（消耗性X），效果改为从厕纸和晚上好！中选择一张自动打出，消耗性7，升级后0费，移除固无/固有。"
+    },
+    {
+      "class_name": "PermanentDemotion",
+      "snake_name": "permanent_demotion",
+      "set1_stem": "permanent_demotion",
+      "loc_key": "VIRIDIS_CARD_PERMANENT_DEMOTION",
+      "title_zhs": "永久下放！",
+      "title_eng": "Permanent Demotion!",
+      "source_file": "mods/Viridis/Cards/ReworkCards2.cs",
+      "start_line": 511,
+      "is_ancient_aspect": false,
+      "current_pool": "ViridisCardPool",
+      "referenced_by": [],
+      "pool_target": "",
+      "current_summary": "1费 / Common / Attack / ViridisCardPool",
+      "current_snapshot": {
+        "cost": 1,
+        "upgraded_cost": 1,
+        "rarity": "Common",
+        "card_type": "Attack",
+        "pool": "ViridisCardPool",
+        "desc_zhs_raw": "对所有敌人造成{Damage:diff()}点伤害。选择栽培区中一张牌的剩余回合改为99。",
+        "desc_eng_raw": "Deal {Damage:diff()} damage to ALL enemies. Choose a card in your Cultivate Pile and set its remaining turns to 99.",
+        "keywords": [],
+        "upgraded_keywords": [],
+        "dynamic_vars": {
+          "Damage": {
+            "base": 7,
+            "upgrade_delta": 2,
+            "upgraded": 9
+          }
+        }
+      },
+      "tags": [
+        "音效"
+      ],
+      "notes": "Damage: 8→ 11",
+      "proposed": {
+        "cost": "",
+        "rarity": "",
+        "card_type": "",
+        "title_zhs": "",
+        "description": ""
+      },
+      "art_set1_action": "keep",
+      "art_set1_file": null,
+      "art_set1_crop": {},
+      "art_action": "keep",
+      "art_file": null,
+      "art_crop": {},
+      "sfx_action": "set",
+      "sfx_file": "studio_data/submissions/batch_20261210_011257_arisa-inwonderland/sfx/permanent_demotion.mp3",
+      "sfx_volume_db": 6.0,
+      "status": "applied",
+      "sfx_applied": {
+        "snake_name": "permanent_demotion",
+        "ext": ".mp3",
+        "volume_db": 6.0,
+        "source_path": "mods/Viridis/art_source/audio/cards/permanent_demotion.mp3",
+        "asset_path": "mods/Viridis/assets/audio/cards/permanent_demotion.mp3",
+        "size_bytes": 50880
+      },
+      "applied_at": "2026-12-10T01:21:44+08:00",
+      "applied_by": "Antigravity",
+      "agent_note": "基础伤害调整为 8（升级后 11），并已接入出牌音效 permanent_demotion.mp3（+6.0dB）。"
+    },
+    {
+      "class_name": "TopStreamer",
+      "snake_name": "top_streamer",
+      "set1_stem": "top_streamer",
+      "loc_key": "VIRIDIS_CARD_TOP_STREAMER",
+      "title_zhs": "头部大主播",
+      "title_eng": "Top Streamer",
+      "source_file": "mods/Viridis/Cards/ReworkCards1.cs",
+      "start_line": 166,
+      "is_ancient_aspect": false,
+      "current_pool": "ViridisCardPool",
+      "referenced_by": [],
+      "pool_target": "",
+      "current_summary": "1费 / Common / Skill / ViridisCardPool",
+      "current_snapshot": {
+        "cost": 1,
+        "upgraded_cost": 1,
+        "rarity": "Common",
+        "card_type": "Skill",
+        "pool": "ViridisCardPool",
+        "desc_zhs_raw": "获得{Block:diff()}点[gold]格挡[/gold]。获得{PlatingPower:diff()}层[gold]覆甲[/gold]。",
+        "desc_eng_raw": "Gain {Block:diff()} [gold]Block[/gold]. Gain {PlatingPower:diff()} [gold]Plating[/gold].",
+        "keywords": [],
+        "upgraded_keywords": [],
+        "dynamic_vars": {
+          "Block": {
+            "base": 5,
+            "upgrade_delta": 1,
+            "upgraded": 6
+          },
+          "PlatingPower": {
+            "base": 3,
+            "upgrade_delta": 1,
+            "upgraded": 4
+          }
+        }
+      },
+      "tags": [
+        "卡绘"
+      ],
+      "notes": "",
+      "proposed": {
+        "cost": "",
+        "rarity": "",
+        "card_type": "",
+        "title_zhs": "",
+        "description": ""
+      },
+      "art_set1_action": "keep",
+      "art_set1_file": null,
+      "art_set1_crop": {},
+      "art_action": "set",
+      "art_file": "studio_data/submissions/batch_20261210_011257_arisa-inwonderland/art/top_streamer.png",
+      "art_crop": {
+        "fit_mode": "cover",
+        "focus_x": 0.5,
+        "focus_y": 0.5,
+        "zoom": 1.0
+      },
+      "sfx_action": "keep",
+      "sfx_file": null,
+      "sfx_volume_db": 6.0,
+      "status": "applied",
+      "art_applied": {
+        "art_set": "set2",
+        "stem_name": "top_streamer",
+        "snake_name": "top_streamer",
+        "width": 500,
+        "height": 380,
+        "png_path": "mods/Viridis/art_source/cards_alt/top_streamer.png",
+        "ctex_path": "mods/Viridis/assets/images/cards_alt/top_streamer.ctex",
+        "ctex_bytes": 199674
+      },
+      "applied_at": "2026-12-10T01:21:44+08:00",
+      "applied_by": "Antigravity",
+      "agent_note": "已接入第二套卡绘 top_streamer.ctex（500x380）。"
+    },
+    {
+      "class_name": "LinDaiLv",
+      "snake_name": "lin_dai_lv",
+      "set1_stem": "lin_dai_lv",
+      "loc_key": "VIRIDIS_CARD_LIN_DAI_LV",
+      "title_zhs": "林黛绿",
+      "title_eng": "Lin Dai-Lv",
+      "source_file": "mods/Viridis/Cards/ReworkCards1.cs",
+      "start_line": 96,
+      "is_ancient_aspect": false,
+      "current_pool": "ViridisCardPool",
+      "referenced_by": [],
+      "pool_target": "",
+      "current_summary": "1费 / Common / Skill / ViridisCardPool",
+      "current_snapshot": {
+        "cost": 1,
+        "upgraded_cost": 1,
+        "rarity": "Common",
+        "card_type": "Skill",
+        "pool": "ViridisCardPool",
+        "desc_zhs_raw": "将两张{IfUpgraded:show:[gold]厕纸+[/gold]|[gold]厕纸[/gold]}放入抽牌堆。自身获得2层[gold]虚弱[/gold]。",
+        "desc_eng_raw": "Shuffle 2 {IfUpgraded:show:[gold]Toilet Paper+[/gold]|[gold]Toilet Paper[/gold]} into your draw pile. Gain 2 [gold]Weak[/gold].",
+        "keywords": [],
+        "upgraded_keywords": [],
+        "dynamic_vars": {}
+      },
+      "tags": [],
+      "notes": "",
+      "proposed": {
+        "cost": "0",
+        "rarity": "",
+        "card_type": "",
+        "title_zhs": "",
+        "description": ""
+      },
+      "art_set1_action": "keep",
+      "art_set1_file": null,
+      "art_set1_crop": {},
+      "art_action": "keep",
+      "art_file": null,
+      "art_crop": {},
+      "sfx_action": "keep",
+      "sfx_file": null,
+      "sfx_volume_db": 6.0,
+      "status": "applied",
+      "applied_at": "2026-12-10T01:21:44+08:00",
+      "applied_by": "Antigravity",
+      "agent_note": "基础耗能由 1 调整为 0。"
+    },
+    {
+      "class_name": "DocumentaryFiled",
+      "snake_name": "documentary_filed",
+      "set1_stem": "documentary_filed",
+      "loc_key": "VIRIDIS_CARD_DOCUMENTARY_FILED",
+      "title_zhs": "纪录片已报备",
+      "title_eng": "Documentary Filed",
+      "source_file": "mods/Viridis/Cards/ReworkCards2.cs",
+      "start_line": 454,
+      "is_ancient_aspect": false,
+      "current_pool": "ViridisCardPool",
+      "referenced_by": [],
+      "pool_target": "",
+      "current_summary": "3费 / Common / Skill / ViridisCardPool",
+      "current_snapshot": {
+        "cost": 3,
+        "upgraded_cost": 3,
+        "rarity": "Common",
+        "card_type": "Skill",
+        "pool": "ViridisCardPool",
+        "desc_zhs_raw": "本回合和下2回合，获得{Block:diff()}点[gold]格挡[/gold]。将一张[gold]红sc[/gold]放入抽牌堆。",
+        "desc_eng_raw": "Gain {Block:diff()} [gold]Block[/gold] this turn and for the next 2 turns. Shuffle a [gold]Red SC[/gold] into your draw pile.",
+        "keywords": [],
+        "upgraded_keywords": [],
+        "dynamic_vars": {
+          "Block": {
+            "base": 13,
+            "upgrade_delta": 3,
+            "upgraded": 16
+          }
+        }
+      },
+      "tags": [
+        "卡绘"
+      ],
+      "notes": "打出后和下2回合开始时，获得【15】（19）点格挡。将一张红sc放入抽牌堆。",
+      "proposed": {
+        "cost": "",
+        "rarity": "",
+        "card_type": "",
+        "title_zhs": "",
+        "description": ""
+      },
+      "art_set1_action": "keep",
+      "art_set1_file": null,
+      "art_set1_crop": {},
+      "art_action": "set",
+      "art_file": "studio_data/submissions/batch_20261210_011257_arisa-inwonderland/art/documentary_filed.png",
+      "art_crop": {
+        "fit_mode": "cover",
+        "focus_x": 0.5,
+        "focus_y": 0.5,
+        "zoom": 1.0
+      },
+      "sfx_action": "keep",
+      "sfx_file": null,
+      "sfx_volume_db": 6.0,
+      "status": "applied",
+      "art_applied": {
+        "art_set": "set2",
+        "stem_name": "documentary_filed",
+        "snake_name": "documentary_filed",
+        "width": 500,
+        "height": 380,
+        "png_path": "mods/Viridis/art_source/cards_alt/documentary_filed.png",
+        "ctex_path": "mods/Viridis/assets/images/cards_alt/documentary_filed.ctex",
+        "ctex_bytes": 168146
+      },
+      "applied_at": "2026-12-10T01:21:44+08:00",
+      "applied_by": "Antigravity",
+      "agent_note": "格挡调整为 15（升级后 19），同步更新中英文描述为打出后和下2回合开始时获得格挡，并已接入第二套卡绘 documentary_filed.ctex。"
+    },
+    {
+      "class_name": "RedSuperChat",
+      "snake_name": "red_super_chat",
+      "set1_stem": "red_super_chat",
+      "loc_key": "VIRIDIS_CARD_RED_SUPER_CHAT",
+      "title_zhs": "红sc",
+      "title_eng": "Red SC",
+      "source_file": "mods/Viridis/Cards/ReworkCards2.cs",
+      "start_line": 494,
+      "is_ancient_aspect": false,
+      "current_pool": "TokenCardPool",
+      "referenced_by": [
+        "Cards/ReworkCards2.cs",
+        "Hype/HypeSystem.cs"
+      ],
+      "pool_target": "",
+      "current_summary": "-1费 / Status / Status / TokenCardPool",
+      "current_snapshot": {
+        "cost": -1,
+        "upgraded_cost": -1,
+        "rarity": "Status",
+        "card_type": "Status",
+        "pool": "TokenCardPool",
+        "desc_zhs_raw": "在手牌中时，你不能获得[gold]同接[/gold]。",
+        "desc_eng_raw": "While in your hand, you cannot gain [gold]Viewer[/gold].",
+        "keywords": [
+          "Unplayable",
+          "Viewer"
+        ],
+        "upgraded_keywords": [
+          "Unplayable",
+          "Viewer"
+        ],
+        "dynamic_vars": {}
+      },
+      "tags": [
+        "卡绘"
+      ],
+      "notes": "",
+      "proposed": {},
+      "art_set1_action": "keep",
+      "art_set1_file": null,
+      "art_set1_crop": {},
+      "art_action": "keep",
+      "art_file": null,
+      "art_crop": {},
+      "sfx_action": "keep",
+      "sfx_file": null,
+      "sfx_volume_db": 0.0,
+      "status": "applied",
+      "applied_at": "2026-12-10T01:21:44+08:00",
+      "applied_by": "Antigravity",
+      "agent_note": "本批次无变更项，保持现状。"
+    },
+    {
+      "class_name": "VtuberAppreciationStream",
+      "snake_name": "vtuber_appreciation_stream",
+      "set1_stem": "vtuber_appreciation_stream",
+      "loc_key": "VIRIDIS_CARD_VTUBER_APPRECIATION_STREAM",
+      "title_zhs": "唉管人痴",
+      "title_eng": "Sigh, VTuber Addict",
+      "source_file": "mods/Viridis/Cards/NewHypeCards.cs",
+      "start_line": 235,
+      "is_ancient_aspect": false,
+      "current_pool": "ViridisCardPool",
+      "referenced_by": [],
+      "pool_target": "",
+      "current_summary": "0费 / Uncommon / Skill / ViridisCardPool",
+      "current_snapshot": {
+        "cost": 0,
+        "upgraded_cost": 0,
+        "rarity": "Uncommon",
+        "card_type": "Skill",
+        "pool": "ViridisCardPool",
+        "desc_zhs_raw": "获得等同于当前[gold]同接[/gold]+{Block:diff()}的[gold]格挡[/gold]。获得2层[gold]虚弱[/gold]和2层[gold]反踩[/gold]。",
+        "desc_eng_raw": "Gain [gold]Block[/gold] equal to your current [gold]Viewer[/gold] + {Block:diff()}. Gain 2 [gold]Weak[/gold] and 2 [gold]Anti-Stomp[/gold].",
+        "keywords": [],
+        "upgraded_keywords": [],
+        "dynamic_vars": {
+          "Block": {
+            "base": 8,
+            "upgrade_delta": 5,
+            "upgraded": 13
+          }
+        }
+      },
+      "tags": [
+        "卡绘"
+      ],
+      "notes": "",
+      "proposed": {},
+      "art_set1_action": "keep",
+      "art_set1_file": null,
+      "art_set1_crop": {},
+      "art_action": "keep",
+      "art_file": null,
+      "art_crop": {},
+      "sfx_action": "keep",
+      "sfx_file": null,
+      "sfx_volume_db": 0.0,
+      "status": "applied",
+      "applied_at": "2026-12-10T01:21:44+08:00",
+      "applied_by": "Antigravity",
+      "agent_note": "本批次无变更项，保持现状。"
+    },
+    {
+      "class_name": "Day0",
+      "snake_name": "day0",
+      "set1_stem": "day0",
+      "loc_key": "VIRIDIS_CARD_DAY0",
+      "title_zhs": "Day0",
+      "title_eng": "Day0",
+      "source_file": "mods/Viridis/Cards/NewCards2.cs",
+      "start_line": 235,
+      "is_ancient_aspect": false,
+      "current_pool": "ViridisCardPool",
+      "referenced_by": [],
+      "pool_target": "",
+      "current_summary": "0费 / Rare / Skill / ViridisCardPool",
+      "current_snapshot": {
+        "cost": 0,
+        "upgraded_cost": 0,
+        "rarity": "Rare",
+        "card_type": "Skill",
+        "pool": "ViridisCardPool",
+        "desc_zhs_raw": "获得{Energy:energyIcons()}。抽{Cards:diff()}张牌。下个回合开始时失去{energyPrefix:energyIcons(2)}，少抽2张牌。",
+        "desc_eng_raw": "Gain {Energy:energyIcons()}. Draw {Cards:diff()} cards. At the start of next turn, lose {energyPrefix:energyIcons(2)} and draw 2 fewer cards.",
+        "keywords": [
+          "Exhaust"
+        ],
+        "upgraded_keywords": [
+          "Exhaust"
+        ],
+        "dynamic_vars": {
+          "Cards": {
+            "base": 2,
+            "upgrade_delta": 1,
+            "upgraded": 3
+          },
+          "Energy": {
+            "base": 2,
+            "upgrade_delta": 1,
+            "upgraded": 3
+          }
+        }
+      },
+      "tags": [
+        "卡绘"
+      ],
+      "notes": "",
+      "proposed": {},
+      "art_set1_action": "keep",
+      "art_set1_file": null,
+      "art_set1_crop": {},
+      "art_action": "set",
+      "art_file": "studio_data/submissions/batch_20261210_011257_arisa-inwonderland/art/day0.png",
+      "art_crop": {
+        "fit_mode": "cover",
+        "focus_x": 0.56,
+        "focus_y": 0.38,
+        "zoom": 1.1
+      },
+      "sfx_action": "keep",
+      "sfx_file": null,
+      "sfx_volume_db": 0.0,
+      "status": "applied",
+      "art_applied": {
+        "art_set": "set2",
+        "stem_name": "day0",
+        "snake_name": "day0",
+        "width": 500,
+        "height": 380,
+        "png_path": "mods/Viridis/art_source/cards_alt/day0.png",
+        "ctex_path": "mods/Viridis/assets/images/cards_alt/day0.ctex",
+        "ctex_bytes": 217860
+      },
+      "applied_at": "2026-12-10T01:21:44+08:00",
+      "applied_by": "Antigravity",
+      "agent_note": "已接入第二套卡绘 day0.ctex（500x380，按指定裁切参数）。"
+    },
+    {
+      "class_name": "LooksLikeCalathea",
+      "snake_name": "looks_like_calathea",
+      "set1_stem": "looks_like_calathea",
+      "loc_key": "VIRIDIS_CARD_LOOKS_LIKE_CALATHEA",
+      "title_zhs": "看着像某种竹芋",
+      "title_eng": "Looks Like Some Calathea",
+      "source_file": "mods/Viridis/Cards/ReworkCards2.cs",
+      "start_line": 105,
+      "is_ancient_aspect": true,
+      "current_pool": "ViridisCardPool",
+      "referenced_by": [
+        "Cards/ReworkCards2.cs"
+      ],
+      "pool_target": "",
+      "current_summary": "1费 / Ancient / Power / ViridisCardPool",
+      "current_snapshot": {
+        "cost": 1,
+        "upgraded_cost": 1,
+        "rarity": "Ancient",
+        "card_type": "Power",
+        "pool": "ViridisCardPool",
+        "desc_zhs_raw": "处于[gold]黑听姿态[/gold]时，视为同时处于[gold]飞行[/gold]、lv4[gold]考子姿态[/gold]和lv4[gold]黑子姿态[/gold]。打出与栽入：失去所有[gold]考子[/gold]和[gold]反踩[/gold]，{IfUpgraded:show:并获得等量[gold]再生[/gold]。|并回复等量生命。}",
+        "desc_eng_raw": "While in [gold]Lurking Stance[/gold], count as having [gold]Flight[/gold], lv4 [gold]Kaozi Stance[/gold], and lv4 [gold]Hater Stance[/gold]. Play & Cultivated: Lose all [gold]Kaozi[/gold] and [gold]Anti-Stomp[/gold], {IfUpgraded:show:and gain that much [gold]Regen[/gold].|and heal HP equal to the amount lost.}",
+        "keywords": [],
+        "upgraded_keywords": [],
+        "dynamic_vars": {}
+      },
+      "tags": [
+        "卡绘"
+      ],
+      "notes": "完整描述：处于黑听姿态时，攻击伤害翻倍，视为同时处于lv4考子姿态和lv4黑子姿态。打出与栽入：失去所有考子和反踩，并【回复等量生命】（获得等量再生）。\n效果订正：此能力只影响姿态。考子、反踩层数本身带来的效果仍按照实际层数计算",
+      "proposed": {
+        "cost": "",
+        "rarity": "",
+        "card_type": "",
+        "title_zhs": "",
+        "description": ""
+      },
+      "art_set1_action": "keep",
+      "art_set1_file": null,
+      "art_set1_crop": {},
+      "art_action": "set",
+      "art_file": "studio_data/submissions/batch_20261210_011257_arisa-inwonderland/art/looks_like_calathea.png",
+      "art_crop": {
+        "fit_mode": "cover",
+        "focus_x": 0.5,
+        "focus_y": 0.5,
+        "zoom": 1.0
+      },
+      "sfx_action": "keep",
+      "sfx_file": null,
+      "sfx_volume_db": 6.0,
+      "status": "applied",
+      "art_applied": {
+        "art_set": "set2",
+        "stem_name": "looks_like_calathea",
+        "snake_name": "looks_like_calathea",
+        "width": 832,
+        "height": 1248,
+        "png_path": "mods/Viridis/art_source/cards_alt/looks_like_calathea.png",
+        "ctex_path": "mods/Viridis/assets/images/cards_alt/looks_like_calathea.ctex",
+        "ctex_bytes": 304922
+      },
+      "applied_at": "2026-12-10T01:21:44+08:00",
+      "applied_by": "Antigravity",
+      "agent_note": "已将黑听姿态效果从飞行改为攻击伤害翻倍；按效果订正移除能力对考子/反踩层数自身效果的替代，仅保留姿态效果（考子、反踩层数自身效果如红币减费、学历鄙视链伤害、考子回合初同接等改回按实际层数计算）；并已接入第二套卡绘 looks_like_calathea.ctex。"
+    }
+  ],
+  "new_cards": [],
+  "claimed_by": "Antigravity",
+  "claimed_at": "2026-12-10T01:14:24+08:00",
+  "applied_by": "Antigravity",
+  "applied_at": "2026-12-10T01:21:44+08:00",
+  "agent_summary": "已完成本批次 10 张卡牌调整（含新词条消耗性X、数值/费用/机制修正、卡面描述字号补丁、4张第二套卡绘及1个出牌音效），本地化校验、编译、PCK打包校验与部署均已通过。"
+}

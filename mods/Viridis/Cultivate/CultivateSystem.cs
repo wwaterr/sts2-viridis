@@ -9,6 +9,8 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.CardPools;
 using MegaCrit.Sts2.Core.ValueProps;
 using Viridis.Cards;
+using Viridis.Config;
+using Viridis.Patches;
 using Viridis.Pools;
 using Viridis.Relics;
 
@@ -960,7 +962,7 @@ public static class CultivateSystem
         await NotifyHarvested(ctx, player, card);
     }
 
-    /// <summary>收获候选池：小松绿角色卡池；诅咒产出的状态改从所有状态牌里选。</summary>
+    /// <summary>收获候选池：按模组设置过滤牌池 1 / 牌池 2，以及是否允许获得多人专属卡；诅咒产出的状态改从所有状态牌里选。</summary>
     private static IEnumerable<CardModel> Pool(bool statusOnly)
     {
         if (statusOnly)
@@ -971,8 +973,16 @@ public static class CultivateSystem
             yield break;
         }
 
+        bool allowMp = ViridisSettings.AllowMultiplayerCardsInCultivate;
         foreach (var c in ModelDb.CardPool<ViridisCardPool>().AllCards)
+        {
+            if (!ViridisCardPoolConfig.IsInActivePool(c))
+                continue;
+            if (!allowMp && c.MultiplayerConstraint == CardMultiplayerConstraint.MultiplayerOnly)
+                continue;
+
             yield return c;
+        }
     }
 
     private static CardModel? Pick(CardRarity? rarity, int x, bool statusOnly)

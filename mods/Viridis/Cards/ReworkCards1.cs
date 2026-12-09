@@ -93,11 +93,11 @@ public sealed class NoGreenToday : PlaceholderArtCard
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2m);
 }
 
-/// <summary>林黛绿：1费-普通-技能。将两张【厕纸】（厕纸+）放入抽牌堆。自身获得2层虚弱。</summary>
+/// <summary>林黛绿：0费-普通-技能。将两张【厕纸】（厕纸+）放入抽牌堆。自身获得2层虚弱。</summary>
 [RegisterCard(typeof(ViridisCardPool))]
 public sealed class LinDaiLv : PlaceholderArtCard
 {
-    public LinDaiLv() : base(1, CardType.Skill, CardRarity.Common, TargetType.Self) { }
+    public LinDaiLv() : base(0, CardType.Skill, CardRarity.Common, TargetType.Self) { }
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
     [
@@ -413,7 +413,7 @@ public sealed class RedCoin : PlaceholderArtCard
             return false;
         }
 
-        int reduction = HypeSystem.EffectiveKaoziLevel(Owner) / 2;
+        int reduction = HypeSystem.KaoziStacks(Owner) / 2;
         if (reduction <= 0)
         {
             modifiedCost = originalCost;

@@ -200,7 +200,12 @@
             const draft = state.drafts[card.class_name];
             if (rarity !== "ALL" && card.rarity !== rarity) return false;
             if (type !== "ALL" && card.card_type !== type) return false;
-            if (poolFilter !== "ALL" && card.pool !== poolFilter) return false;
+            if (poolFilter === "POOL1" && !card.in_pool1) return false;
+            if (poolFilter === "POOL2" && !card.in_pool2) return false;
+            if (poolFilter === "BOTH" && !(card.in_pool1 && card.in_pool2)) return false;
+            if (poolFilter === "ONLY_POOL1" && !(card.in_pool1 && !card.in_pool2)) return false;
+            if (poolFilter === "ONLY_POOL2" && !(!card.in_pool1 && card.in_pool2)) return false;
+            if (poolFilter === "NEITHER" && (card.in_pool1 || card.in_pool2)) return false;
             if (artFilter === "HAS_SET2" && !card.art.has_set2) return false;
             if (artFilter === "NO_SET2" && card.art.has_set2) return false;
             if (artFilter === "SET1_PLACEHOLDER" && !card.art.set1_is_placeholder) return false;
@@ -208,7 +213,7 @@
             if (revFilter === "HAS_STAGED_ART" && (!draft || (draft.art_action !== "set" && draft.art_set1_action !== "set"))) return false;
             if (revFilter === "HAS_SFX" && !(card.sfx && card.sfx.has_sfx)) return false;
             if (revFilter === "HAS_STAGED_SFX" && (!draft || draft.sfx_action !== "set")) return false;
-            if (revFilter === "POOL_CHANGE" && (!draft || !draft.pool_target)) return false;
+            if (revFilter === "POOL_CHANGE" && (!draft || (draft.pool1_target == null && draft.pool2_target == null && !draft.pool_target))) return false;
             if (revFilter === "MULTIPLAYER" && !card.multiplayer_only) return false;
 
             if (q) {
@@ -233,7 +238,14 @@
     const filteredNewCards = Object.values(state.newCards).filter((nc) => {
       if (rarity !== "ALL" && nc.rarity !== rarity) return false;
       if (type !== "ALL" && nc.card_type !== type) return false;
-      if (poolFilter !== "ALL" && nc.pool !== poolFilter) return false;
+      const ncP1 = !!nc.in_pool1;
+      const ncP2 = nc.in_pool2 !== undefined ? !!nc.in_pool2 : nc.pool === "ViridisCardPool";
+      if (poolFilter === "POOL1" && !ncP1) return false;
+      if (poolFilter === "POOL2" && !ncP2) return false;
+      if (poolFilter === "BOTH" && !(ncP1 && ncP2)) return false;
+      if (poolFilter === "ONLY_POOL1" && !(ncP1 && !ncP2)) return false;
+      if (poolFilter === "ONLY_POOL2" && !(!ncP1 && ncP2)) return false;
+      if (poolFilter === "NEITHER" && (ncP1 || ncP2)) return false;
       if (revFilter === "POOL_CHANGE" || revFilter === "MULTIPLAYER") return false;
       if (q) {
         const hay = [nc.title_zhs, nc.title_eng, nc.class_name_hint, nc.description, nc.mechanics_notes].join("\n").toLowerCase();
@@ -258,13 +270,25 @@
 
   function buildCardBadgesHtml(card, draft) {
     const badges = [];
-    if (draft?.pool_target === "TokenCardPool") {
-      badges.push('<span class="mini-pill pill-pool-token">拟→Token/停用</span>');
-    } else if (draft?.pool_target === "ViridisCardPool") {
-      badges.push('<span class="mini-pill pill-new">拟→角色池</span>');
-    } else if (card.pool === "TokenCardPool") {
+    if (draft?.pool1_target === true) {
+      badges.push('<span class="mini-pill pill-new">拟+池1</span>');
+    } else if (draft?.pool1_target === false) {
+      badges.push('<span class="mini-pill pill-remove">拟-池1</span>');
+    }
+    if (draft?.pool2_target === true) {
+      badges.push('<span class="mini-pill pill-new">拟+池2</span>');
+    } else if (draft?.pool2_target === false) {
+      badges.push('<span class="mini-pill pill-remove">拟-池2</span>');
+    }
+    if (card.in_pool1 && card.in_pool2) {
+      badges.push('<span class="mini-pill">池1+2</span>');
+    } else if (card.in_pool1) {
+      badges.push('<span class="mini-pill">仅池1</span>');
+    } else if (card.in_pool2) {
+      badges.push('<span class="mini-pill">仅池2</span>');
+    } else {
       const noRef = !(card.referenced_by && card.referenced_by.length);
-      badges.push(`<span class="mini-pill">${noRef ? "Token/停用" : "Token"}</span>`);
+      badges.push(`<span class="mini-pill">${noRef ? "衍生/停用" : "衍生"}</span>`);
     }
     if (card.art.has_set2 && draft?.art_action !== "remove") {
       badges.push('<span class="mini-pill pill-set2">第二套</span>');
@@ -495,8 +519,8 @@
     renderArtSlots(card, draft);
     renderSfxSlot(card, draft);
 
-    // Pool toggle & reference info
-    renderPoolControl(card, draft?.pool_target || "");
+    // Dual-pool toggle & reference info
+    renderPoolControl(card, draft?.pool1_target ?? null, draft?.pool2_target ?? null);
 
     // Draft form
     const tags = new Set(draft?.tags || []);
@@ -784,44 +808,69 @@
     }
   }
 
-  function renderPoolControl(card, poolTarget) {
+  function renderPoolControl(card, pool1Target = null, pool2Target = null) {
     const refs = card.referenced_by || [];
     $("inspRefSummary").textContent = refs.length
       ? `被引用：${refs.slice(0, 3).join(", ")}${refs.length > 3 ? ` 等 ${refs.length} 处` : ""}`
-      : "无其他牌引用（移至 Token 池即等效停用）";
+      : "无其他牌引用（均不在时等效停用）";
 
-    document.querySelectorAll("#poolTargetRow .pool-btn").forEach((btn) => {
-      const val = btn.dataset.pool;
-      btn.classList.toggle("active", val === (poolTarget || ""));
-      // Disable choosing the exact same pool as current if desired, or label "(当前)"
-      if (val === "ViridisCardPool") {
-        btn.textContent = card.pool === "ViridisCardPool" ? "🌿 角色卡池（当前）" : "🌿 移入角色卡池";
-      } else if (val === "TokenCardPool") {
-        btn.textContent = card.pool === "TokenCardPool" ? "📦 Token 池（当前）" : "📦 移入 Token 池（停用）";
-      }
-    });
+    const cur1 = !!card.in_pool1;
+    const cur2 = !!card.in_pool2;
+    const eff1 = pool1Target === null || pool1Target === undefined ? cur1 : !!pool1Target;
+    const eff2 = pool2Target === null || pool2Target === undefined ? cur2 : !!pool2Target;
 
-    if (poolTarget === "TokenCardPool" && card.pool !== "TokenCardPool") {
-      $("poolTargetHint").textContent = refs.length
-        ? `⚠️ 拟从 ${card.pool} 移至 TokenCardPool（仍有 ${refs.length} 处代码引用，将作为衍生牌保留，不再进入奖励池）。`
-        : `📦 拟从 ${card.pool} 移至 TokenCardPool：因无其他牌引用，提交执行后相当于停用该卡。`;
-    } else if (poolTarget === "ViridisCardPool" && card.pool !== "ViridisCardPool") {
-      $("poolTargetHint").textContent = `🌿 拟从 ${card.pool} 移入角色卡池 ViridisCardPool（重新启用进入抓牌奖励池）。`;
+    const btn1 = $("btnPool1Toggle");
+    const btn2 = $("btnPool2Toggle");
+    btn1.dataset.targetVal = pool1Target === null || pool1Target === undefined ? "" : String(!!pool1Target);
+    btn2.dataset.targetVal = pool2Target === null || pool2Target === undefined ? "" : String(!!pool2Target);
+
+    btn1.classList.toggle("active", eff1);
+    btn1.classList.toggle("pool-btn-warn", pool1Target === false);
+    btn1.textContent =
+      pool1Target === true
+        ? "🌿 牌池 1（主支）：拟加入"
+        : pool1Target === false
+        ? "📦 牌池 1（主支）：拟移出"
+        : cur1
+        ? "✅ 牌池 1（主支）：已启用"
+        : "⬜ 牌池 1（主支）：未启用";
+
+    btn2.classList.toggle("active", eff2);
+    btn2.classList.toggle("pool-btn-warn", pool2Target === false);
+    btn2.textContent =
+      pool2Target === true
+        ? "🌱 牌池 2（修改支）：拟加入"
+        : pool2Target === false
+        ? "📦 牌池 2（修改支）：拟移出"
+        : cur2
+        ? "✅ 牌池 2（修改支）：已启用"
+        : "⬜ 牌池 2（修改支）：未启用";
+
+    const changes = [];
+    if (pool1Target === true) changes.push("加入牌池 1");
+    else if (pool1Target === false) changes.push("移出牌池 1");
+    if (pool2Target === true) changes.push("加入牌池 2");
+    else if (pool2Target === false) changes.push("移出牌池 2");
+
+    const curText = `牌池1 ${cur1 ? "✓" : "✗"} · 牌池2 ${cur2 ? "✓" : "✗"}`;
+    if (changes.length) {
+      $("poolTargetHint").textContent = `当前（${curText}）→ 拟调整：${changes.join("，")}。`;
     } else {
-      $("poolTargetHint").textContent = `当前卡池：${card.pool}。`;
+      $("poolTargetHint").textContent = `当前归属：${curText}（点击上方按钮可独立切换）。`;
     }
   }
 
   function collectDraftForm() {
     const tags = Array.from(document.querySelectorAll("#tagPicker .tag-chip.active")).map((b) => b.dataset.tag);
-    const activePoolBtn = document.querySelector("#poolTargetRow .pool-btn.active");
-    let poolTarget = activePoolBtn ? activePoolBtn.dataset.pool : "";
-    const card = state.selectedClass ? getCard(state.selectedClass) : null;
-    if (card && poolTarget === card.pool) poolTarget = "";
+    const t1Raw = $("btnPool1Toggle").dataset.targetVal;
+    const t2Raw = $("btnPool2Toggle").dataset.targetVal;
+    const pool1Target = t1Raw === "true" ? true : t1Raw === "false" ? false : null;
+    const pool2Target = t2Raw === "true" ? true : t2Raw === "false" ? false : null;
     return {
       notes: $("draftNotes").value,
       tags,
-      pool_target: poolTarget,
+      pool1_target: pool1Target,
+      pool2_target: pool2Target,
       sfx_volume_db: Number($("sfxVolumeDb").value || 0),
       proposed: {
         cost: $("propCost").value.trim(),
@@ -1027,7 +1076,8 @@
     $("ncTitleEng").value = nc?.title_eng || "";
     $("ncClassName").value = nc?.class_name_hint || "";
     $("ncCost").value = nc?.cost || "1";
-    $("ncPool").value = nc?.pool || "ViridisCardPool";
+    $("ncInPool1").checked = !!nc?.in_pool1;
+    $("ncInPool2").checked = nc ? (nc.in_pool2 !== undefined ? !!nc.in_pool2 : nc.pool === "ViridisCardPool") : true;
     $("ncRarity").value = nc?.rarity || "Common";
     $("ncType").value = nc?.card_type || "Skill";
     $("ncTarget").value = nc?.target || "Self";
@@ -1076,12 +1126,16 @@
       return;
     }
     const keywords = Array.from(document.querySelectorAll("#ncKeywordPicker .tag-chip.active")).map((b) => b.dataset.kw);
+    const inPool1 = $("ncInPool1").checked;
+    const inPool2 = $("ncInPool2").checked;
     const payload = {
       title_zhs,
       title_eng: $("ncTitleEng").value.trim(),
       class_name_hint: $("ncClassName").value.trim(),
       cost: $("ncCost").value.trim() || "1",
-      pool: $("ncPool").value,
+      in_pool1: inPool1,
+      in_pool2: inPool2,
+      pool: inPool1 || inPool2 ? "ViridisCardPool" : "TokenCardPool",
       rarity: $("ncRarity").value,
       card_type: $("ncType").value,
       target: $("ncTarget").value,
@@ -1196,6 +1250,10 @@
     const draftHtml = entries
       .map((d) => {
         const parts = [];
+        if (d.pool1_target === true) parts.push("🌿 加入牌池1");
+        if (d.pool1_target === false) parts.push("📦 移出牌池1");
+        if (d.pool2_target === true) parts.push("🌱 加入牌池2");
+        if (d.pool2_target === false) parts.push("📦 移出牌池2");
         if (d.pool_target === "TokenCardPool") parts.push("📦 移入 Token 池（停用）");
         if (d.pool_target === "ViridisCardPool") parts.push("🌿 移入角色卡池");
         if (d.art_set1_action === "set") parts.push("🖼️ 新第一套卡绘");
@@ -1417,7 +1475,14 @@
               : it.sfx_action === "remove"
               ? '<div style="margin-top:6px;font-size:12px;color:var(--red);">🔇 请求移除自定义打出音效</div>'
               : "";
-          const poolHtml = it.pool_target
+          const poolParts = [];
+          if (it.pool1_target === true) poolParts.push("牌池1：加入");
+          else if (it.pool1_target === false) poolParts.push("牌池1：移出");
+          if (it.pool2_target === true) poolParts.push("牌池2：加入");
+          else if (it.pool2_target === false) poolParts.push("牌池2：移出");
+          const poolHtml = poolParts.length
+            ? `<div style="margin-top:6px;font-size:12px;color:#ffbe80;">📦 双牌池调整：${escapeHtml(poolParts.join(" · "))}</div>`
+            : it.pool_target
             ? `<div style="margin-top:6px;font-size:12px;color:#ffbe80;">📦 卡池切换：<code>${escapeHtml(it.current_pool || "")}</code> → <code>${escapeHtml(it.pool_target)}</code></div>`
             : "";
           return `
@@ -1571,13 +1636,26 @@
     $("btnPrevCard").addEventListener("click", () => stepSelectedCard(-1));
     $("btnNextCard").addEventListener("click", () => stepSelectedCard(1));
 
-    // Pool switcher buttons
+    // Dual-pool toggle buttons (Pool 1 & Pool 2)
     document.querySelectorAll("#poolTargetRow .pool-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const card = state.selectedClass ? getCard(state.selectedClass) : null;
         if (!card) return;
-        const target = btn.dataset.pool === card.pool ? "" : btn.dataset.pool;
-        renderPoolControl(card, target);
+        const idx = btn.dataset.poolIdx;
+        const t1Raw = $("btnPool1Toggle").dataset.targetVal;
+        const t2Raw = $("btnPool2Toggle").dataset.targetVal;
+        let t1 = t1Raw === "true" ? true : t1Raw === "false" ? false : null;
+        let t2 = t2Raw === "true" ? true : t2Raw === "false" ? false : null;
+        if (idx === "1") {
+          const cur = !!card.in_pool1;
+          const next = !(t1 === null ? cur : t1);
+          t1 = next === cur ? null : next;
+        } else if (idx === "2") {
+          const cur = !!card.in_pool2;
+          const next = !(t2 === null ? cur : t2);
+          t2 = next === cur ? null : next;
+        }
+        renderPoolControl(card, t1, t2);
         state.dirty = true;
         updateSaveIndicator("有未保存修改", "dirty");
       });

@@ -100,7 +100,7 @@ public sealed class SurpriseStream : CultivateCard, IHypeCard
 }
 
 /// <summary>倒下：本回合已打出过牌则无法打出；给反踩/串子，回复 30% 最大生命并结束回合。</summary>
-[RegisterCard(typeof(TokenCardPool))]
+[RegisterCard(typeof(ViridisCardPool))]
 public sealed class SleepStream : CultivateCard, IHypeCard
 {
     public SleepStream() : base(0, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }

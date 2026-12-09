@@ -85,7 +85,7 @@ public sealed class PteridophyteTearsPower : CultivatePowerBase
     }
 }
 
-/// <summary>看着像某种竹芋：处于黑听姿态时，视为同时处于飞行、lv4考子姿态和lv4黑子姿态。</summary>
+/// <summary>看着像某种竹芋：处于黑听姿态时，攻击伤害翻倍，视为同时处于lv4考子姿态和lv4黑子姿态。</summary>
 public sealed class LooksLikeCalatheaPower : CultivatePowerBase
 {
     public override PowerStackType StackType => PowerStackType.Single;
@@ -98,55 +98,16 @@ public sealed class LooksLikeCalatheaPower : CultivatePowerBase
         CardModel? cardSource,
         CardPlay? cardPlay)
     {
-        if (target != Owner || !props.HasFlag(ValueProp.Move))
+        if (dealer != Owner || !props.HasFlag(ValueProp.Move))
+            return 1m;
+
+        if (cardSource is not null && cardSource.Type != CardType.Attack)
             return 1m;
 
         if (Owner.Player is not { } player || !HypeSystem.IsInLurkingStance(player))
             return 1m;
 
-        // 若已拥有飞行能力则不重复减半
-        if (Owner.GetPower<FlightPower>() is not null)
-            return 1m;
-
-        return 0.5m;
-    }
-
-    public override Task AfterDamageReceived(
-        PlayerChoiceContext ctx,
-        Creature target,
-        DamageResult result,
-        ValueProp props,
-        Creature? dealer,
-        CardModel? cardSource)
-    {
-        if (target != Owner || Owner.Player is not { } player)
-            return Task.CompletedTask;
-
-        if (!HypeSystem.IsInLurkingStance(player))
-            return Task.CompletedTask;
-
-        // 若身上无反踩能力，仍按 lv4 反踩计入受击 +1 同接
-        if (Owner.GetPower<AntiStompPower>() is null
-            && (result.TotalDamage > 0 || result.BlockedDamage > 0 || result.UnblockedDamage > 0))
-        {
-            HypeSystem.Add(player, 1);
-        }
-
-        return Task.CompletedTask;
-    }
-
-    public override Task AfterPlayerTurnStart(PlayerChoiceContext ctx, Player player)
-    {
-        if (player != Owner.Player || !HypeSystem.IsInLurkingStance(player))
-            return Task.CompletedTask;
-
-        if (HypeSystem.TryClaimKaoziTurnStartViewer(player))
-        {
-            Flash();
-            HypeSystem.Add(player, HypeSystem.EffectiveKaoziLevel(player));
-        }
-
-        return Task.CompletedTask;
+        return 2m;
     }
 
     public override async Task BeforeSideTurnEndEarly(

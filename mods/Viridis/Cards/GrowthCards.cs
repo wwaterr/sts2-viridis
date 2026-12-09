@@ -36,7 +36,7 @@ public sealed class Humus : CultivateCard
 }
 
 /// <summary>拔节：7 伤害；生长 1。</summary>
-[RegisterCard(typeof(TokenCardPool))]
+[RegisterCard(typeof(ViridisCardPool))]
 public sealed class Bolting : CultivateCard
 {
     public Bolting() : base(1, CardType.Attack, CardRarity.Uncommon, TargetType.RandomEnemy) { }

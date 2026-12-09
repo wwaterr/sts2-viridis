@@ -28,6 +28,7 @@ ART_SOURCE_SET2 = MOD_DIR / "art_source" / "cards_alt"
 ASSETS_AUDIO_CARDS = MOD_DIR / "assets" / "audio" / "cards"
 ART_SOURCE_AUDIO_CARDS = MOD_DIR / "art_source" / "audio" / "cards"
 SFX_META_PATH = ASSETS_AUDIO_CARDS / "sfx_meta.json"
+CARD_POOLS_PATH = MOD_DIR / "assets" / "data" / "card_pools.json"
 SUPPORTED_SFX_EXTS = (".ogg", ".mp3", ".wav")
 STUDIO_DATA_DIR = REPO_ROOT / "studio_data"
 
@@ -373,6 +374,43 @@ def save_sfx_meta(meta: dict[str, dict[str, Any]]) -> None:
     SFX_META_PATH.write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def load_card_pools() -> tuple[set[str], set[str]]:
+    """Return (pool1_classes, pool2_classes) from assets/data/card_pools.json."""
+    if not CARD_POOLS_PATH.is_file():
+        return set(), set()
+    try:
+        data = json.loads(CARD_POOLS_PATH.read_text(encoding="utf-8"))
+        p1 = set(data.get("pool1") or []) if isinstance(data.get("pool1"), list) else set()
+        p2 = set(data.get("pool2") or []) if isinstance(data.get("pool2"), list) else set()
+        return p1, p2
+    except Exception:
+        return set(), set()
+
+
+def save_card_pools(pool1: set[str], pool2: set[str]) -> None:
+    CARD_POOLS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "pool1": sorted(pool1),
+        "pool2": sorted(pool2),
+    }
+    CARD_POOLS_PATH.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def set_card_pool_membership(class_name: str, pool1_target: bool | None = None, pool2_target: bool | None = None) -> dict[str, Any]:
+    """Update Pool 1 / Pool 2 membership for a card in assets/data/card_pools.json."""
+    p1, p2 = load_card_pools()
+    if pool1_target is True:
+        p1.add(class_name)
+    elif pool1_target is False:
+        p1.discard(class_name)
+    if pool2_target is True:
+        p2.add(class_name)
+    elif pool2_target is False:
+        p2.discard(class_name)
+    save_card_pools(p1, p2)
+    return {"class_name": class_name, "in_pool1": class_name in p1, "in_pool2": class_name in p2}
+
+
 def find_active_card_sfx(snake_name: str, meta: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
     sfx_meta = meta if meta is not None else load_sfx_meta()
     for ext in SUPPORTED_SFX_EXTS:
@@ -401,6 +439,7 @@ def load_cards_catalog() -> list[dict[str, Any]]:
     zhs = json.loads(LOC_ZHS_CARDS.read_text(encoding="utf-8-sig")) if LOC_ZHS_CARDS.is_file() else {}
     eng = json.loads(LOC_ENG_CARDS.read_text(encoding="utf-8-sig")) if LOC_ENG_CARDS.is_file() else {}
     sfx_meta = load_sfx_meta()
+    pool1_set, pool2_set = load_card_pools()
 
     reg_pattern = re.compile(
         r"\[RegisterCard\s*\(\s*typeof\s*\(\s*(\w+)\s*\)\s*\)\s*\][\s\r\n]*"
@@ -508,6 +547,8 @@ def load_cards_catalog() -> list[dict[str, Any]]:
                     "snake_name": snake_lower,
                     "loc_key": loc_base,
                     "pool": pool_name,
+                    "in_pool1": class_name in pool1_set,
+                    "in_pool2": class_name in pool2_set,
                     "base_class": base_class,
                     "source_file": cs_path.relative_to(REPO_ROOT).as_posix(),
                     "start_line": doc_start + 1,
