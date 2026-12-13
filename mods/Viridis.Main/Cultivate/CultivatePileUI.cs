@@ -160,9 +160,11 @@ public static class CultivatePileUI
             BorderWidthTop = 2,
             BorderWidthRight = 2,
             BorderWidthBottom = 2,
-            BorderWidthLeft = 0,
+            BorderWidthLeft = 2,
+            CornerRadiusTopLeft = 14,
             CornerRadiusTopRight = 14,
             CornerRadiusBottomRight = 14,
+            CornerRadiusBottomLeft = 14,
             ShadowColor = new Color(0f, 0f, 0f, 0.45f),
             ShadowSize = 6
         };
@@ -468,7 +470,7 @@ public static class CultivatePileUI
             Name = "MiniCard",
             Position = new Vector2(cx, cy),
             Size = new Vector2(cw, ch),
-            ClipContents = true,
+            ClipContents = false,
             MouseFilter = Control.MouseFilterEnum.Ignore,
             ZIndex = 1
         };
@@ -477,10 +479,10 @@ public static class CultivatePileUI
         {
             BgColor = lo,
             BorderColor = hi,
-            BorderWidthLeft = 2,
-            BorderWidthTop = 2,
-            BorderWidthRight = 2,
-            BorderWidthBottom = 2,
+            BorderWidthLeft = p.SourceRarity == CardRarity.Ancient ? 0 : 2,
+            BorderWidthTop = p.SourceRarity == CardRarity.Ancient ? 0 : 2,
+            BorderWidthRight = p.SourceRarity == CardRarity.Ancient ? 0 : 2,
+            BorderWidthBottom = p.SourceRarity == CardRarity.Ancient ? 0 : 2,
             CornerRadiusTopLeft = 7,
             CornerRadiusTopRight = 7,
             CornerRadiusBottomLeft = 5,
@@ -525,20 +527,69 @@ public static class CultivatePileUI
         {
             Text = p.Title,
             Position = new Vector2(4f, 2f),
-            Size = new Vector2(cw - 8f, 16f),
+            Size = new Vector2((cw - 8f) * 1.5f, 16f * 1.5f),
+            Scale = new Vector2(1f / 1.5f, 1f / 1.5f),
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             ClipText = true,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
-        titleLbl.AddThemeFontSizeOverride("font_size", 10);
+        titleLbl.AddThemeFontSizeOverride("font_size", 15);
         titleLbl.AddThemeColorOverride("font_color", p.Upgraded ? new Color("9ff584") : Parchment);
         titleLbl.AddThemeColorOverride("font_outline_color", InkColor);
-        titleLbl.AddThemeConstantOverride("outline_size", 2);
+        titleLbl.AddThemeConstantOverride("outline_size", 3);
         cardFrame.AddChild(titleLbl);
 
+        // Ancient cards use a rainbow gradient frame instead of the flat green one.
+        if (p.SourceRarity == CardRarity.Ancient)
+        {
+            cardFrame.AddChild(new GradientBorder
+            {
+                Position = Vector2.Zero,
+                Size = new Vector2(cw, ch),
+                MouseFilter = Control.MouseFilterEnum.Ignore
+            });
+        }
+
         return cardFrame;
+    }
+
+    /// <summary>Draws a thin rainbow border around an ancient mini card.</summary>
+    private sealed partial class GradientBorder : Control
+    {
+        public override void _Draw()
+        {
+            const int segments = 64;
+            float w = Size.X;
+            float h = Size.Y;
+            var corners = new[]
+            {
+                new Vector2(0f, 0f),
+                new Vector2(w, 0f),
+                new Vector2(w, h),
+                new Vector2(0f, h),
+                new Vector2(0f, 0f)
+            };
+
+            for (int i = 0; i < segments; i++)
+            {
+                float t0 = i / (float)segments;
+                float t1 = (i + 1) / (float)segments;
+                var p0 = PointOnPerimeter(corners, t0);
+                var p1 = PointOnPerimeter(corners, t1);
+                var color = Color.FromHsv(t0, 0.78f, 1f);
+                DrawLine(p0, p1, color, 2.5f, true);
+            }
+        }
+
+        private static Vector2 PointOnPerimeter(Vector2[] corners, float t)
+        {
+            float scaled = t * 4f;
+            int side = Math.Min(3, (int)scaled);
+            float local = scaled - side;
+            return corners[side].Lerp(corners[side + 1], local);
+        }
     }
 
     private static (Color Hi, Color Lo) RarityPalette(CardRarity rarity) => rarity switch

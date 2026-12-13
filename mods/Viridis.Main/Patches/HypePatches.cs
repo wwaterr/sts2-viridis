@@ -46,3 +46,14 @@ public static class HypeCombatUiResetPatch
         CultivatePileUI.Reset();
     }
 }
+
+/// <summary>战斗结束后奖励/死亡界面出现前立刻隐藏栽培区 UI。</summary>
+[HarmonyPatch(typeof(NCombatUi), "OnCombatEnded")]
+public static class HypeCombatEndedResetPatch
+{
+    [HarmonyPrefix]
+    public static void Prefix()
+    {
+        CultivatePileUI.Reset();
+    }
+}
