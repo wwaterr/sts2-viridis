@@ -20,9 +20,6 @@ public sealed class ToiletPaper : PlaceholderArtCard
 {
     public ToiletPaper() : base(0, CardType.Skill, CardRarity.Common, TargetType.Self) { }
 
-    public override CardAssetProfile AssetProfile =>
-        new(PortraitPath: $"{ModEntry.ResPath}/images/cards/toilet_paper.ctex");
-
     public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { AntiStompKeyword.Value };
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(2)];

@@ -25,7 +25,7 @@
   - 源图 PNG：`mods/Viridis/art_source/cards/<set1_stem>.png`（除 `FarmerForm` 为 `farmer_form_card` 外均为 `<snake_case>`）
   - 运行时纹理：`mods/Viridis/assets/images/cards/<set1_stem>.ctex`
   - 对于继承 `PlaceholderArtCard` / `AncientPlaceholderArtCard` 的卡牌，只要存在 `assets/images/cards/<snake>.ctex`，[CardArtSetPatch.cs](../../mods/Viridis/Patches/CardArtSetPatch.cs) 会自动在运行时切换使用该第一套新图，无需修改卡牌基类。
-- **第二套（备用卡绘）**：
+- **第二套（梗图卡绘）**：
   - 源图 PNG：`mods/Viridis/art_source/cards_alt/<snake>.png`
   - 运行时纹理：`mods/Viridis/assets/images/cards_alt/<snake>.ctex`
   - 标准尺寸：普通牌 `500 × 380` RGB（25:19）；先古牌 `832 × 1248` RGB（2:3）。
@@ -33,7 +33,7 @@
   - 源音频：`mods/Viridis/art_source/audio/cards/<snake>.{ogg,mp3,wav}`
   - 运行时音频：`mods/Viridis/assets/audio/cards/<snake>.{ogg,mp3,wav}` 与可选音量表 `sfx_meta.json`
   - 由 [CardPlaySfxPatch.cs](../../mods/Viridis/Patches/CardPlaySfxPatch.cs) 在打出卡牌时自动播放并遵循游戏主音量/音效音量设置；`--apply-art <batch_id>`（别名 `--apply-assets`）会自动处理批次中的音效安装与移除。
-- **游戏内切换**：由 [ViridisSettings.cs](../../mods/Viridis/Config/ViridisSettings.cs) 注册至 RitsuLib 模组设置（`卡绘方案`：`第一套（默认卡绘）` / `第二套（备用卡绘）`），并由 [CardArtSetPatch.cs](../../mods/Viridis/Patches/CardArtSetPatch.cs) 在运行时根据配置切换。若某张牌尚未配置第二套卡绘，自动回退显示第一套。
+- **游戏内切换**：由 [ViridisSettings.cs](../../mods/Viridis/Config/ViridisSettings.cs) 注册至 RitsuLib 模组设置（`卡绘方案`：`第一套（默认卡绘）` / `第二套（梗图卡绘）`），并由 [CardArtSetPatch.cs](../../mods/Viridis/Patches/CardArtSetPatch.cs) 在运行时根据配置切换。若某张牌尚未配置第二套卡绘，自动回退显示第一套。
 
 ---
 

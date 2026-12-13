@@ -554,7 +554,7 @@
     $("artSlotSet1").classList.toggle("active-slot", state.activeArtSlot === "set1");
     $("artSlotSet2").classList.toggle("active-slot", state.activeArtSlot === "set2");
     $("pasteTargetHint").innerHTML =
-      `💡 当前 <code>Ctrl+V</code> 粘贴目标：<strong>${state.activeArtSlot === "set1" ? "第一套（默认卡绘）" : "第二套（备用卡绘）"}</strong>（点击左侧或右侧卡框可切换目标）`;
+      `💡 当前 <code>Ctrl+V</code> 粘贴目标：<strong>${state.activeArtSlot === "set1" ? "第一套（默认卡绘）" : "第二套（梗图卡绘）"}</strong>（点击左侧或右侧卡框可切换目标）`;
 
     // --- Set 1 ---
     const img1 = $("imgSet1");
@@ -656,7 +656,7 @@
       cropBox.classList.remove("hidden");
       cropBox.dataset.targetSet = cropSlot;
       $("cropTargetLabel").textContent =
-        cropSlot === "set1" ? "裁切微调：第一套（默认卡绘）" : "裁切微调：第二套（备用卡绘）";
+        cropSlot === "set1" ? "裁切微调：第一套（默认卡绘）" : "裁切微调：第二套（梗图卡绘）";
       const crop = (cropSlot === "set1" ? draft?.art_set1_crop : draft?.art_crop) || {};
       $("cropFitMode").value = crop.fit_mode || "cover";
       $("cropZoom").value = String(crop.zoom ?? 1);
