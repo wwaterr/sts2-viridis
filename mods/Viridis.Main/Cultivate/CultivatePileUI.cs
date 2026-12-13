@@ -135,10 +135,7 @@ public static class CultivatePileUI
             OffsetRight = ShelfLeftX + MaxShelfWidth + 32f,
             OffsetBottom = DrawerHeight * 0.5f,
             MouseFilter = Control.MouseFilterEnum.Ignore,
-            ZIndex = 12,
-            // 展开后的抽屉整体放大 1.5 倍，围绕左侧停靠标签中心缩放，避免上下偏移。
-            Scale = new Vector2(1.5f, 1.5f),
-            PivotOffset = new Vector2(0f, DrawerHeight * 0.5f)
+            ZIndex = 12
         };
 
         // ---- Expandable Shelf Clip Container (sits right behind the docked tab edge) ----
@@ -149,7 +146,10 @@ public static class CultivatePileUI
             Size = new Vector2(0f, DrawerHeight),
             ClipContents = true,
             Visible = false,
-            MouseFilter = Control.MouseFilterEnum.Ignore
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            // 只放大展开后的抽屉内容，左侧停靠标签保持原尺寸。
+            Scale = new Vector2(1.5f, 1.5f),
+            PivotOffset = new Vector2(0f, DrawerHeight * 0.5f)
         };
         root.AddChild(drawerClip);
 
