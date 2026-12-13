@@ -95,7 +95,6 @@ public sealed class Transplant : CultivateCard
     protected override void OnUpgrade() => RemoveKeyword(CardKeyword.Exhaust);
 }
 
-[RegisterCard(typeof(ViridisCardPool))]
 public sealed class RootNetwork : CultivateCard
 {
     public RootNetwork() : base(1, CardType.Power, CardRarity.Uncommon, TargetType.Self) { }
@@ -194,7 +193,6 @@ public sealed class TerminalBud : CultivateCard
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);
 }
 
-[RegisterCard(typeof(ViridisCardPool))]
 public sealed class LeafWhirl : CultivateCard
 {
     public LeafWhirl() : base(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy) { }
@@ -307,7 +305,6 @@ public sealed class Pollen : CultivateCard
     }
 }
 
-[RegisterCard(typeof(ViridisCardPool))]
 public sealed class ApicalGrowth : CultivateCard
 {
     protected override bool ShowsGrowKeyword => true;
@@ -367,7 +364,6 @@ public sealed class FlowerBud : CultivateCard
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2m);
 }
 
-[RegisterCard(typeof(ViridisCardPool))]
 public sealed class MyceliumSpread : CultivateCard
 {
     public MyceliumSpread() : base(0, CardType.Attack, CardRarity.Uncommon, TargetType.AllEnemies) { }
@@ -407,7 +403,6 @@ public sealed class MyceliumSpread : CultivateCard
     }
 }
 
-[RegisterCard(typeof(ViridisCardPool))]
 public sealed class NeedleRain : CultivateCard
 {
     public NeedleRain() : base(2, CardType.Attack, CardRarity.Uncommon, TargetType.AllEnemies) { }
@@ -425,7 +420,6 @@ public sealed class NeedleRain : CultivateCard
     protected override void OnUpgrade() => DynamicVars["Hits"].UpgradeValueBy(4m);
 }
 
-[RegisterCard(typeof(ViridisCardPool))]
 public sealed class Trunk : CultivateCard
 {
     public Trunk() : base(3, CardType.Attack, CardRarity.Uncommon, TargetType.AllEnemies) { }

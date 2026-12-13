@@ -41,7 +41,6 @@ public sealed class AncientTree : CultivateCard
     protected override void OnUpgrade() => DynamicVars["BonusBlock"].UpgradeValueBy(2m);
 }
 
-[RegisterCard(typeof(ViridisCardPool))]
 public sealed class ForestLord : CultivateCard
 {
     public ForestLord() : base(2, CardType.Power, CardRarity.Rare, TargetType.Self) { }
@@ -107,7 +106,6 @@ public sealed class RainOfChange : CultivateCard
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2m);
 }
 
-[RegisterCard(typeof(ViridisCardPool))]
 public sealed class Canopy : CultivateCard
 {
     public Canopy() : base(3, CardType.Power, CardRarity.Rare, TargetType.Self) { }
@@ -241,7 +239,6 @@ public sealed class SpringCycle : CultivateCard
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }
 
-[RegisterCard(typeof(ViridisCardPool))]
 public sealed class LeafStorm : CultivateCard
 {
     public LeafStorm() : base(1, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies) { }
@@ -275,7 +272,6 @@ public sealed class MotherPlant : CultivateCard
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }
 
-[RegisterCard(typeof(ViridisCardPool))]
 public sealed class ExtremeGrowth : CultivateCard
 {
     public ExtremeGrowth() : base(1, CardType.Skill, CardRarity.Rare, TargetType.Self) { }
@@ -394,7 +390,6 @@ public sealed class Catkin : CultivateCard
     protected override void OnUpgrade() => DynamicVars["Count"].UpgradeValueBy(1m);
 }
 
-[RegisterCard(typeof(ViridisCardPool))]
 public sealed class WitherBloom : CultivateCard
 {
     public WitherBloom() : base(1, CardType.Skill, CardRarity.Rare, TargetType.Self) { }

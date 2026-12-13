@@ -57,12 +57,6 @@
     "VIRIDIS_SETTINGS_CARD_ART_SET.default": "第一套（默认卡绘）",
     "VIRIDIS_SETTINGS_CARD_ART_SET.alternate": "第二套（备用卡绘）",
     "VIRIDIS_SETTINGS_CARD_ART_SET.description": "选择游戏内展示的卡牌立绘套装。若某张牌尚未配置第二套卡绘，将自动回退显示第一套卡绘。",
-    "VIRIDIS_SETTINGS_POOL_SECTION.title": "牌池与玩法",
-    "VIRIDIS_SETTINGS_POOL_SECTION.description": "切换游戏内可获得的卡牌池与栽培生成规则。",
-    "VIRIDIS_SETTINGS_CARD_POOL.label": "可获得牌池",
-    "VIRIDIS_SETTINGS_CARD_POOL.pool1": "牌池 1（主支原版）",
-    "VIRIDIS_SETTINGS_CARD_POOL.pool2": "牌池 2（修改支当前）",
-    "VIRIDIS_SETTINGS_CARD_POOL.description": "切换游戏内奖励、商店、变化与栽培收获等可获得的小松绿卡牌池。",
     "VIRIDIS_SETTINGS_CULTIVATE_MULTIPLAYER.label": "栽培允许获得多人专属卡",
     "VIRIDIS_SETTINGS_CULTIVATE_MULTIPLAYER.description": "开启后，通过栽培收获随机卡牌时也可能获得多人模式专属卡；关闭则排除多人专属卡。",
     "VIRIDIS_SETTINGS_COMPENDIUM_SECTION.title": "百科大全",
@@ -71,5 +65,7 @@
     "VIRIDIS_SETTINGS_COMPENDIUM_ALL_SEEN.description": "开启后，百科大全中的卡牌库、遗物图鉴、药水实验室与怪物图鉴默认按已遇见状态完整展示（不修改真实存档进度）。",
     "VIRIDIS_SETTINGS_COMPENDIUM_SHOW_ISOLATED_SONGS.label": "显示隔离乐曲卡",
     "VIRIDIS_SETTINGS_COMPENDIUM_SHOW_ISOLATED_SONGS.description": "特殊开关：开启后在百科大全的卡牌库中显示已隔离的 18 张乐曲卡；关闭时不在百科内显示（乐曲事件在游戏中触发率始终为 0%）。",
-    "VIRIDIS_CARD_ANNOTATION.template": "{Text}"
+    "VIRIDIS_CARD_ANNOTATION.template": "{Text}",
+    "VIRIDIS_SETTINGS_GAMEPLAY_SECTION.title": "玩法",
+    "VIRIDIS_SETTINGS_GAMEPLAY_SECTION.description": "栽培与玩法设置。"
 }

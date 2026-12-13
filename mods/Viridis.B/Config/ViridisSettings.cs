@@ -15,15 +15,6 @@ public enum CardArtSet
     Alternate = 1,
 }
 
-/// <summary>小松绿可获得牌池版本选项。</summary>
-public enum ObtainableCardPool
-{
-    /// <summary>牌池 1：主支原版可获得牌。</summary>
-    Pool1 = 0,
-
-    /// <summary>牌池 2：修改支当前启用牌。</summary>
-    Pool2 = 1,
-}
 
 /// <summary>小松绿模组持久化配置数据。</summary>
 public sealed class ViridisConfigData
@@ -33,8 +24,6 @@ public sealed class ViridisConfigData
     /// <summary>百科大全是否默认全遇见（默认开启，不改写真实存档进度）。</summary>
     public bool CompendiumAllSeen { get; set; } = true;
 
-    /// <summary>当前启用的可获得牌池（默认牌池 2）。</summary>
-    public ObtainableCardPool CardPool { get; set; } = ObtainableCardPool.Pool2;
 
     /// <summary>是否允许通过栽培收获获得多人模式专属卡。</summary>
     public bool AllowMultiplayerCardsInCultivate { get; set; } = false;
@@ -92,23 +81,6 @@ public static class ViridisSettings
         }
     }
 
-    public static ObtainableCardPool ActiveCardPool
-    {
-        get
-        {
-            if (!_initialized)
-                return ObtainableCardPool.Pool2;
-
-            try
-            {
-                return ModDataStore.For(ModEntry.ModId).Get<ViridisConfigData>(DataKey).CardPool;
-            }
-            catch
-            {
-                return ObtainableCardPool.Pool2;
-            }
-        }
-    }
 
     public static bool AllowMultiplayerCardsInCultivate
     {
@@ -175,11 +147,6 @@ public static class ViridisSettings
                 data => data.CompendiumAllSeen,
                 (data, value) => data.CompendiumAllSeen = value);
 
-            var cardPoolBinding = ModSettingsBindings.Global<ViridisConfigData, ObtainableCardPool>(
-                ModEntry.ModId,
-                DataKey,
-                data => data.CardPool,
-                (data, value) => data.CardPool = value);
 
             var allowMultiplayerCultivateBinding = ModSettingsBindings.Global<ViridisConfigData, bool>(
                 ModEntry.ModId,
@@ -216,64 +183,18 @@ public static class ViridisSettings
                             .WithDescription(ModSettingsText.LocString(
                                 "card_keywords",
                                 "VIRIDIS_SETTINGS_ART_SECTION.description",
-                                "切换卡牌使用的立绘方案。"))
-                            .AddEnumChoice(
-                                "card_art_set",
-                                ModSettingsText.LocString(
-                                    "card_keywords",
-                                    "VIRIDIS_SETTINGS_CARD_ART_SET.label",
-                                    "卡绘方案"),
-                                artSetBinding,
-                                optionLabelFactory: set => set switch
-                                {
-                                    CardArtSet.Alternate => ModSettingsText.LocString(
-                                        "card_keywords",
-                                        "VIRIDIS_SETTINGS_CARD_ART_SET.alternate",
-                                        "第二套（备用卡绘）"),
-                                    _ => ModSettingsText.LocString(
-                                        "card_keywords",
-                                        "VIRIDIS_SETTINGS_CARD_ART_SET.default",
-                                        "第一套（默认卡绘）"),
-                                },
-                                description: ModSettingsText.LocString(
-                                    "card_keywords",
-                                    "VIRIDIS_SETTINGS_CARD_ART_SET.description",
-                                    "选择游戏内展示的卡牌立绘套装。若某张牌尚未配置第二套卡绘，将自动回退显示第一套卡绘。"),
-                                presentation: ModSettingsChoicePresentation.Stepper);
+                                "切换卡牌使用的立绘方案。"));
                     })
-                    .AddSection("card_pool", section =>
+                    .AddSection("gameplay", section =>
                     {
                         section.WithTitle(ModSettingsText.LocString(
                                 "card_keywords",
-                                "VIRIDIS_SETTINGS_POOL_SECTION.title",
-                                "牌池与玩法"))
+                                "VIRIDIS_SETTINGS_GAMEPLAY_SECTION.title",
+                                "玩法"))
                             .WithDescription(ModSettingsText.LocString(
                                 "card_keywords",
-                                "VIRIDIS_SETTINGS_POOL_SECTION.description",
-                                "切换游戏内可获得的卡牌池与栽培生成规则。"))
-                            .AddEnumChoice(
-                                "card_pool_mode",
-                                ModSettingsText.LocString(
-                                    "card_keywords",
-                                    "VIRIDIS_SETTINGS_CARD_POOL.label",
-                                    "可获得牌池"),
-                                cardPoolBinding,
-                                optionLabelFactory: pool => pool switch
-                                {
-                                    ObtainableCardPool.Pool1 => ModSettingsText.LocString(
-                                        "card_keywords",
-                                        "VIRIDIS_SETTINGS_CARD_POOL.pool1",
-                                        "牌池 1（主支原版）"),
-                                    _ => ModSettingsText.LocString(
-                                        "card_keywords",
-                                        "VIRIDIS_SETTINGS_CARD_POOL.pool2",
-                                        "牌池 2（修改支当前）"),
-                                },
-                                description: ModSettingsText.LocString(
-                                    "card_keywords",
-                                    "VIRIDIS_SETTINGS_CARD_POOL.description",
-                                    "切换游戏内奖励、商店、变化与栽培收获等可获得的小松绿卡牌池。"),
-                                presentation: ModSettingsChoicePresentation.Stepper)
+                                "VIRIDIS_SETTINGS_GAMEPLAY_SECTION.description",
+                                "栽培与可获得卡牌相关设置。"))
                             .AddToggle(
                                 "cultivate_multiplayer_cards",
                                 ModSettingsText.LocString(
@@ -322,7 +243,7 @@ public static class ViridisSettings
             }, SettingsPageId);
 
             _initialized = true;
-            Log.Info($"[{ModEntry.ModId}] Mod settings registered (CardArtSet={CurrentCardArtSet}, CardPool={ActiveCardPool}, AllowMpCultivate={AllowMultiplayerCardsInCultivate}, CompendiumAllSeen={CompendiumAllSeen}, ShowIsolatedSongs={ShowIsolatedSongCardsInLibrary}).");
+            Log.Info($"[{ModEntry.ModId}] Mod settings registered (CardArtSet={CurrentCardArtSet}, AllowMpCultivate={AllowMultiplayerCardsInCultivate}, CompendiumAllSeen={CompendiumAllSeen}, ShowIsolatedSongs={ShowIsolatedSongCardsInLibrary}).");
         }
         catch (Exception ex)
         {

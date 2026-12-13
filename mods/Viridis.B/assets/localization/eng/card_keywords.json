@@ -57,12 +57,6 @@
     "VIRIDIS_SETTINGS_CARD_ART_SET.default": "Set 1 (Default)",
     "VIRIDIS_SETTINGS_CARD_ART_SET.alternate": "Set 2 (Alternate)",
     "VIRIDIS_SETTINGS_CARD_ART_SET.description": "Choose which card art set to display. Cards without Set 2 art automatically fall back to Set 1.",
-    "VIRIDIS_SETTINGS_POOL_SECTION.title": "Card Pool & Gameplay",
-    "VIRIDIS_SETTINGS_POOL_SECTION.description": "Switch the obtainable card pool and Cultivate generation rules in game.",
-    "VIRIDIS_SETTINGS_CARD_POOL.label": "Obtainable Card Pool",
-    "VIRIDIS_SETTINGS_CARD_POOL.pool1": "Pool 1 (Main Branch)",
-    "VIRIDIS_SETTINGS_CARD_POOL.pool2": "Pool 2 (Rework Branch)",
-    "VIRIDIS_SETTINGS_CARD_POOL.description": "Switch which Viridis card pool is obtainable from rewards, shops, transforms, and Cultivate harvests.",
     "VIRIDIS_SETTINGS_CULTIVATE_MULTIPLAYER.label": "Allow Multiplayer Cards via Cultivate",
     "VIRIDIS_SETTINGS_CULTIVATE_MULTIPLAYER.description": "When enabled, Cultivate harvests can randomly generate Multiplayer-Only cards; when disabled, they are excluded.",
     "VIRIDIS_SETTINGS_COMPENDIUM_SECTION.title": "Compendium",
@@ -71,5 +65,7 @@
     "VIRIDIS_SETTINGS_COMPENDIUM_ALL_SEEN.description": "When enabled, Card Library, Relic Collection, Potion Lab, and Bestiary show all entries as seen by default without modifying your save progress.",
     "VIRIDIS_SETTINGS_COMPENDIUM_SHOW_ISOLATED_SONGS.label": "Show Isolated Song Cards",
     "VIRIDIS_SETTINGS_COMPENDIUM_SHOW_ISOLATED_SONGS.description": "Special toggle: when enabled, shows the 18 isolated Song cards in the Card Library; when disabled, they are hidden from the Compendium (the Song Gacha event always has a 0% spawn rate).",
-    "VIRIDIS_CARD_ANNOTATION.template": "{Text}"
+    "VIRIDIS_CARD_ANNOTATION.template": "{Text}",
+    "VIRIDIS_SETTINGS_GAMEPLAY_SECTION.title": "Gameplay",
+    "VIRIDIS_SETTINGS_GAMEPLAY_SECTION.description": "Cultivation and gameplay settings."
 }
