@@ -53,7 +53,7 @@ public static class CompendiumCardLibraryAllSeenPatch
     {
         switch (ViridisSettings.CompendiumMode)
         {
-            case CompendiumDebugMode.AllSeen when __result == ModelVisibility.NotSeen:
+            case CompendiumDebugMode.AllSeen when __result != ModelVisibility.Visible:
                 __result = ModelVisibility.Visible;
                 break;
             case CompendiumDebugMode.AllUnseen:
@@ -113,8 +113,8 @@ public static class CompendiumRelicCategoryAllSeenPatch
 
         switch (ViridisSettings.CompendiumMode)
         {
-            case CompendiumDebugMode.AllSeen when allUnlockedRelics is not null:
-                seenRelics.UnionWith(allUnlockedRelics);
+            case CompendiumDebugMode.AllSeen:
+                seenRelics.UnionWith(ModelDb.AllRelics);
                 break;
             case CompendiumDebugMode.AllUnseen:
                 seenRelics.Clear();
@@ -131,7 +131,7 @@ public static class CompendiumRelicEntryAllSeenPatch
     {
         switch (ViridisSettings.CompendiumMode)
         {
-            case CompendiumDebugMode.AllSeen when visibility == ModelVisibility.NotSeen:
+            case CompendiumDebugMode.AllSeen when visibility != ModelVisibility.Visible:
                 visibility = ModelVisibility.Visible;
                 break;
             case CompendiumDebugMode.AllUnseen:
@@ -172,8 +172,8 @@ public static class CompendiumPotionCategoryAllSeenPatch
 
         switch (ViridisSettings.CompendiumMode)
         {
-            case CompendiumDebugMode.AllSeen when allUnlockedPotions is not null:
-                seenPotions.UnionWith(allUnlockedPotions);
+            case CompendiumDebugMode.AllSeen:
+                seenPotions.UnionWith(ModelDb.AllPotions);
                 break;
             case CompendiumDebugMode.AllUnseen:
                 seenPotions.Clear();
@@ -190,7 +190,7 @@ public static class CompendiumPotionHolderAllSeenPatch
     {
         switch (ViridisSettings.CompendiumMode)
         {
-            case CompendiumDebugMode.AllSeen when visibility == ModelVisibility.NotSeen:
+            case CompendiumDebugMode.AllSeen when visibility != ModelVisibility.Visible:
                 visibility = ModelVisibility.Visible;
                 break;
             case CompendiumDebugMode.AllUnseen:
