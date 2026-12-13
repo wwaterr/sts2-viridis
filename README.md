@@ -22,8 +22,17 @@
 
 1. 在 Steam 创意工坊订阅并启用 [RitsuLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3747602295)。
 2. 退出游戏。在 Steam 中打开游戏的「浏览本地文件」，把测试包里的整个 `Viridis` 文件夹放到游戏目录的 `mods` 文件夹下。
-3. 确认 `mods/Viridis/` 下直接放着 `Viridis.dll`、`Viridis.json` 和 `Viridis.pck` 三个文件。更新旧版时三个文件一起替换。
+3. 确认 `mods/Viridis/` 下直接放着 `Viridis.dll`、`ViridisMain.dll`、`ViridisB.dll`、`ViridisMain.pck`、`ViridisB.pck` 和 `Viridis.json`。更新旧版时这些文件一起替换。
 4. 启动游戏，在模组列表启用 Viridis。
+5. 在游戏的模组设置里打开「小松绿 Viridis → 版本选择」，选择主版本或 B 版分支。切换后需要重启游戏。
+
+## 主版本与 B 版分支
+
+模组自带两套内容：主版本保留当前稳定卡池；B 版分支包含另一套卡池、事件、卡图和音效。两套内容使用同一角色与卡牌 ID，启动时只会加载其中一套，不会同时注册。
+
+- 在模组设置中切换版本，配置写入 `mods/Viridis/ViridisMode.cfg`，重启游戏后生效。
+- 主版本适合继续现有存档；B 版删改卡牌较多，切换后建议新建存档。切回主版本时，B 版存档可能无法继续。
+- 两个版本共用 `Viridis.json`、加载器 DLL 和设置页；资源分别放在 `ViridisMain.pck` 与 `ViridisB.pck` 中。
 
 ## 第一次玩小松绿
 
@@ -55,13 +64,15 @@ python tools/check_loc.py
   -ModsDir (Join-Path $gameDir 'mods')
 ```
 
-`-Deploy` 会把三个运行文件复制到游戏的 `mods/Viridis/`。只构建时可省略该参数：DLL 输出到 `mods/Viridis/bin/Release/net9.0/`，PCK 输出到 `mods/Viridis/bin/`，模组清单使用 [Viridis.json](mods/Viridis/Viridis.json)。
+`-Deploy` 会把加载器、两套内容 DLL、两份 PCK 和清单复制到游戏的 `mods/Viridis/`。只构建时可省略该参数：加载器输出到 `mods/Viridis/bin/Release/net9.0/`，主版本与 B 版 DLL 分别输出到 `mods/Viridis/bin/Main/`、`mods/Viridis/bin/B/`，PCK 输出到 `mods/Viridis/bin/`。
 
 ## 开发与美术资料
 
 | 要做的事 | 从这里开始 |
 | --- | --- |
-| 修改卡牌、遗物、药水或栽培结算 | [MOD 源码](mods/Viridis/) |
+| 修改主版本卡牌、遗物、药水或栽培结算 | [主版本源码](mods/Viridis.Main/) |
+| 修改 B 版分支内容 | [B 版源码](mods/Viridis.B/) |
+| 修改加载器、版本选择或公共设置 | [加载器源码](mods/Viridis/) |
 | 调整卡图、头像、地图标记和 UI 图标 | [图片尺寸与接入步骤](design/IMAGE_ASSETS.md) |
 | 修改持铲动作，从关键帧重建游戏资源 | [战斗动画制作说明](mods/Viridis/art_source/characters/viridis/shovel-fullbody/README.md) |
 | 查阅游戏数据或定位原版参考图 | [调研资料](refs/README.md) · [美术索引](ART_INDEX.md) |
