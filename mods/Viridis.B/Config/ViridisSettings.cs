@@ -183,7 +183,30 @@ public static class ViridisSettings
                             .WithDescription(ModSettingsText.LocString(
                                 "card_keywords",
                                 "VIRIDIS_SETTINGS_ART_SECTION.description",
-                                "切换卡牌使用的立绘方案。"));
+                                "切换卡牌使用的立绘方案。"))
+                            .AddEnumChoice(
+                                "card_art_set",
+                                ModSettingsText.LocString(
+                                    "card_keywords",
+                                    "VIRIDIS_SETTINGS_CARD_ART_SET.label",
+                                    "卡绘方案"),
+                                artSetBinding,
+                                optionLabelFactory: set => set switch
+                                {
+                                    CardArtSet.Alternate => ModSettingsText.LocString(
+                                        "card_keywords",
+                                        "VIRIDIS_SETTINGS_CARD_ART_SET.alternate",
+                                        "第二套（备用卡绘）"),
+                                    _ => ModSettingsText.LocString(
+                                        "card_keywords",
+                                        "VIRIDIS_SETTINGS_CARD_ART_SET.default",
+                                        "第一套（默认卡绘）"),
+                                },
+                                description: ModSettingsText.LocString(
+                                    "card_keywords",
+                                    "VIRIDIS_SETTINGS_CARD_ART_SET.description",
+                                    "选择游戏内展示的卡牌立绘套装。若某张牌尚未配置第二套卡绘，将自动回退显示第一套卡绘。"),
+                                presentation: ModSettingsChoicePresentation.Stepper);
                     })
                     .AddSection("gameplay", section =>
                     {
