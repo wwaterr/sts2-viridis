@@ -257,6 +257,33 @@ code {
   cursor: pointer;
 }
 
+.isolated-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #0f1411;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.isolated-toggle input {
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.isolated-toggle:has(input:checked) {
+  border-color: var(--accent);
+  color: var(--accent-bright);
+  background: rgba(142, 176, 86, 0.12);
+}
+
 .filter-count {
   margin-left: auto;
   font-size: 12.5px;
@@ -385,6 +412,7 @@ code {
 .mini-pill.pill-draft { background: rgba(234, 185, 92, 0.95); color: #1d1404; border-color: transparent; }
 .mini-pill.pill-art { background: rgba(100, 181, 246, 0.94); color: #061726; border-color: transparent; }
 .mini-pill.pill-remove { background: rgba(240, 106, 106, 0.94); color: #240707; border-color: transparent; }
+.mini-pill.pill-isolated { background: rgba(168, 128, 224, 0.92); color: #160926; border-color: transparent; }
 
 .tile-body {
   padding: 9px 10px 10px;
@@ -1265,4 +1293,36 @@ code {
 .toast.show {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
+}
+
+/* Free Annotation HoverTip Preview */
+.annotation-preview {
+  margin-top: 8px;
+  padding: 10px 14px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, rgba(114, 146, 62, 0.92), rgba(74, 98, 40, 0.96));
+  border: 2px solid #8eb056;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(210, 238, 140, 0.35);
+}
+
+.annotation-preview-text {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #f7f4e4;
+  white-space: pre-wrap;
+  word-break: break-word;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+}
+
+.annotation-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.mini-pill.pill-ann {
+  background: rgba(142, 176, 86, 0.24);
+  color: #b7d97a;
+  border: 1px solid rgba(142, 176, 86, 0.48);
 }

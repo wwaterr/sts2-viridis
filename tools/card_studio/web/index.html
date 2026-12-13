@@ -89,6 +89,11 @@
       </select>
     </div>
 
+    <label class="isolated-toggle" title="特殊开关：默认隐藏已隔离的 18 张乐曲卡，开启后显示">
+      <input type="checkbox" id="toggleShowIsolated" />
+      <span>显示隔离乐曲卡</span>
+    </label>
+
     <div class="filter-count" id="filteredCount">0 张</div>
   </section>
 
@@ -267,6 +272,25 @@
           </div>
         </div>
 
+        <!-- Free Annotation Text (Viridis-green HoverTip & Rare Gacha Subtitle) -->
+        <div class="panel-card">
+          <div class="panel-head">
+            <span>自由注释文本（悬停文本框 / 稀有开包字幕）</span>
+            <span class="art-status-tag" id="annotationStatusTag">未配置</span>
+          </div>
+          <label class="field-label" style="margin-top:0;">
+            <span>与关键词说明一同显示的自由文本（默认 Viridis 卡牌边框浅绿色底，支持插画师署名/台词等）</span>
+            <textarea id="cardAnnotationInput" rows="3" placeholder="例如：插画师：XXX，或稀有卡出场台词 / 补充说明（留空则不显示）"></textarea>
+          </label>
+          <div class="annotation-preview hidden" id="annotationPreviewBox">
+            <div class="annotation-preview-text" id="annotationPreviewText"></div>
+          </div>
+          <div class="annotation-actions">
+            <button type="button" class="btn btn-xs btn-secondary" id="btnApplyAnnotationNow">⚡ 立即写入注释</button>
+            <button type="button" class="btn btn-xs btn-ghost hidden" id="btnClearAnnotation">清空</button>
+          </div>
+        </div>
+
         <!-- Feedback & Modification Draft Form -->
         <div class="panel-card">
           <div class="panel-head">
@@ -426,6 +450,11 @@
         <label class="field-label">
           <span>卡牌描述与升级变化 *（可用【升级前】（升级后）格式）</span>
           <textarea id="ncDesc" rows="3" placeholder="例如：获得【6】（9）点格挡。抽1张牌。若处于考子姿态，额外获得【2】（3）点同接。"></textarea>
+        </label>
+
+        <label class="field-label">
+          <span>自由注释文本（可选，将随卡牌悬停框显示，默认 Viridis 浅绿色底）</span>
+          <input type="text" id="ncAnnotation" placeholder="例如：插画师：XXX 或卡牌台词" />
         </label>
 
         <label class="field-label">

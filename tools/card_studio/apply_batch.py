@@ -32,6 +32,7 @@ from catalog import (  # noqa: E402
     now_iso,
     remove_card_art,
     remove_card_sfx,
+    set_card_annotation,
     set_card_pool_membership,
 )
 
@@ -268,9 +269,20 @@ def cmd_apply_art(raw_id: str) -> int:
             applied += 1
             print(f"[已更新牌池归属] {class_name} -> 牌池1={res['in_pool1']}, 牌池2={res['in_pool2']}")
 
+        # 5. Free annotation text
+        if item.get("annotation") is not None:
+            res = set_card_annotation(class_name, str(item["annotation"]))
+            item["annotation_applied"] = res
+            if res["annotation"]:
+                applied += 1
+                print(f"[已更新自由注释] {class_name} -> {res['annotation']}")
+            else:
+                removed += 1
+                print(f"[已清空自由注释] {class_name}")
+
     save_batch(path, batch)
     export_catalog_snapshot()
-    print(f"资源与牌池处理完成（卡绘 + 音效 + 牌池1/2）：接入/更新 {applied} 项，移除 {removed} 项。已刷新 catalog_snapshot.json。")
+    print(f"资源与注释/牌池处理完成（卡绘 + 音效 + 自由注释 + 牌池1/2）：接入/更新 {applied} 项，移除 {removed} 项。已刷新 catalog_snapshot.json。")
     return 0
 
 

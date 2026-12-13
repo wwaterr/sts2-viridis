@@ -11,6 +11,7 @@
     editingNewCardId: null,
     artPreviewMode: "set1", // "set1" | "set2"
     activeArtSlot: "set2",  // "set1" | "set2" (paste & crop target)
+    showIsolated: false,    // Special toggle for isolated cards (SongGacha 18 cards)
     defaultAuthor: "",
     bootVersion: Date.now(),
     artVersions: {},
@@ -171,15 +172,18 @@
   }
 
   function updateHeaderStats() {
-    const total = state.cards.length;
-    const set2 = state.cards.filter((c) => c.art.has_set2).length;
+    const visibleCards = state.showIsolated ? state.cards : state.cards.filter((c) => !c.is_isolated);
+    const total = visibleCards.length;
+    const set2 = visibleCards.filter((c) => c.art.has_set2).length;
+    const isolatedCount = state.cards.filter((c) => c.is_isolated).length;
+    const isolatedNote = state.showIsolated && isolatedCount > 0 ? `（含 ${isolatedCount} 张隔离乐曲卡）` : "";
     const draftCount = Object.keys(state.drafts).length;
     const newCount = Object.keys(state.newCards).length;
     const totalPending = draftCount + newCount;
     const pendingBatches = state.submissions.filter((b) => b.status === "pending" || b.status === "in_progress").length;
 
     $("statsLine").textContent =
-      `共 ${total} 张卡牌 · 第二套已接入 ${set2} 张 · 改卡草稿 ${draftCount} / 新卡草稿 ${newCount} · 待执行批次 ${pendingBatches} 个`;
+      `共 ${total} 张卡牌${isolatedNote} · 第二套已接入 ${set2} 张 · 改卡草稿 ${draftCount} / 新卡草稿 ${newCount} · 待执行批次 ${pendingBatches} 个`;
     $("draftCountBadge").textContent = String(totalPending);
     $("pendingBatchCount").textContent = String(pendingBatches);
     $("btnOpenSubmit").disabled = totalPending === 0;
@@ -198,6 +202,7 @@
         ? []
         : state.cards.filter((card) => {
             const draft = state.drafts[card.class_name];
+            if (!state.showIsolated && card.is_isolated) return false;
             if (rarity !== "ALL" && card.rarity !== rarity) return false;
             if (type !== "ALL" && card.card_type !== type) return false;
             if (poolFilter === "POOL1" && !card.in_pool1) return false;
@@ -225,6 +230,8 @@
                 card.desc_zhs_base,
                 card.desc_zhs_upgraded,
                 card.desc_eng_base,
+                card.annotation || "",
+                draft?.annotation || "",
                 draft?.notes || "",
                 (draft?.tags || []).join(" "),
               ]
@@ -254,8 +261,11 @@
       return true;
     });
 
+    const visibleBaseCount = state.showIsolated
+      ? state.cards.length
+      : state.cards.filter((c) => !c.is_isolated).length;
     const ncSuffix = filteredNewCards.length ? ` + ${filteredNewCards.length} 张拟新增` : "";
-    $("filteredCount").textContent = `${state.filteredCards.length} / ${state.cards.length} 张${ncSuffix}`;
+    $("filteredCount").textContent = `${state.filteredCards.length} / ${visibleBaseCount} 张${ncSuffix}`;
     renderGallery(filteredNewCards);
   }
 
@@ -310,11 +320,19 @@
     } else if (card.sfx?.has_sfx) {
       badges.push('<span class="mini-pill pill-sfx">🔊</span>');
     }
+    if (draft?.annotation !== undefined && draft?.annotation !== null) {
+      badges.push(draft.annotation.trim() ? '<span class="mini-pill pill-ann">💬 拟改注释</span>' : '<span class="mini-pill pill-remove">拟清空注释</span>');
+    } else if (card.annotation?.trim()) {
+      badges.push('<span class="mini-pill pill-ann">💬</span>');
+    }
     if (draft && (draft.notes?.trim() || Object.values(draft.proposed || {}).some((v) => String(v).trim()))) {
       badges.push('<span class="mini-pill pill-draft">有意见</span>');
     }
     if (card.multiplayer_only) {
       badges.push('<span class="mini-pill">多人</span>');
+    }
+    if (card.is_isolated) {
+      badges.push('<span class="mini-pill pill-isolated">已隔离</span>');
     }
     return badges.join("");
   }
@@ -518,6 +536,7 @@
 
     renderArtSlots(card, draft);
     renderSfxSlot(card, draft);
+    renderAnnotationSlot(card, draft);
 
     // Dual-pool toggle & reference info
     renderPoolControl(card, draft?.pool1_target ?? null, draft?.pool2_target ?? null);
@@ -742,6 +761,69 @@
     }
   }
 
+  function renderAnnotationSlot(card, draft) {
+    const curAnn = (card.annotation || "").trim();
+    const hasDraftAnn = draft && draft.annotation !== undefined && draft.annotation !== null;
+    const effAnn = hasDraftAnn ? String(draft.annotation).trim() : curAnn;
+
+    $("cardAnnotationInput").value = hasDraftAnn ? String(draft.annotation) : card.annotation || "";
+    updateAnnotationUiState(card, effAnn, hasDraftAnn);
+  }
+
+  function updateAnnotationUiState(card, rawVal, hasDraftOverride = null) {
+    const trimmed = String(rawVal || "").trim();
+    const curAnn = (card?.annotation || "").trim();
+    const isStaged = hasDraftOverride !== null ? hasDraftOverride : trimmed !== curAnn;
+    const tag = $("annotationStatusTag");
+    tag.className = "art-status-tag";
+    if (isStaged) {
+      tag.textContent = trimmed ? "草稿待生效" : "待清空";
+      tag.classList.add(trimmed ? "staged" : "remove");
+    } else if (trimmed) {
+      tag.textContent = "已生效";
+      tag.classList.add("active");
+    } else {
+      tag.textContent = "未配置";
+    }
+
+    const box = $("annotationPreviewBox");
+    if (trimmed) {
+      $("annotationPreviewText").textContent = trimmed;
+      box.classList.remove("hidden");
+    } else {
+      box.classList.add("hidden");
+    }
+    $("btnClearAnnotation").classList.toggle("hidden", !trimmed);
+    $("btnApplyAnnotationNow").disabled = !card;
+  }
+
+  async function applyAnnotationNow() {
+    const cls = state.selectedClass;
+    if (!cls) return;
+    const card = getCard(cls);
+    const val = $("cardAnnotationInput").value;
+    const btn = $("btnApplyAnnotationNow");
+    btn.disabled = true;
+    try {
+      const res = await api(`/api/cards/${encodeURIComponent(cls)}/annotation-now`, {
+        method: "POST",
+        body: JSON.stringify({ annotation: val }),
+      });
+      if (card) card.annotation = res.annotation || "";
+      if (res.draft) state.drafts[cls] = res.draft;
+      else delete state.drafts[cls];
+      renderAnnotationSlot(card, res.draft || null);
+      updateHeaderStats();
+      syncCardTileOrFilter(cls);
+      updateSaveIndicator(res.draft ? "已保存草稿" : "未修改", res.draft ? "saved" : "");
+      toast(res.annotation ? "已立即写入自由注释文本（记得重新打包 Viridis.pck）" : "已清空该卡自由注释");
+    } catch (err) {
+      toast(`写入失败：${err.message}`);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
   async function uploadCardSfxFile(file) {
     const cls = state.selectedClass;
     if (!cls || !file) return;
@@ -861,6 +943,9 @@
   }
 
   function collectDraftForm() {
+    const card = state.selectedClass ? getCard(state.selectedClass) : null;
+    const curAnn = (card?.annotation || "").trim();
+    const nextAnn = $("cardAnnotationInput").value.trim();
     const tags = Array.from(document.querySelectorAll("#tagPicker .tag-chip.active")).map((b) => b.dataset.tag);
     const t1Raw = $("btnPool1Toggle").dataset.targetVal;
     const t2Raw = $("btnPool2Toggle").dataset.targetVal;
@@ -871,6 +956,7 @@
       tags,
       pool1_target: pool1Target,
       pool2_target: pool2Target,
+      annotation: nextAnn !== curAnn ? nextAnn : null,
       sfx_volume_db: Number($("sfxVolumeDb").value || 0),
       proposed: {
         cost: $("propCost").value.trim(),
@@ -1082,6 +1168,7 @@
     $("ncType").value = nc?.card_type || "Skill";
     $("ncTarget").value = nc?.target || "Self";
     $("ncDesc").value = nc?.description || "";
+    $("ncAnnotation").value = nc?.annotation || "";
     $("ncNotes").value = nc?.mechanics_notes || "";
 
     const kws = new Set(nc?.keywords || []);
@@ -1141,6 +1228,7 @@
       target: $("ncTarget").value,
       keywords,
       description: $("ncDesc").value.trim(),
+      annotation: $("ncAnnotation").value.trim(),
       mechanics_notes: $("ncNotes").value.trim(),
     };
     try {
@@ -1262,6 +1350,9 @@
         if (d.art_action === "remove") parts.push("🗑️ 移除第二套卡绘");
         if (d.sfx_action === "set") parts.push(`🔊 新打出音效 (${d.sfx_ext || ""})`);
         if (d.sfx_action === "remove") parts.push("🔇 移除打出音效");
+        if (d.annotation !== undefined && d.annotation !== null) {
+          parts.push(d.annotation.trim() ? `💬 注释: ${d.annotation.trim().slice(0, 40)}` : "💬 清空注释");
+        }
         if (d.tags?.length) parts.push(`标签: ${d.tags.join("/")}`);
         if (d.notes?.trim()) parts.push(d.notes.trim().slice(0, 80));
         return `
@@ -1347,7 +1438,10 @@
           it.art_set1_action === "set" ||
           it.art_set1_action === "remove" ||
           it.sfx_action === "set" ||
-          it.sfx_action === "remove"
+          it.sfx_action === "remove" ||
+          it.pool1_target !== undefined && it.pool1_target !== null ||
+          it.pool2_target !== undefined && it.pool2_target !== null ||
+          it.annotation !== undefined && it.annotation !== null
       );
       $("btnApplyArtNow").classList.toggle("hidden", !hasArt);
 
@@ -1493,6 +1587,7 @@
               </div>
               <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">${escapeHtml(it.source_file)} · ${escapeHtml(it.current_summary || "")}</div>
               ${poolHtml}
+              ${it.annotation !== undefined && it.annotation !== null ? `<div style="margin-top:6px;padding:6px 10px;border-radius:6px;background:rgba(142,176,86,0.22);border:1px solid #8eb056;font-size:12px;">💬 自由注释：${it.annotation.trim() ? escapeHtml(it.annotation) : "<em>（清空）</em>"}</div>` : ""}
               ${it.notes ? `<div style="margin-top:6px;white-space:pre-wrap;font-size:12.5px;">${escapeHtml(it.notes)}</div>` : ""}
               ${propHtml}
               ${art1Html}
@@ -1523,7 +1618,16 @@
         .join("");
 
       const hasArt = (b.items || []).some(
-        (it) => it.art_action === "set" || it.art_action === "remove" || it.art_set1_action === "set" || it.art_set1_action === "remove"
+        (it) =>
+          it.art_action === "set" ||
+          it.art_action === "remove" ||
+          it.art_set1_action === "set" ||
+          it.art_set1_action === "remove" ||
+          it.sfx_action === "set" ||
+          it.sfx_action === "remove" ||
+          it.pool1_target != null ||
+          it.pool2_target != null ||
+          it.annotation != null
       );
       detail.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px;">
@@ -1627,6 +1731,20 @@
     ["filterRarity", "filterType", "filterPool", "filterArt", "filterReview"].forEach((id) => {
       $(id).addEventListener("change", applyFilters);
     });
+    $("toggleShowIsolated").addEventListener("change", (e) => {
+      state.showIsolated = !!e.target.checked;
+      if (!state.showIsolated && state.selectedClass) {
+        const cur = getCard(state.selectedClass);
+        if (cur && cur.is_isolated) {
+          state.selectedClass = null;
+          state.dirty = false;
+          $("inspectorContent").classList.add("hidden");
+          $("emptyInspector").classList.remove("hidden");
+        }
+      }
+      updateHeaderStats();
+      applyFilters();
+    });
     $("btnClearSearch").addEventListener("click", () => {
       $("searchInput").value = "";
       applyFilters();
@@ -1674,6 +1792,20 @@
         state.dirty = true;
         updateSaveIndicator("有未保存修改", "dirty");
       });
+    });
+    $("cardAnnotationInput").addEventListener("input", () => {
+      const card = state.selectedClass ? getCard(state.selectedClass) : null;
+      updateAnnotationUiState(card, $("cardAnnotationInput").value);
+      state.dirty = true;
+      updateSaveIndicator("有未保存修改", "dirty");
+    });
+    $("btnApplyAnnotationNow").addEventListener("click", applyAnnotationNow);
+    $("btnClearAnnotation").addEventListener("click", () => {
+      $("cardAnnotationInput").value = "";
+      const card = state.selectedClass ? getCard(state.selectedClass) : null;
+      updateAnnotationUiState(card, "");
+      state.dirty = true;
+      updateSaveIndicator("有未保存修改", "dirty");
     });
     $("btnSaveDraft").addEventListener("click", () => saveCurrentDraft(false));
     $("btnDeleteDraft").addEventListener("click", deleteCurrentDraft);

@@ -30,22 +30,43 @@ public static class CardPlaySfxPlayer
 
     public static void TryPlay(CardModel card)
     {
+        _ = TryPlayControllable(card);
+    }
+
+    public static AudioStreamPlayer? TryPlayControllable(CardModel card)
+    {
         try
         {
             var entry = _cache.GetOrAdd(card.GetType(), LoadForCardType);
             if (entry.Stream is null)
-                return;
+                return null;
 
             float linear = ResolveGameSfxLinearVolume();
             if (linear <= 0.0005f)
-                return;
+                return null;
 
             float finalDb = Mathf.LinearToDb(linear) + entry.VolumeDb;
-            PlayOneShot(entry.Stream, finalDb);
+            return PlayOneShot(entry.Stream, finalDb);
         }
         catch (Exception ex)
         {
-            Log.Error($"[{ModEntry.ModId}] CardPlaySfxPlayer.TryPlay failed for {card.GetType().Name}: {ex}");
+            Log.Error($"[{ModEntry.ModId}] CardPlaySfxPlayer.TryPlayControllable failed for {card.GetType().Name}: {ex}");
+            return null;
+        }
+    }
+
+    public static void StopPlayer(AudioStreamPlayer? player)
+    {
+        if (player is null || !GodotObject.IsInstanceValid(player))
+            return;
+
+        try
+        {
+            player.Stop();
+            player.QueueFree();
+        }
+        catch
+        {
         }
     }
 
@@ -148,13 +169,13 @@ public static class CardPlaySfxPlayer
         return 1f;
     }
 
-    private static void PlayOneShot(AudioStream stream, float volumeDb)
+    private static AudioStreamPlayer? PlayOneShot(AudioStream stream, float volumeDb)
     {
         Node? parent = NGame.Instance;
         if (parent is null || !GodotObject.IsInstanceValid(parent))
             parent = (Engine.GetMainLoop() as SceneTree)?.Root;
         if (parent is null || !GodotObject.IsInstanceValid(parent))
-            return;
+            return null;
 
         var player = new AudioStreamPlayer
         {
@@ -171,6 +192,7 @@ public static class CardPlaySfxPlayer
 
         parent.AddChild(player);
         player.Play();
+        return player;
     }
 }
 

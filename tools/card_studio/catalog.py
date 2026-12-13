@@ -29,6 +29,7 @@ ASSETS_AUDIO_CARDS = MOD_DIR / "assets" / "audio" / "cards"
 ART_SOURCE_AUDIO_CARDS = MOD_DIR / "art_source" / "audio" / "cards"
 SFX_META_PATH = ASSETS_AUDIO_CARDS / "sfx_meta.json"
 CARD_POOLS_PATH = MOD_DIR / "assets" / "data" / "card_pools.json"
+CARD_ANNOTATIONS_PATH = MOD_DIR / "assets" / "data" / "card_annotations.json"
 SUPPORTED_SFX_EXTS = (".ogg", ".mp3", ".wav")
 STUDIO_DATA_DIR = REPO_ROOT / "studio_data"
 
@@ -411,6 +412,43 @@ def set_card_pool_membership(class_name: str, pool1_target: bool | None = None, 
     return {"class_name": class_name, "in_pool1": class_name in p1, "in_pool2": class_name in p2}
 
 
+def load_card_annotations() -> dict[str, str]:
+    """Return {class_name: annotation_text} from assets/data/card_annotations.json."""
+    if not CARD_ANNOTATIONS_PATH.is_file():
+        return {}
+    try:
+        data = json.loads(CARD_ANNOTATIONS_PATH.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            return {}
+        out: dict[str, str] = {}
+        for k, v in data.items():
+            if isinstance(v, str) and v.strip():
+                out[k] = v.strip()
+            elif isinstance(v, dict) and isinstance(v.get("text"), str) and v["text"].strip():
+                out[k] = v["text"].strip()
+        return out
+    except Exception:
+        return {}
+
+
+def save_card_annotations(annotations: dict[str, str]) -> None:
+    CARD_ANNOTATIONS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    cleaned = {k: v.strip() for k, v in sorted(annotations.items()) if isinstance(v, str) and v.strip()}
+    CARD_ANNOTATIONS_PATH.write_text(json.dumps(cleaned, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def set_card_annotation(class_name: str, text: str) -> dict[str, Any]:
+    """Set or clear free annotation text for a card in assets/data/card_annotations.json."""
+    annotations = load_card_annotations()
+    cleaned = (text or "").strip()
+    if cleaned:
+        annotations[class_name] = cleaned
+    else:
+        annotations.pop(class_name, None)
+    save_card_annotations(annotations)
+    return {"class_name": class_name, "annotation": annotations.get(class_name, "")}
+
+
 def find_active_card_sfx(snake_name: str, meta: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
     sfx_meta = meta if meta is not None else load_sfx_meta()
     for ext in SUPPORTED_SFX_EXTS:
@@ -440,6 +478,7 @@ def load_cards_catalog() -> list[dict[str, Any]]:
     eng = json.loads(LOC_ENG_CARDS.read_text(encoding="utf-8-sig")) if LOC_ENG_CARDS.is_file() else {}
     sfx_meta = load_sfx_meta()
     pool1_set, pool2_set = load_card_pools()
+    annotations = load_card_annotations()
 
     reg_pattern = re.compile(
         r"\[RegisterCard\s*\(\s*typeof\s*\(\s*(\w+)\s*\)\s*\)\s*\][\s\r\n]*"
@@ -540,6 +579,11 @@ def load_cards_catalog() -> list[dict[str, Any]]:
 
             is_ancient = rarity == "Ancient"
             rec_w, rec_h = ANCIENT_ART_SIZE if is_ancient else NORMAL_ART_SIZE
+            rel_cs_posix = cs_path.relative_to(REPO_ROOT).as_posix()
+            is_isolated = (base_class == "SongPlaceholderCard") or (
+                rel_cs_posix == "mods/Viridis/Cards/SongPlaceholderCards.cs"
+            )
+            isolated_group = "song_gacha" if is_isolated else None
 
             cards.append(
                 {
@@ -549,8 +593,11 @@ def load_cards_catalog() -> list[dict[str, Any]]:
                     "pool": pool_name,
                     "in_pool1": class_name in pool1_set,
                     "in_pool2": class_name in pool2_set,
+                    "is_isolated": is_isolated,
+                    "isolated_group": isolated_group,
+                    "annotation": annotations.get(class_name, ""),
                     "base_class": base_class,
-                    "source_file": cs_path.relative_to(REPO_ROOT).as_posix(),
+                    "source_file": rel_cs_posix,
                     "start_line": doc_start + 1,
                     "end_line": end_line,
                     "source_code": source_snippet,

@@ -38,6 +38,9 @@ public sealed class ViridisConfigData
 
     /// <summary>是否允许通过栽培收获获得多人模式专属卡。</summary>
     public bool AllowMultiplayerCardsInCultivate { get; set; } = false;
+
+    /// <summary>特殊开关：是否在百科大全的卡牌库中显示已隔离的 18 张乐曲卡。</summary>
+    public bool ShowIsolatedSongCardsInLibrary { get; set; } = false;
 }
 
 /// <summary>
@@ -125,6 +128,24 @@ public static class ViridisSettings
         }
     }
 
+    public static bool ShowIsolatedSongCardsInLibrary
+    {
+        get
+        {
+            if (!_initialized)
+                return false;
+
+            try
+            {
+                return ModDataStore.For(ModEntry.ModId).Get<ViridisConfigData>(DataKey).ShowIsolatedSongCardsInLibrary;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+    }
+
     public static void Initialize()
     {
         if (_initialized)
@@ -165,6 +186,12 @@ public static class ViridisSettings
                 DataKey,
                 data => data.AllowMultiplayerCardsInCultivate,
                 (data, value) => data.AllowMultiplayerCardsInCultivate = value);
+
+            var showIsolatedSongCardsBinding = ModSettingsBindings.Global<ViridisConfigData, bool>(
+                ModEntry.ModId,
+                DataKey,
+                data => data.ShowIsolatedSongCardsInLibrary,
+                (data, value) => data.ShowIsolatedSongCardsInLibrary = value);
 
             ModSettingsRegistry.Register(ModEntry.ModId, page =>
             {
@@ -279,12 +306,23 @@ public static class ViridisSettings
                                 description: ModSettingsText.LocString(
                                     "card_keywords",
                                     "VIRIDIS_SETTINGS_COMPENDIUM_ALL_SEEN.description",
-                                    "开启后，百科大全中的卡牌库、遗物图鉴、药水实验室与怪物图鉴默认按已遇见状态完整展示（不修改真实存档进度）。"));
+                                    "开启后，百科大全中的卡牌库、遗物图鉴、药水实验室与怪物图鉴默认按已遇见状态完整展示（不修改真实存档进度）。"))
+                            .AddToggle(
+                                "compendium_show_isolated_songs",
+                                ModSettingsText.LocString(
+                                    "card_keywords",
+                                    "VIRIDIS_SETTINGS_COMPENDIUM_SHOW_ISOLATED_SONGS.label",
+                                    "显示隔离乐曲卡"),
+                                showIsolatedSongCardsBinding,
+                                description: ModSettingsText.LocString(
+                                    "card_keywords",
+                                    "VIRIDIS_SETTINGS_COMPENDIUM_SHOW_ISOLATED_SONGS.description",
+                                    "特殊开关：开启后在百科大全的卡牌库中显示已隔离的 18 张乐曲卡；关闭时不在百科内显示（乐曲事件在游戏中触发率始终为 0%）。"));
                     });
             }, SettingsPageId);
 
             _initialized = true;
-            Log.Info($"[{ModEntry.ModId}] Mod settings registered (CardArtSet={CurrentCardArtSet}, CardPool={ActiveCardPool}, AllowMpCultivate={AllowMultiplayerCardsInCultivate}, CompendiumAllSeen={CompendiumAllSeen}).");
+            Log.Info($"[{ModEntry.ModId}] Mod settings registered (CardArtSet={CurrentCardArtSet}, CardPool={ActiveCardPool}, AllowMpCultivate={AllowMultiplayerCardsInCultivate}, CompendiumAllSeen={CompendiumAllSeen}, ShowIsolatedSongs={ShowIsolatedSongCardsInLibrary}).");
         }
         catch (Exception ex)
         {

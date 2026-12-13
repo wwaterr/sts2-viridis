@@ -47,6 +47,7 @@ from catalog import (  # noqa: E402
     ASSETS_AUDIO_CARDS,
     ASSETS_CARDS_SET1,
     ASSETS_CARDS_SET2,
+    CARD_ANNOTATIONS_PATH,
     CARD_POOLS_PATH,
     CARDS_DIR,
     LOC_ENG_CARDS,
@@ -65,6 +66,7 @@ from catalog import (  # noqa: E402
     remove_card_art,
     remove_card_sfx,
     render_image_to_target,
+    set_card_annotation,
     set_card_pool_membership,
 )
 
@@ -114,6 +116,7 @@ def _compute_catalog_fingerprint() -> tuple[Any, ...]:
         _safe_stat_sig(LOC_ENG_CARDS),
         _safe_stat_sig(SFX_META_PATH),
         _safe_stat_sig(CARD_POOLS_PATH),
+        _safe_stat_sig(CARD_ANNOTATIONS_PATH),
         _safe_stat_sig(CARDS_DIR)[0],
         _safe_stat_sig(ASSETS_CARDS_SET1)[0],
         _safe_stat_sig(ASSETS_CARDS_SET2)[0],
@@ -324,6 +327,7 @@ def _has_draft_content(d: dict[str, Any]) -> bool:
         or bool(str(d.get("pool_target", "")).strip())
         or d.get("pool1_target") is not None
         or d.get("pool2_target") is not None
+        or d.get("annotation") is not None
         or has_proposed
         or d.get("art_action") in ("set", "remove")
         or d.get("art_set1_action") in ("set", "remove")
@@ -408,6 +412,13 @@ def render_batch_markdown(batch: dict[str, Any]) -> str:
                     lines.append(f"  - `{k}`: {v}")
             if item.get("notes"):
                 lines.append(f"- **修改意见**：\n\n> " + item["notes"].replace("\n", "\n> "))
+            if item.get("annotation") is not None:
+                ann_txt = str(item["annotation"]).strip()
+                lines.append(
+                    "- **自由注释文本**：\n\n> " + ann_txt.replace("\n", "\n> ")
+                    if ann_txt
+                    else "- **自由注释文本**：请求清空"
+                )
             art1_action = item.get("art_set1_action", "keep")
             if art1_action == "set":
                 lines.append(
@@ -448,6 +459,8 @@ def render_batch_markdown(batch: dict[str, Any]) -> str:
                 lines.append(f"- **关键词/特性**：{', '.join(nc['keywords'])}")
             if nc.get("description"):
                 lines.append(f"- **卡牌描述（【升级前】（升级后））**：\n\n> " + nc["description"].replace("\n", "\n> "))
+            if nc.get("annotation"):
+                lines.append(f"- **自由注释文本**：\n\n> " + str(nc["annotation"]).replace("\n", "\n> "))
             if nc.get("mechanics_notes"):
                 lines.append(f"- **机制与实现补充**：\n\n> " + nc["mechanics_notes"].replace("\n", "\n> "))
             if nc.get("art_set1_file"):
@@ -571,6 +584,7 @@ def create_submission_batch(
                 "pool1_target": draft.get("pool1_target"),
                 "pool2_target": draft.get("pool2_target"),
                 "pool_target": draft.get("pool_target", ""),
+                "annotation": draft.get("annotation"),
                 "current_summary": current_summary,
                 "current_snapshot": {
                     "cost": card["cost"],
@@ -1039,6 +1053,12 @@ class CardStudioHandler(BaseHTTPRequestHandler):
                 with _DRAFTS_LOCK:
                     drafts = load_drafts()
                     existing = drafts.get(class_name, {})
+                    cur_ann = (card.get("annotation") or "").strip()
+                    if "annotation" in body:
+                        raw_ann = body.get("annotation")
+                        next_ann = None if raw_ann is None else (str(raw_ann).strip() if str(raw_ann).strip() != cur_ann else None)
+                    else:
+                        next_ann = existing.get("annotation")
                     updated = {
                         "class_name": class_name,
                         "snake_name": card["snake_name"],
@@ -1048,6 +1068,7 @@ class CardStudioHandler(BaseHTTPRequestHandler):
                         "pool_target": str(body.get("pool_target", existing.get("pool_target", ""))),
                         "pool1_target": body["pool1_target"] if "pool1_target" in body else existing.get("pool1_target"),
                         "pool2_target": body["pool2_target"] if "pool2_target" in body else existing.get("pool2_target"),
+                        "annotation": next_ann,
                         "proposed": body.get("proposed", existing.get("proposed", {})),
                         "art_set1_action": body.get("art_set1_action", existing.get("art_set1_action", "keep")),
                         "art_set1_crop": body.get("art_set1_crop", existing.get("art_set1_crop", {})),
@@ -1098,6 +1119,7 @@ class CardStudioHandler(BaseHTTPRequestHandler):
                         "target": str(body.get("target", existing.get("target", "Self"))).strip() or "Self",
                         "keywords": body.get("keywords", existing.get("keywords", [])),
                         "description": str(body.get("description", existing.get("description", ""))).strip(),
+                        "annotation": str(body.get("annotation", existing.get("annotation", ""))).strip(),
                         "mechanics_notes": str(body.get("mechanics_notes", existing.get("mechanics_notes", ""))).strip(),
                         "has_art_set1": bool(existing.get("has_art_set1", False)),
                         "has_art_set2": bool(existing.get("has_art_set2", False)),
@@ -1339,6 +1361,7 @@ class CardStudioHandler(BaseHTTPRequestHandler):
                         "target": str(body.get("target", "Self")).strip() or "Self",
                         "keywords": body.get("keywords", []),
                         "description": str(body.get("description", "")).strip(),
+                        "annotation": str(body.get("annotation", "")).strip(),
                         "mechanics_notes": str(body.get("mechanics_notes", "")).strip(),
                         "has_art_set1": False,
                         "has_art_set2": False,
@@ -1481,10 +1504,42 @@ class CardStudioHandler(BaseHTTPRequestHandler):
                         rp = set_card_pool_membership(cls, pool1_target=p1_t, pool2_target=p2_t)
                         item["pools_applied"] = rp
                         results.append(rp)
+
+                    if item.get("annotation") is not None:
+                        ra = set_card_annotation(cls, str(item["annotation"]))
+                        item["annotation_applied"] = ra
+                        results.append(ra)
                 jpath.write_text(json.dumps(batch, ensure_ascii=False, indent=2), encoding="utf-8")
                 get_catalog(force_refresh=True)
                 export_catalog_snapshot()
                 self._send_json({"ok": True, "applied_count": len(results), "results": results})
+                return
+
+            m_ann_now = re.fullmatch(r"/api/cards/([^/]+)/annotation-now", path)
+            if m_ann_now:
+                class_name = urllib.parse.unquote(m_ann_now.group(1)).strip("/")
+                _, by_class, _ = get_catalog()
+                if class_name not in by_class:
+                    self._send_json({"error": f"Unknown card {class_name}"}, HTTPStatus.NOT_FOUND)
+                    return
+                body = self._read_json_body()
+                text = str(body.get("annotation", ""))
+                ra = set_card_annotation(class_name, text)
+                with _DRAFTS_LOCK:
+                    drafts = load_drafts()
+                    d = drafts.get(class_name)
+                    if d and "annotation" in d:
+                        d["annotation"] = None
+                        if _has_draft_content(d):
+                            drafts[class_name] = d
+                        else:
+                            drafts.pop(class_name, None)
+                        save_drafts(drafts)
+                    result_draft = drafts.get(class_name)
+                    draft_count = len(drafts)
+                get_catalog(force_refresh=True)
+                export_catalog_snapshot()
+                self._send_json({"ok": True, **ra, "draft": result_draft, "draft_count": draft_count})
                 return
 
             self._send_json({"error": "Not found"}, HTTPStatus.NOT_FOUND)

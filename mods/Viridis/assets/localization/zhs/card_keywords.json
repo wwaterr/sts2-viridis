@@ -68,5 +68,8 @@
     "VIRIDIS_SETTINGS_COMPENDIUM_SECTION.title": "百科大全",
     "VIRIDIS_SETTINGS_COMPENDIUM_SECTION.description": "控制百科大全中未遇见条目的展示方式。",
     "VIRIDIS_SETTINGS_COMPENDIUM_ALL_SEEN.label": "默认全遇见状态",
-    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_SEEN.description": "开启后，百科大全中的卡牌库、遗物图鉴、药水实验室与怪物图鉴默认按已遇见状态完整展示（不修改真实存档进度）。"
+    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_SEEN.description": "开启后，百科大全中的卡牌库、遗物图鉴、药水实验室与怪物图鉴默认按已遇见状态完整展示（不修改真实存档进度）。",
+    "VIRIDIS_SETTINGS_COMPENDIUM_SHOW_ISOLATED_SONGS.label": "显示隔离乐曲卡",
+    "VIRIDIS_SETTINGS_COMPENDIUM_SHOW_ISOLATED_SONGS.description": "特殊开关：开启后在百科大全的卡牌库中显示已隔离的 18 张乐曲卡；关闭时不在百科内显示（乐曲事件在游戏中触发率始终为 0%）。",
+    "VIRIDIS_CARD_ANNOTATION.template": "{Text}"
 }

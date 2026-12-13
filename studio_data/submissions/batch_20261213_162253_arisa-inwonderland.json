@@ -1,0 +1,985 @@
+{
+  "schema_version": 3,
+  "batch_id": "batch_20261213_162253_arisa-inwonderland",
+  "title": "阶段性提交（调整 14 张）",
+  "author": "Arisa-inWonderland",
+  "global_notes": "",
+  "status": "applied",
+  "created_at": "2026-12-13T16:22:53+08:00",
+  "items": [
+    {
+      "class_name": "FeatherChirpCold",
+      "snake_name": "feather_chirp_cold",
+      "set1_stem": "feather_chirp_cold",
+      "loc_key": "VIRIDIS_CARD_FEATHER_CHIRP_COLD",
+      "title_zhs": "羽啾冷漠",
+      "title_eng": "Cold Chirp",
+      "source_file": "mods/Viridis/Cards/ReworkCards2.cs",
+      "start_line": 22,
+      "is_ancient_aspect": false,
+      "current_pool": "ViridisCardPool",
+      "current_in_pool1": false,
+      "current_in_pool2": true,
+      "referenced_by": [],
+      "pool1_target": null,
+      "pool2_target": null,
+      "pool_target": "",
+      "annotation": null,
+      "current_summary": "1费 / Common / Skill / ViridisCardPool",
+      "current_snapshot": {
+        "cost": 1,
+        "upgraded_cost": 1,
+        "rarity": "Common",
+        "card_type": "Skill",
+        "pool": "ViridisCardPool",
+        "desc_zhs_raw": "获得{Block:diff()}点[gold]格挡[/gold]。选择弃牌堆一张牌[gold]栽培[/gold]。",
+        "desc_eng_raw": "Gain {Block:diff()} [gold]Block[/gold]. Choose a card in your discard pile and [gold]Cultivate[/gold] it.",
+        "keywords": [
+          "Cultivate"
+        ],
+        "upgraded_keywords": [
+          "Cultivate"
+        ],
+        "dynamic_vars": {
+          "Block": {
+            "base": 6,
+            "upgrade_delta": 3,
+            "upgraded": 9
+          }
+        }
+      },
+      "tags": [
+        "卡绘"
+      ],
+      "notes": "",
+      "proposed": {},
+      "art_set1_action": "keep",
+      "art_set1_file": null,
+      "art_set1_crop": {},
+      "art_action": "set",
+      "art_file": "studio_data/submissions/batch_20261213_162253_arisa-inwonderland/art/feather_chirp_cold.png",
+      "art_crop": {
+        "fit_mode": "cover",
+        "focus_x": 0.5,
+        "focus_y": 0.5,
+        "zoom": 1.0
+      },
+      "sfx_action": "keep",
+      "sfx_file": null,
+      "sfx_volume_db": 0.0,
+      "status": "applied",
+      "art_applied": {
+        "art_set": "set2",
+        "stem_name": "feather_chirp_cold",
+        "snake_name": "feather_chirp_cold",
+        "width": 500,
+        "height": 380,
+        "png_path": "mods/Viridis/art_source/cards_alt/feather_chirp_cold.png",
+        "ctex_path": "mods/Viridis/assets/images/cards_alt/feather_chirp_cold.ctex",
+        "ctex_bytes": 157220
+      },
+      "applied_at": "2026-12-13T16:27:38+08:00",
+      "applied_by": "Antigravity",
+      "agent_note": "已接入第二套卡绘"
+    },
+    {
+      "class_name": "SlowStartSong",
+      "snake_name": "slow_start_song",
+      "set1_stem": "slow_start_song",
+      "loc_key": "VIRIDIS_CARD_SLOW_START_SONG",
+      "title_zhs": "慢启动唱唱歌",
+      "title_eng": "Slow Start Singing",
+      "source_file": "mods/Viridis/Cards/SlowStartSong.cs",
+      "start_line": 13,
+      "is_ancient_aspect": false,
+      "current_pool": "ViridisCardPool",
+      "current_in_pool1": true,
+      "current_in_pool2": true,
+      "referenced_by": [],
+      "pool1_target": null,
+      "pool2_target": null,
+      "pool_target": "",
+      "annotation": null,
+      "current_summary": "3费 / Rare / Power / ViridisCardPool",
+      "current_snapshot": {
+        "cost": 3,
+        "upgraded_cost": 3,
+        "rarity": "Rare",
+        "card_type": "Power",
+        "pool": "ViridisCardPool",
+        "desc_zhs_raw": "将10张[gold]感染[/gold]加入[gold]弃牌堆[/gold]。\n你的回合开始时，将1张状态牌变化为[gold]歌回124[/gold]（优先[gold]手牌[/gold]），然后使变化数 +1。",
+        "desc_eng_raw": "Add 10 [gold]Infections[/gold] to your [gold]Discard Pile[/gold].\nAt the start of your turn, transform 1 Status card into [gold]Heavenly Melody[/gold] (prioritizing your [gold]Hand[/gold]), then increase the number transformed by 1.",
+        "keywords": [],
+        "upgraded_keywords": [
+          "Retain"
+        ],
+        "dynamic_vars": {}
+      },
+      "tags": [
+        "卡绘"
+      ],
+      "notes": "",
+      "proposed": {},
+      "art_set1_action": "keep",
+      "art_set1_file": null,
+      "art_set1_crop": {},
+      "art_action": "set",
+      "art_file": "studio_data/submissions/batch_20261213_162253_arisa-inwonderland/art/slow_start_song.png",
+      "art_crop": {
+        "fit_mode": "cover",
+        "focus_x": 0.5,
+        "focus_y": 0.5,
+        "zoom": 1.15
+      },
+      "sfx_action": "keep",
+      "sfx_file": null,
+      "sfx_volume_db": 0.0,
+      "status": "applied",
+      "art_applied": {
+        "art_set": "set2",
+        "stem_name": "slow_start_song",
+        "snake_name": "slow_start_song",
+        "width": 500,
+        "height": 380,
+        "png_path": "mods/Viridis/art_source/cards_alt/slow_start_song.png",
+        "ctex_path": "mods/Viridis/assets/images/cards_alt/slow_start_song.ctex",
+        "ctex_bytes": 180180
+      },
+      "applied_at": "2026-12-13T16:27:38+08:00",
+      "applied_by": "Antigravity",
+      "agent_note": "已接入第二套卡绘（zoom=1.15）"
+    },
+    {
+      "class_name": "TreatYourself",
+      "snake_name": "treat_yourself",
+      "set1_stem": "treat_yourself",
+      "loc_key": "VIRIDIS_CARD_TREAT_YOURSELF",
+      "title_zhs": "奖励自己",
+      "title_eng": "Treat Yourself",
+      "source_file": "mods/Viridis/Cards/ReworkCards1.cs",
+      "start_line": 128,
+      "is_ancient_aspect": false,
+      "current_pool": "ViridisCardPool",
+      "current_in_pool1": false,
+      "current_in_pool2": true,
+      "referenced_by": [],
+      "pool1_target": null,
+      "pool2_target": null,
+      "pool_target": "",
+      "annotation": null,
+      "current_summary": "0费 / Uncommon / Skill / ViridisCardPool",
+      "current_snapshot": {
+        "cost": 0,
+        "upgraded_cost": 0,
+        "rarity": "Uncommon",
+        "card_type": "Skill",
+        "pool": "ViridisCardPool",
+        "desc_zhs_raw": "只有在没有其余手牌时才能打出。抽{Cards:diff()}张牌，获得{Energy:diff()}能量，获得3层[gold]考子[/gold]。",
+        "desc_eng_raw": "Can only be played if there are no other cards in your hand. Draw {Cards:diff()} cards, gain {Energy:diff()} Energy, and gain 3 [gold]Kaozi[/gold].",
+        "keywords": [
+          "Exhaust",
+          "Kaozi"
+        ],
+        "upgraded_keywords": [
+          "Exhaust",
+          "Kaozi"
+        ],
+        "dynamic_vars": {
+          "Cards": {
+            "base": 2,
+            "upgrade_delta": 1,
+            "upgraded": 3
+          },
+          "Energy": {
+            "base": 2,
+            "upgrade_delta": 1,
+            "upgraded": 3
+          },
+          "KaoziPower": {
+            "base": 3,
+            "upgrade_delta": 0,
+            "upgraded": 3
+          }
+        }
+      },
+      "tags": [
+        "卡绘"
+      ],
+      "notes": "",
+      "proposed": {},
+      "art_set1_action": "keep",
+      "art_set1_file": null,
+      "art_set1_crop": {},
+      "art_action": "set",
+      "art_file": "studio_data/submissions/batch_20261213_162253_arisa-inwonderland/art/treat_yourself.png",
+      "art_crop": {
+        "fit_mode": "cover",
+        "focus_x": 0.5,
+        "focus_y": 0.5,
+        "zoom": 1.0
+      },
+      "sfx_action": "keep",
+      "sfx_file": null,
+      "sfx_volume_db": 0.0,
+      "status": "applied",
+      "art_applied": {
+        "art_set": "set2",
+        "stem_name": "treat_yourself",
+        "snake_name": "treat_yourself",
+        "width": 500,
+        "height": 380,
+        "png_path": "mods/Viridis/art_source/cards_alt/treat_yourself.png",
+        "ctex_path": "mods/Viridis/assets/images/cards_alt/treat_yourself.ctex",
+        "ctex_bytes": 148968
+      },
+      "applied_at": "2026-12-13T16:27:38+08:00",
+      "applied_by": "Antigravity",
+      "agent_note": "已接入第二套卡绘"
+    },
+    {
+      "class_name": "Gymnosperm",
+      "snake_name": "gymnosperm",
+      "set1_stem": "gymnosperm",
+      "loc_key": "VIRIDIS_CARD_GYMNOSPERM",
+      "title_zhs": "骡子职务",
+      "title_eng": "Mule Duty",
+      "source_file": "mods/Viridis/Cards/UncommonCards.cs",
+      "start_line": 23,
+      "is_ancient_aspect": false,
+      "current_pool": "ViridisCardPool",
+      "current_in_pool1": true,
+      "current_in_pool2": true,
+      "referenced_by": [],
+      "pool1_target": null,
+      "pool2_target": null,
+      "pool_target": "",
+      "annotation": null,
+      "current_summary": "1费 / Uncommon / Power / ViridisCardPool",
+      "current_snapshot": {
+        "cost": 1,
+        "upgraded_cost": 1,
+        "rarity": "Uncommon",
+        "card_type": "Power",
+        "pool": "ViridisCardPool",
+        "desc_zhs_raw": "打出与栽入：在你的回合开始时，获得{MuleDutyPower:diff()}层[gold]考子[/gold]。[gold]定向收获[/gold][gold]绝泪之物[/gold]。",
+        "desc_eng_raw": "Play & Cultivated: At the start of your turn, gain {MuleDutyPower:diff()} [gold]Kaozi[/gold]. [gold]Targeted Harvest[/gold]: [gold]Tearful Fern[/gold].",
+        "keywords": [
+          "TargetedHarvest"
+        ],
+        "upgraded_keywords": [
+          "TargetedHarvest"
+        ],
+        "dynamic_vars": {
+          "MuleDutyPower": {
+            "base": 2,
+            "upgrade_delta": 1,
+            "upgraded": 3
+          }
+        }
+      },
+      "tags": [
+        "音效"
+      ],
+      "notes": "",
+      "proposed": {},
+      "art_set1_action": "keep",
+      "art_set1_file": null,
+      "art_set1_crop": {},
+      "art_action": "keep",
+      "art_file": null,
+      "art_crop": {},
+      "sfx_action": "set",
+      "sfx_file": "studio_data/submissions/batch_20261213_162253_arisa-inwonderland/sfx/gymnosperm.wav",
+      "sfx_volume_db": 0.0,
+      "status": "applied",
+      "sfx_applied": {
+        "snake_name": "gymnosperm",
+        "ext": ".wav",
+        "volume_db": 0.0,
+        "source_path": "mods/Viridis/art_source/audio/cards/gymnosperm.wav",
+        "asset_path": "mods/Viridis/assets/audio/cards/gymnosperm.wav",
+        "size_bytes": 414992
+      },
+      "applied_at": "2026-12-13T16:27:38+08:00",
+      "applied_by": "Antigravity",
+      "agent_note": "已接入出牌音效（gymnosperm.wav）"
+    },
+    {
+      "class_name": "PteridophyteTears",
+      "snake_name": "pteridophyte_tears",
+      "set1_stem": "pteridophyte_tears",
+      "loc_key": "VIRIDIS_CARD_PTERIDOPHYTE_TEARS",
+      "title_zhs": "绝泪之物",
+      "title_eng": "Tearful Fern",
+      "source_file": "mods/Viridis/Cards/ReworkCards2.cs",
+      "start_line": 79,
+      "is_ancient_aspect": false,
+      "current_pool": "ViridisCardPool",
+      "current_in_pool1": false,
+      "current_in_pool2": true,
+      "referenced_by": [
+        "Cards/UncommonCards.cs"
+      ],
+      "pool1_target": null,
+      "pool2_target": null,
+      "pool_target": "",
+      "annotation": null,
+      "current_summary": "1费 / Rare / Power / ViridisCardPool",
+      "current_snapshot": {
+        "cost": 1,
+        "upgraded_cost": 1,
+        "rarity": "Rare",
+        "card_type": "Power",
+        "pool": "ViridisCardPool",
+        "desc_zhs_raw": "打出与栽入：在你的回合开始时，获得{PteridophyteTearsPower:diff()}层[gold]反踩[/gold]。[gold]定向收获[/gold][gold]看着像某种竹芋[/gold]。",
+        "desc_eng_raw": "Play & Cultivated: At the start of your turn, gain {PteridophyteTearsPower:diff()} [gold]Anti-Stomp[/gold]. [gold]Targeted Harvest[/gold]: [gold]Looks Like Some Calathea[/gold].",
+        "keywords": [
+          "TargetedHarvest"
+        ],
+        "upgraded_keywords": [
+          "TargetedHarvest"
+        ],
+        "dynamic_vars": {
+          "PteridophyteTearsPower": {
+            "base": 1,
+            "upgrade_delta": 1,
+            "upgraded": 2
+          }
+        }
+      },
+      "tags": [
+        "音效"
+      ],
+      "notes": "",
+      "proposed": {},
+      "art_set1_action": "keep",
+      "art_set1_file": null,
+      "art_set1_crop": {},
+      "art_action": "keep",
+      "art_file": null,
+      "art_crop": {},
+      "sfx_action": "set",
+      "sfx_file": "studio_data/submissions/batch_20261213_162253_arisa-inwonderland/sfx/pteridophyte_tears.wav",
+      "sfx_volume_db": 0.0,
+      "status": "applied",
+      "sfx_applied": {
+        "snake_name": "pteridophyte_tears",
+        "ext": ".wav",
+        "volume_db": 0.0,
+        "source_path": "mods/Viridis/art_source/audio/cards/pteridophyte_tears.wav",
+        "asset_path": "mods/Viridis/assets/audio/cards/pteridophyte_tears.wav",
+        "size_bytes": 257984
+      },
+      "applied_at": "2026-12-13T16:27:38+08:00",
+      "applied_by": "Antigravity",
+      "agent_note": "已接入出牌音效（pteridophyte_tears.wav）"
+    },
+    {
+      "class_name": "LooksLikeCalathea",
+      "snake_name": "looks_like_calathea",
+      "set1_stem": "looks_like_calathea",
+      "loc_key": "VIRIDIS_CARD_LOOKS_LIKE_CALATHEA",
+      "title_zhs": "看着像某种竹芋",
+      "title_eng": "Looks Like Some Calathea",
+      "source_file": "mods/Viridis/Cards/ReworkCards2.cs",
+      "start_line": 105,
+      "is_ancient_aspect": true,
+      "current_pool": "ViridisCardPool",
+      "current_in_pool1": false,
+      "current_in_pool2": true,
+      "referenced_by": [
+        "Cards/ReworkCards2.cs"
+      ],
+      "pool1_target": null,
+      "pool2_target": null,
+      "pool_target": "",
+      "annotation": null,
+      "current_summary": "1费 / Ancient / Power / ViridisCardPool",
+      "current_snapshot": {
+        "cost": 1,
+        "upgraded_cost": 1,
+        "rarity": "Ancient",
+        "card_type": "Power",
+        "pool": "ViridisCardPool",
+        "desc_zhs_raw": "处于[gold]黑听姿态[/gold]时，攻击伤害翻倍，视为同时处于lv4[gold]考子姿态[/gold]和lv4[gold]黑子姿态[/gold]。打出与栽入：失去所有[gold]考子[/gold]和[gold]反踩[/gold]，{IfUpgraded:show:并获得等量[gold]再生[/gold]。|并回复等量生命。}",
+        "desc_eng_raw": "While in [gold]Lurking Stance[/gold], Attack damage is doubled, and you count as being in lv4 [gold]Kaozi Stance[/gold] and lv4 [gold]Hater Stance[/gold]. Play & Cultivated: Lose all [gold]Kaozi[/gold] and [gold]Anti-Stomp[/gold], {IfUpgraded:show:and gain that much [gold]Regen[/gold].|and heal HP equal to the amount lost.}",
+        "keywords": [],
+        "upgraded_keywords": [],
+        "dynamic_vars": {}
+      },
+      "tags": [
+        "音效"
+      ],
+      "notes": "",
+      "proposed": {},
+      "art_set1_action": "keep",
+      "art_set1_file": null,
+      "art_set1_crop": {},
+      "art_action": "keep",
+      "art_file": null,
+      "art_crop": {},
+      "sfx_action": "set",
+      "sfx_file": "studio_data/submissions/batch_20261213_162253_arisa-inwonderland/sfx/looks_like_calathea.mp3",
+      "sfx_volume_db": 0.0,
+      "status": "applied",
+      "sfx_applied": {
+        "snake_name": "looks_like_calathea",
+        "ext": ".mp3",
+        "volume_db": 0.0,
+        "source_path": "mods/Viridis/art_source/audio/cards/looks_like_calathea.mp3",
+        "asset_path": "mods/Viridis/assets/audio/cards/looks_like_calathea.mp3",
+        "size_bytes": 103723
+      },
+      "applied_at": "2026-12-13T16:27:38+08:00",
+      "applied_by": "Antigravity",
+      "agent_note": "已接入出牌音效（looks_like_calathea.mp3）"
+    },
+    {
+      "class_name": "WhereIsEveryone",
+      "snake_name": "where_is_everyone",
+      "set1_stem": "where_is_everyone",
+      "loc_key": "VIRIDIS_CARD_WHERE_IS_EVERYONE",
+      "title_zhs": "人呢。。。",
+      "title_eng": "Where Is Everyone...",
+      "source_file": "mods/Viridis/Cards/ReworkCards2.cs",
+      "start_line": 411,
+      "is_ancient_aspect": false,
+      "current_pool": "ViridisCardPool",
+      "current_in_pool1": false,
+      "current_in_pool2": true,
+      "referenced_by": [],
+      "pool1_target": null,
+      "pool2_target": null,
+      "pool_target": "",
+      "annotation": null,
+      "current_summary": "0费 / Uncommon / Skill / ViridisCardPool",
+      "current_snapshot": {
+        "cost": 0,
+        "upgraded_cost": 0,
+        "rarity": "Uncommon",
+        "card_type": "Skill",
+        "pool": "ViridisCardPool",
+        "desc_zhs_raw": "抽{Cards:diff()}张牌，[gold]栽培[/gold]其中耗能最高者。将一张[gold]笨拙[/gold]置于抽牌堆顶。",
+        "desc_eng_raw": "Draw {Cards:diff()} cards and [gold]Cultivate[/gold] the highest-cost one. Put a [gold]Clumsy[/gold] on top of your draw pile.",
+        "keywords": [
+          "Cultivate"
+        ],
+        "upgraded_keywords": [
+          "Cultivate"
+        ],
+        "dynamic_vars": {
+          "Cards": {
+            "base": 2,
+            "upgrade_delta": 1,
+            "upgraded": 3
+          }
+        }
+      },
+      "tags": [
+        "音效"
+      ],
+      "notes": "",
+      "proposed": {},
+      "art_set1_action": "keep",
+      "art_set1_file": null,
+      "art_set1_crop": {},
+      "art_action": "keep",
+      "art_file": null,
+      "art_crop": {},
+      "sfx_action": "set",
+      "sfx_file": "studio_data/submissions/batch_20261213_162253_arisa-inwonderland/sfx/where_is_everyone.wav",
+      "sfx_volume_db": 0.0,
+      "status": "applied",
+      "sfx_applied": {
+        "snake_name": "where_is_everyone",
+        "ext": ".wav",
+        "volume_db": 0.0,
+        "source_path": "mods/Viridis/art_source/audio/cards/where_is_everyone.wav",
+        "asset_path": "mods/Viridis/assets/audio/cards/where_is_everyone.wav",
+        "size_bytes": 321536
+      },
+      "applied_at": "2026-12-13T16:27:38+08:00",
+      "applied_by": "Antigravity",
+      "agent_note": "已接入出牌音效（where_is_everyone.wav）"
+    },
+    {
+      "class_name": "Underworked",
+      "snake_name": "underworked",
+      "set1_stem": "underworked",
+      "loc_key": "VIRIDIS_CARD_UNDERWORKED",
+      "title_zhs": "工作量不饱和",
+      "title_eng": "Underworked",
+      "source_file": "mods/Viridis/Cards/ReworkCards2.cs",
+      "start_line": 148,
+      "is_ancient_aspect": false,
+      "current_pool": "ViridisCardPool",
+      "current_in_pool1": false,
+      "current_in_pool2": true,
+      "referenced_by": [],
+      "pool1_target": null,
+      "pool2_target": null,
+      "pool_target": "",
+      "annotation": null,
+      "current_summary": "2(1)费 / Common / Skill / ViridisCardPool",
+      "current_snapshot": {
+        "cost": 2,
+        "upgraded_cost": 1,
+        "rarity": "Common",
+        "card_type": "Skill",
+        "pool": "ViridisCardPool",
+        "desc_zhs_raw": "选择1张手牌，[gold]栽培[/gold]其余全部手牌并[gold]栽培[/gold]自身。",
+        "desc_eng_raw": "Choose 1 card in your hand. [gold]Cultivate[/gold] all other cards in your hand and [gold]Cultivate[/gold] this card.",
+        "keywords": [
+          "Exhaust",
+          "Cultivate"
+        ],
+        "upgraded_keywords": [
+          "Exhaust",
+          "Cultivate"
+        ],
+        "dynamic_vars": {}
+      },
+      "tags": [
+        "音效"
+      ],
+      "notes": "",
+      "proposed": {},
+      "art_set1_action": "keep",
+      "art_set1_file": null,
+      "art_set1_crop": {},
+      "art_action": "keep",
+      "art_file": null,
+      "art_crop": {},
+      "sfx_action": "set",
+      "sfx_file": "studio_data/submissions/batch_20261213_162253_arisa-inwonderland/sfx/underworked.wav",
+      "sfx_volume_db": 0.0,
+      "status": "applied",
+      "sfx_applied": {
+        "snake_name": "underworked",
+        "ext": ".wav",
+        "volume_db": 0.0,
+        "source_path": "mods/Viridis/art_source/audio/cards/underworked.wav",
+        "asset_path": "mods/Viridis/assets/audio/cards/underworked.wav",
+        "size_bytes": 392564
+      },
+      "applied_at": "2026-12-13T16:27:38+08:00",
+      "applied_by": "Antigravity",
+      "agent_note": "已接入出牌音效（underworked.wav）"
+    },
+    {
+      "class_name": "LinDaiLv",
+      "snake_name": "lin_dai_lv",
+      "set1_stem": "lin_dai_lv",
+      "loc_key": "VIRIDIS_CARD_LIN_DAI_LV",
+      "title_zhs": "林黛绿",
+      "title_eng": "Lin Dai-Lv",
+      "source_file": "mods/Viridis/Cards/ReworkCards1.cs",
+      "start_line": 96,
+      "is_ancient_aspect": false,
+      "current_pool": "ViridisCardPool",
+      "current_in_pool1": false,
+      "current_in_pool2": true,
+      "referenced_by": [],
+      "pool1_target": null,
+      "pool2_target": null,
+      "pool_target": "",
+      "annotation": null,
+      "current_summary": "0费 / Common / Skill / ViridisCardPool",
+      "current_snapshot": {
+        "cost": 0,
+        "upgraded_cost": 0,
+        "rarity": "Common",
+        "card_type": "Skill",
+        "pool": "ViridisCardPool",
+        "desc_zhs_raw": "将两张{IfUpgraded:show:[gold]厕纸+[/gold]|[gold]厕纸[/gold]}放入抽牌堆。自身获得2层[gold]虚弱[/gold]。",
+        "desc_eng_raw": "Shuffle 2 {IfUpgraded:show:[gold]Toilet Paper+[/gold]|[gold]Toilet Paper[/gold]} into your draw pile. Gain 2 [gold]Weak[/gold].",
+        "keywords": [],
+        "upgraded_keywords": [],
+        "dynamic_vars": {}
+      },
+      "tags": [
+        "音效"
+      ],
+      "notes": "",
+      "proposed": {},
+      "art_set1_action": "keep",
+      "art_set1_file": null,
+      "art_set1_crop": {},
+      "art_action": "keep",
+      "art_file": null,
+      "art_crop": {},
+      "sfx_action": "set",
+      "sfx_file": "studio_data/submissions/batch_20261213_162253_arisa-inwonderland/sfx/lin_dai_lv.wav",
+      "sfx_volume_db": 0.0,
+      "status": "applied",
+      "sfx_applied": {
+        "snake_name": "lin_dai_lv",
+        "ext": ".wav",
+        "volume_db": 0.0,
+        "source_path": "mods/Viridis/art_source/audio/cards/lin_dai_lv.wav",
+        "asset_path": "mods/Viridis/assets/audio/cards/lin_dai_lv.wav",
+        "size_bytes": 392564
+      },
+      "applied_at": "2026-12-13T16:27:38+08:00",
+      "applied_by": "Antigravity",
+      "agent_note": "已接入出牌音效（lin_dai_lv.wav）"
+    },
+    {
+      "class_name": "SongRareSymphony",
+      "snake_name": "song_rare_symphony",
+      "set1_stem": "song_rare_symphony",
+      "loc_key": "VIRIDIS_CARD_SONG_RARE_SYMPHONY",
+      "title_zhs": "乐曲·交响乐章",
+      "title_eng": "Song: Viridis Symphony",
+      "source_file": "mods/Viridis/Cards/SongPlaceholderCards.cs",
+      "start_line": 165,
+      "is_ancient_aspect": false,
+      "current_pool": "ViridisCardPool",
+      "current_in_pool1": false,
+      "current_in_pool2": false,
+      "referenced_by": [
+        "Cards/SongPlaceholderCards.cs"
+      ],
+      "pool1_target": null,
+      "pool2_target": null,
+      "pool_target": "",
+      "annotation": "「明かりになったあなたへ\n宇宙に届くまで待っていて——」",
+      "current_summary": "0费 / Rare / Skill / ViridisCardPool",
+      "current_snapshot": {
+        "cost": 0,
+        "upgraded_cost": 0,
+        "rarity": "Rare",
+        "card_type": "Skill",
+        "pool": "ViridisCardPool",
+        "desc_zhs_raw": "稀有乐曲（占位牌）。",
+        "desc_eng_raw": "Rare Song (Placeholder).",
+        "keywords": [],
+        "upgraded_keywords": [],
+        "dynamic_vars": {}
+      },
+      "tags": [
+        "音效"
+      ],
+      "notes": "改名：シリウスの心臓",
+      "proposed": {
+        "cost": "",
+        "rarity": "",
+        "card_type": "",
+        "title_zhs": "",
+        "description": ""
+      },
+      "art_set1_action": "keep",
+      "art_set1_file": null,
+      "art_set1_crop": {},
+      "art_action": "keep",
+      "art_file": null,
+      "art_crop": {},
+      "sfx_action": "set",
+      "sfx_file": "studio_data/submissions/batch_20261213_162253_arisa-inwonderland/sfx/song_rare_symphony.mp3",
+      "sfx_volume_db": 0.0,
+      "status": "applied",
+      "sfx_applied": {
+        "snake_name": "song_rare_symphony",
+        "ext": ".mp3",
+        "volume_db": 0.0,
+        "source_path": "mods/Viridis/art_source/audio/cards/song_rare_symphony.mp3",
+        "asset_path": "mods/Viridis/assets/audio/cards/song_rare_symphony.mp3",
+        "size_bytes": 2408683
+      },
+      "annotation_applied": {
+        "class_name": "SongRareSymphony",
+        "annotation": "「明かりになったあなたへ\n宇宙に届くまで待っていて——」"
+      },
+      "applied_at": "2026-12-13T16:27:38+08:00",
+      "applied_by": "Antigravity",
+      "agent_note": "已改名为「シリウスの心臓」（EN: Heart of Sirius），更新自由注释文本并接入音效"
+    },
+    {
+      "class_name": "SongRareOverture",
+      "snake_name": "song_rare_overture",
+      "set1_stem": "song_rare_overture",
+      "loc_key": "VIRIDIS_CARD_SONG_RARE_OVERTURE",
+      "title_zhs": "乐曲·华彩序章",
+      "title_eng": "Song: Grand Overture",
+      "source_file": "mods/Viridis/Cards/SongPlaceholderCards.cs",
+      "start_line": 153,
+      "is_ancient_aspect": false,
+      "current_pool": "ViridisCardPool",
+      "current_in_pool1": false,
+      "current_in_pool2": false,
+      "referenced_by": [
+        "Cards/SongPlaceholderCards.cs",
+        "Events/SongGachaOverlayScreen.cs"
+      ],
+      "pool1_target": null,
+      "pool2_target": null,
+      "pool_target": "",
+      "annotation": "「别用分开来证明分不开\n别到结束了才认为真不该」",
+      "current_summary": "0费 / Rare / Skill / ViridisCardPool",
+      "current_snapshot": {
+        "cost": 0,
+        "upgraded_cost": 0,
+        "rarity": "Rare",
+        "card_type": "Skill",
+        "pool": "ViridisCardPool",
+        "desc_zhs_raw": "稀有乐曲（占位牌）。",
+        "desc_eng_raw": "Rare Song (Placeholder).",
+        "keywords": [],
+        "upgraded_keywords": [],
+        "dynamic_vars": {}
+      },
+      "tags": [
+        "音效"
+      ],
+      "notes": "改名：5:20AM",
+      "proposed": {
+        "cost": "",
+        "rarity": "",
+        "card_type": "",
+        "title_zhs": "",
+        "description": ""
+      },
+      "art_set1_action": "keep",
+      "art_set1_file": null,
+      "art_set1_crop": {},
+      "art_action": "keep",
+      "art_file": null,
+      "art_crop": {},
+      "sfx_action": "set",
+      "sfx_file": "studio_data/submissions/batch_20261213_162253_arisa-inwonderland/sfx/song_rare_overture.mp3",
+      "sfx_volume_db": 0.0,
+      "status": "applied",
+      "sfx_applied": {
+        "snake_name": "song_rare_overture",
+        "ext": ".mp3",
+        "volume_db": 0.0,
+        "source_path": "mods/Viridis/art_source/audio/cards/song_rare_overture.mp3",
+        "asset_path": "mods/Viridis/assets/audio/cards/song_rare_overture.mp3",
+        "size_bytes": 1561963
+      },
+      "annotation_applied": {
+        "class_name": "SongRareOverture",
+        "annotation": "「别用分开来证明分不开\n别到结束了才认为真不该」"
+      },
+      "applied_at": "2026-12-13T16:27:38+08:00",
+      "applied_by": "Antigravity",
+      "agent_note": "已改名为「5:20AM」，更新自由注释文本并接入音效"
+    },
+    {
+      "class_name": "SongRareConcerto",
+      "snake_name": "song_rare_concerto",
+      "set1_stem": "song_rare_concerto",
+      "loc_key": "VIRIDIS_CARD_SONG_RARE_CONCERTO",
+      "title_zhs": "乐曲·协奏曲",
+      "title_eng": "Song: Crown Concerto",
+      "source_file": "mods/Viridis/Cards/SongPlaceholderCards.cs",
+      "start_line": 171,
+      "is_ancient_aspect": false,
+      "current_pool": "ViridisCardPool",
+      "current_in_pool1": false,
+      "current_in_pool2": false,
+      "referenced_by": [
+        "Cards/SongPlaceholderCards.cs"
+      ],
+      "pool1_target": null,
+      "pool2_target": null,
+      "pool_target": "",
+      "annotation": "「失落闪烁你的眼中 将无关之人刺痛\n某个诞生 并不值得 去反复勾勒 描红」",
+      "current_summary": "0费 / Rare / Skill / ViridisCardPool",
+      "current_snapshot": {
+        "cost": 0,
+        "upgraded_cost": 0,
+        "rarity": "Rare",
+        "card_type": "Skill",
+        "pool": "ViridisCardPool",
+        "desc_zhs_raw": "稀有乐曲（占位牌）。",
+        "desc_eng_raw": "Rare Song (Placeholder).",
+        "keywords": [],
+        "upgraded_keywords": [],
+        "dynamic_vars": {}
+      },
+      "tags": [
+        "音效"
+      ],
+      "notes": "改名：为谁而为",
+      "proposed": {
+        "cost": "",
+        "rarity": "",
+        "card_type": "",
+        "title_zhs": "",
+        "description": ""
+      },
+      "art_set1_action": "keep",
+      "art_set1_file": null,
+      "art_set1_crop": {},
+      "art_action": "keep",
+      "art_file": null,
+      "art_crop": {},
+      "sfx_action": "set",
+      "sfx_file": "studio_data/submissions/batch_20261213_162253_arisa-inwonderland/sfx/song_rare_concerto.mp3",
+      "sfx_volume_db": 0.0,
+      "status": "applied",
+      "sfx_applied": {
+        "snake_name": "song_rare_concerto",
+        "ext": ".mp3",
+        "volume_db": 0.0,
+        "source_path": "mods/Viridis/art_source/audio/cards/song_rare_concerto.mp3",
+        "asset_path": "mods/Viridis/assets/audio/cards/song_rare_concerto.mp3",
+        "size_bytes": 1766443
+      },
+      "annotation_applied": {
+        "class_name": "SongRareConcerto",
+        "annotation": "「失落闪烁你的眼中 将无关之人刺痛\n某个诞生 并不值得 去反复勾勒 描红」"
+      },
+      "applied_at": "2026-12-13T16:27:38+08:00",
+      "applied_by": "Antigravity",
+      "agent_note": "已改名为「为谁而为」（EN: For Whom），更新自由注释文本并接入音效"
+    },
+    {
+      "class_name": "SongRareRhapsody",
+      "snake_name": "song_rare_rhapsody",
+      "set1_stem": "song_rare_rhapsody",
+      "loc_key": "VIRIDIS_CARD_SONG_RARE_RHAPSODY",
+      "title_zhs": "乐曲·狂想曲",
+      "title_eng": "Song: Rhapsody",
+      "source_file": "mods/Viridis/Cards/SongPlaceholderCards.cs",
+      "start_line": 159,
+      "is_ancient_aspect": false,
+      "current_pool": "ViridisCardPool",
+      "current_in_pool1": false,
+      "current_in_pool2": false,
+      "referenced_by": [
+        "Cards/SongPlaceholderCards.cs"
+      ],
+      "pool1_target": null,
+      "pool2_target": null,
+      "pool_target": "",
+      "annotation": "「沈丁花\n無花果\n菖蒲\n犬槐\n禊荻\n山桃\n青葛\nflos——」",
+      "current_summary": "0费 / Rare / Skill / ViridisCardPool",
+      "current_snapshot": {
+        "cost": 0,
+        "upgraded_cost": 0,
+        "rarity": "Rare",
+        "card_type": "Skill",
+        "pool": "ViridisCardPool",
+        "desc_zhs_raw": "稀有乐曲（占位牌）。",
+        "desc_eng_raw": "Rare Song (Placeholder).",
+        "keywords": [],
+        "upgraded_keywords": [],
+        "dynamic_vars": {}
+      },
+      "tags": [
+        "音效"
+      ],
+      "notes": "改名：flos",
+      "proposed": {
+        "cost": "",
+        "rarity": "",
+        "card_type": "",
+        "title_zhs": "",
+        "description": ""
+      },
+      "art_set1_action": "keep",
+      "art_set1_file": null,
+      "art_set1_crop": {},
+      "art_action": "keep",
+      "art_file": null,
+      "art_crop": {},
+      "sfx_action": "set",
+      "sfx_file": "studio_data/submissions/batch_20261213_162253_arisa-inwonderland/sfx/song_rare_rhapsody.mp3",
+      "sfx_volume_db": 0.0,
+      "status": "applied",
+      "sfx_applied": {
+        "snake_name": "song_rare_rhapsody",
+        "ext": ".mp3",
+        "volume_db": 0.0,
+        "source_path": "mods/Viridis/art_source/audio/cards/song_rare_rhapsody.mp3",
+        "asset_path": "mods/Viridis/assets/audio/cards/song_rare_rhapsody.mp3",
+        "size_bytes": 2310763
+      },
+      "annotation_applied": {
+        "class_name": "SongRareRhapsody",
+        "annotation": "「沈丁花\n無花果\n菖蒲\n犬槐\n禊荻\n山桃\n青葛\nflos——」"
+      },
+      "applied_at": "2026-12-13T16:27:38+08:00",
+      "applied_by": "Antigravity",
+      "agent_note": "已改名为「flos」，更新自由注释文本并接入音效"
+    },
+    {
+      "class_name": "SongRareEncore",
+      "snake_name": "song_rare_encore",
+      "set1_stem": "song_rare_encore",
+      "loc_key": "VIRIDIS_CARD_SONG_RARE_ENCORE",
+      "title_zhs": "乐曲·终场安可",
+      "title_eng": "Song: Final Encore",
+      "source_file": "mods/Viridis/Cards/SongPlaceholderCards.cs",
+      "start_line": 177,
+      "is_ancient_aspect": false,
+      "current_pool": "ViridisCardPool",
+      "current_in_pool1": false,
+      "current_in_pool2": false,
+      "referenced_by": [
+        "Cards/SongPlaceholderCards.cs"
+      ],
+      "pool1_target": null,
+      "pool2_target": null,
+      "pool_target": "",
+      "annotation": "「繰り返す\n フラッシュバック・蝉の声・二度とは帰らぬ君」",
+      "current_summary": "0费 / Rare / Skill / ViridisCardPool",
+      "current_snapshot": {
+        "cost": 0,
+        "upgraded_cost": 0,
+        "rarity": "Rare",
+        "card_type": "Skill",
+        "pool": "ViridisCardPool",
+        "desc_zhs_raw": "稀有乐曲（占位牌）。",
+        "desc_eng_raw": "Rare Song (Placeholder).",
+        "keywords": [],
+        "upgraded_keywords": [],
+        "dynamic_vars": {}
+      },
+      "tags": [
+        "音效"
+      ],
+      "notes": "改名：少女レイ",
+      "proposed": {
+        "cost": "",
+        "rarity": "",
+        "card_type": "",
+        "title_zhs": "",
+        "description": ""
+      },
+      "art_set1_action": "keep",
+      "art_set1_file": null,
+      "art_set1_crop": {},
+      "art_action": "keep",
+      "art_file": null,
+      "art_crop": {},
+      "sfx_action": "set",
+      "sfx_file": "studio_data/submissions/batch_20261213_162253_arisa-inwonderland/sfx/song_rare_encore.mp3",
+      "sfx_volume_db": 0.0,
+      "status": "applied",
+      "sfx_applied": {
+        "snake_name": "song_rare_encore",
+        "ext": ".mp3",
+        "volume_db": 0.0,
+        "source_path": "mods/Viridis/art_source/audio/cards/song_rare_encore.mp3",
+        "asset_path": "mods/Viridis/assets/audio/cards/song_rare_encore.mp3",
+        "size_bytes": 2755243
+      },
+      "annotation_applied": {
+        "class_name": "SongRareEncore",
+        "annotation": "「繰り返す\n フラッシュバック・蝉の声・二度とは帰らぬ君」"
+      },
+      "applied_at": "2026-12-13T16:27:38+08:00",
+      "applied_by": "Antigravity",
+      "agent_note": "已改名为「少女レイ」（EN: Shoujo Rei），更新自由注释文本并接入音效"
+    }
+  ],
+  "new_cards": [],
+  "claimed_by": "Antigravity",
+  "claimed_at": "2026-12-13T16:24:53+08:00",
+  "applied_by": "Antigravity",
+  "applied_at": "2026-12-13T16:27:38+08:00",
+  "agent_summary": "已完成 14 张卡牌的批次修改：接入 3 张第二套卡绘、11 份自定义出牌音效、5 张稀有乐曲牌改名与自由注释文本更新；本地化校验、编译与 PCK 打包校验均通过。"
+}
