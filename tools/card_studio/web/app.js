@@ -10,6 +10,7 @@
     selectedClass: null,
     editingNewCardId: null,
     artPreviewMode: "set1", // "set1" | "set2"
+    mode: "main", // "main" | "b"
     activeArtSlot: "set2",  // "set1" | "set2" (paste & crop target)
     defaultAuthor: "",
     bootVersion: Date.now(),
@@ -151,6 +152,9 @@
       state.submissions = (data.submissions || []).slice().reverse();
       state.cardHistory = data.card_history || {};
       state.defaultAuthor = data.default_author || "";
+      state.mode = data.mode === "b" ? "b" : "main";
+      const modeSel = $("studioMode");
+      if (modeSel) modeSel.value = state.mode;
       if (forceRefresh) {
         state.bootVersion = Date.now();
         state.artVersions = {};
@@ -1576,6 +1580,19 @@
         );
         applyFilters();
       });
+    });
+
+    $("studioMode")?.addEventListener("change", async (e) => {
+      const mode = e.target.value === "b" ? "b" : "main";
+      try {
+        await api("/api/mode", { method: "POST", body: JSON.stringify({ mode }) });
+        state.mode = mode;
+        await loadState(false, true);
+        toast(mode === "b" ? "已切换到 B 版分支源码" : "已切换到主版本源码");
+      } catch (err) {
+        toast(`切换版本失败：${err.message}`);
+        e.target.value = state.mode;
+      }
     });
 
     $("btnRefresh").addEventListener("click", () => loadState(false, true));

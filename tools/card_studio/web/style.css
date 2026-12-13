@@ -1266,3 +1266,15 @@ code {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+
+.mode-select {
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid rgba(255,255,255,.18);
+  background: rgba(22,28,24,.92);
+  color: #e9f0df;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}

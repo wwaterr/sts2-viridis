@@ -41,6 +41,7 @@ from apply_batch import (  # noqa: E402
     load_index,
     sync_index_entry,
 )
+import catalog  # noqa: E402
 from catalog import (  # noqa: E402
     ANCIENT_ART_SIZE,
     ART_SOURCE_SET2,
@@ -101,7 +102,7 @@ def _compute_catalog_fingerprint() -> tuple[Any, ...]:
     cs_max_mtime = 0
     cs_count = 0
     try:
-        for entry in os.scandir(CARDS_DIR):
+        for entry in os.scandir(catalog.CARDS_DIR):
             if entry.is_file() and entry.name.endswith(".cs"):
                 cs_count += 1
                 mt = entry.stat().st_mtime_ns
@@ -110,15 +111,15 @@ def _compute_catalog_fingerprint() -> tuple[Any, ...]:
     except OSError:
         pass
     return (
-        _safe_stat_sig(LOC_ZHS_CARDS),
-        _safe_stat_sig(LOC_ENG_CARDS),
-        _safe_stat_sig(SFX_META_PATH),
-        _safe_stat_sig(CARD_POOLS_PATH),
-        _safe_stat_sig(CARDS_DIR)[0],
-        _safe_stat_sig(ASSETS_CARDS_SET1)[0],
-        _safe_stat_sig(ASSETS_CARDS_SET2)[0],
-        _safe_stat_sig(ART_SOURCE_SET2)[0],
-        _safe_stat_sig(ASSETS_AUDIO_CARDS)[0],
+        _safe_stat_sig(catalog.LOC_ZHS_CARDS),
+        _safe_stat_sig(catalog.LOC_ENG_CARDS),
+        _safe_stat_sig(catalog.SFX_META_PATH),
+        _safe_stat_sig(catalog.CARD_POOLS_PATH),
+        _safe_stat_sig(catalog.CARDS_DIR)[0],
+        _safe_stat_sig(catalog.ASSETS_CARDS_SET1)[0],
+        _safe_stat_sig(catalog.ASSETS_CARDS_SET2)[0],
+        _safe_stat_sig(catalog.ART_SOURCE_SET2)[0],
+        _safe_stat_sig(catalog.ASSETS_AUDIO_CARDS)[0],
         cs_count,
         cs_max_mtime,
     )
@@ -812,6 +813,7 @@ class CardStudioHandler(BaseHTTPRequestHandler):
                     {
                         "server_time": now_iso(),
                         "repo_root": str(REPO_ROOT),
+                        "mode": catalog.current_mode(),
                         "default_author": detect_default_author(),
                         "total_cards": len(cards),
                         "set2_count": sum(1 for c in cards if c["art"]["has_set2"]),
@@ -946,7 +948,7 @@ class CardStudioHandler(BaseHTTPRequestHandler):
             if data is not None:
                 self._send_bytes(data, "image/png", cache="public, max-age=3600")
                 return
-            ctex_path = ASSETS_CARDS_SET2 / f"{snake}.ctex"
+            ctex_path = catalog.ASSETS_CARDS_SET2 / f"{snake}.ctex"
             data = _get_cached_art_bytes(ctex_path, is_ctex=True)
             if data is not None:
                 self._send_bytes(data, "image/webp", cache="public, max-age=3600")
@@ -1010,7 +1012,7 @@ class CardStudioHandler(BaseHTTPRequestHandler):
 
         if kind == "active":
             for ext in SUPPORTED_SFX_EXTS:
-                p = ASSETS_AUDIO_CARDS / f"{snake}{ext}"
+                p = catalog.ASSETS_AUDIO_CARDS / f"{snake}{ext}"
                 if p.is_file():
                     self._send_audio_bytes(
                         p.read_bytes(),
@@ -1121,6 +1123,16 @@ class CardStudioHandler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         try:
+            if path == "/api/mode":
+                body = self._read_json_body()
+                mode = catalog.set_mode(str(body.get("mode", "main")))
+                _CATALOG_CACHE["cards"] = []
+                _CATALOG_CACHE["by_class"] = {}
+                _CATALOG_CACHE["cards_lite"] = []
+                _CATALOG_CACHE["fingerprint"] = None
+                self._send_json({"ok": True, "mode": mode})
+                return
+
             # Upload Set 1 or Set 2 art into staging
             m_art = re.fullmatch(r"/api/drafts/([^/]+)/art", path)
             if m_art:

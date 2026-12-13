@@ -17,26 +17,89 @@ from typing import Any
 from PIL import Image, ImageOps
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-MOD_DIR = REPO_ROOT / "mods" / "Viridis"
-CARDS_DIR = MOD_DIR / "Cards"
-LOC_ZHS_CARDS = MOD_DIR / "assets" / "localization" / "zhs" / "cards.json"
-LOC_ENG_CARDS = MOD_DIR / "assets" / "localization" / "eng" / "cards.json"
-ASSETS_CARDS_SET1 = MOD_DIR / "assets" / "images" / "cards"
-ASSETS_CARDS_SET2 = MOD_DIR / "assets" / "images" / "cards_alt"
-ART_SOURCE_SET1 = MOD_DIR / "art_source" / "cards"
-ART_SOURCE_SET2 = MOD_DIR / "art_source" / "cards_alt"
-ASSETS_AUDIO_CARDS = MOD_DIR / "assets" / "audio" / "cards"
-ART_SOURCE_AUDIO_CARDS = MOD_DIR / "art_source" / "audio" / "cards"
-SFX_META_PATH = ASSETS_AUDIO_CARDS / "sfx_meta.json"
-CARD_POOLS_PATH = MOD_DIR / "assets" / "data" / "card_pools.json"
-SUPPORTED_SFX_EXTS = (".ogg", ".mp3", ".wav")
 STUDIO_DATA_DIR = REPO_ROOT / "studio_data"
+STUDIO_MODE_PATH = STUDIO_DATA_DIR / "studio_mode.json"
+DEFAULT_MODE = "main"
+
+
+def _read_mode() -> str:
+    try:
+        if STUDIO_MODE_PATH.is_file():
+            data = json.loads(STUDIO_MODE_PATH.read_text(encoding="utf-8"))
+            value = str(data.get("mode", "")).strip().lower()
+            if value in ("main", "b"):
+                return value
+    except Exception:
+        pass
+    return DEFAULT_MODE
+
+
+MODE = _read_mode()
+
+
+def _mode_paths(mode: str) -> dict[str, Path]:
+    if mode == "b":
+        mod_dir = REPO_ROOT / "mods" / "Viridis.B"
+        return {
+            "code": mod_dir,
+            "assets": mod_dir / "assets",
+            "art_source": mod_dir / "art_source",
+        }
+    return {
+        "code": REPO_ROOT / "mods" / "Viridis.Main",
+        "assets": REPO_ROOT / "mods" / "Viridis" / "assets",
+        "art_source": REPO_ROOT / "mods" / "Viridis" / "art_source",
+    }
+
+
+def _apply_paths(mode: str) -> None:
+    global MODE, CODE_DIR, ASSETS_DIR, ART_SOURCE_DIR
+    global MOD_DIR, CARDS_DIR, LOC_ZHS_CARDS, LOC_ENG_CARDS
+    global ASSETS_CARDS_SET1, ASSETS_CARDS_SET2, ART_SOURCE_SET1, ART_SOURCE_SET2
+    global ASSETS_AUDIO_CARDS, ART_SOURCE_AUDIO_CARDS, SFX_META_PATH, CARD_POOLS_PATH
+    MODE = mode
+    paths = _mode_paths(mode)
+    CODE_DIR = paths["code"]
+    ASSETS_DIR = paths["assets"]
+    ART_SOURCE_DIR = paths["art_source"]
+    MOD_DIR = CODE_DIR
+    CARDS_DIR = CODE_DIR / "Cards"
+    LOC_ZHS_CARDS = ASSETS_DIR / "localization" / "zhs" / "cards.json"
+    LOC_ENG_CARDS = ASSETS_DIR / "localization" / "eng" / "cards.json"
+    ASSETS_CARDS_SET1 = ASSETS_DIR / "images" / "cards"
+    ASSETS_CARDS_SET2 = ASSETS_DIR / "images" / "cards_alt"
+    ART_SOURCE_SET1 = ART_SOURCE_DIR / "cards"
+    ART_SOURCE_SET2 = ART_SOURCE_DIR / "cards_alt"
+    ASSETS_AUDIO_CARDS = ASSETS_DIR / "audio" / "cards"
+    ART_SOURCE_AUDIO_CARDS = ART_SOURCE_DIR / "audio" / "cards"
+    SFX_META_PATH = ASSETS_AUDIO_CARDS / "sfx_meta.json"
+    CARD_POOLS_PATH = ASSETS_DIR / "data" / "card_pools.json"
+
+
+def set_mode(mode: str) -> str:
+    value = "b" if str(mode).strip().lower() == "b" else "main"
+    _apply_paths(value)
+    try:
+        STUDIO_MODE_PATH.parent.mkdir(parents=True, exist_ok=True)
+        STUDIO_MODE_PATH.write_text(json.dumps({"mode": value}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    except Exception:
+        pass
+    return value
+
+
+def current_mode() -> str:
+    return MODE
+
+
+_apply_paths(MODE)
 
 # Allow importing tools/png_to_ctex.py
 TOOLS_DIR = REPO_ROOT / "tools"
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 from png_to_ctex import png_to_ctex  # noqa: E402
+
+SUPPORTED_SFX_EXTS = (".ogg", ".mp3", ".wav")
 
 NORMAL_ART_SIZE = (500, 380)
 ANCIENT_ART_SIZE = (832, 1248)
@@ -453,7 +516,7 @@ def load_cards_catalog() -> list[dict[str, Any]]:
     all_cs_clean: list[tuple[str, str]] = []
     own_spans: dict[str, tuple[str, int, int]] = {}
 
-    for cs_path in sorted(MOD_DIR.rglob("*.cs")):
+    for cs_path in sorted(CODE_DIR.rglob("*.cs")):
         if any(part in {"bin", "obj", ".build"} for part in cs_path.parts):
             continue
         raw_src = cs_path.read_text(encoding="utf-8-sig")
