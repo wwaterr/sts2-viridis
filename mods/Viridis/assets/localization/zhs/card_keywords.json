@@ -36,11 +36,11 @@
     "VIRIDIS_SETTINGS_CARD_ART_SET.alternate": "第二套（备用卡绘）",
     "VIRIDIS_SETTINGS_CARD_ART_SET.description": "选择游戏内展示的卡牌立绘套装。没有第二套卡绘的牌会自动回退第一套。",
     "VIRIDIS_SETTINGS_COMPENDIUM_SECTION.title": "百科大全（调试）",
-    "VIRIDIS_SETTINGS_COMPENDIUM_SECTION.description": "切换百科大全的遇见状态，便于调试；不会修改真实存档。",
-    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_SEEN.label": "显示所有卡牌",
+    "VIRIDIS_SETTINGS_COMPENDIUM_SECTION.description": "切换小松绿模组内容的百科遇见状态，便于调试；不会修改真实存档。",
+    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_SEEN.label": "显示小松绿全部内容",
     "VIRIDIS_SETTINGS_COMPENDIUM_ALL_SEEN.button": "全部显示",
-    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_SEEN.description": "卡牌库、遗物、药水与怪物图鉴都按已遇见状态显示。",
-    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_UNSEEN.label": "全部变回未遇见",
+    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_SEEN.description": "只把小松绿模组的卡牌、遗物、药水与怪物图鉴按已遇见显示；其他角色不受影响。",
+    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_UNSEEN.label": "小松绿全部未遇见",
     "VIRIDIS_SETTINGS_COMPENDIUM_ALL_UNSEEN.button": "全部未遇见",
-    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_UNSEEN.description": "卡牌库、遗物、药水与怪物图鉴都按未遇见状态显示；重新打开百科后生效。"
+    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_UNSEEN.description": "只把小松绿模组的卡牌、遗物、药水与怪物图鉴恢复为未遇见；其他角色不受影响，重新打开百科后生效。"
 }

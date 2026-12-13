@@ -36,11 +36,11 @@
     "VIRIDIS_SETTINGS_CARD_ART_SET.alternate": "Set 2 (alternate)",
     "VIRIDIS_SETTINGS_CARD_ART_SET.description": "Choose the card portrait set shown in game. Cards without an alternate portrait fall back to Set 1.",
     "VIRIDIS_SETTINGS_COMPENDIUM_SECTION.title": "Compendium (Debug)",
-    "VIRIDIS_SETTINGS_COMPENDIUM_SECTION.description": "Toggle compendium discovery state for debugging; your real save is not modified.",
-    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_SEEN.label": "Show All Cards",
+    "VIRIDIS_SETTINGS_COMPENDIUM_SECTION.description": "Toggle compendium discovery for Viridis content only; your real save is not modified.",
+    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_SEEN.label": "Show All Viridis Content",
     "VIRIDIS_SETTINGS_COMPENDIUM_ALL_SEEN.button": "Show All",
-    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_SEEN.description": "Show all cards, relics, potions, and monsters as discovered.",
-    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_UNSEEN.label": "Reset to Undiscovered",
+    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_SEEN.description": "Mark Viridis cards, relics, potions, and monsters as discovered; other characters are unaffected.",
+    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_UNSEEN.label": "Reset Viridis to Undiscovered",
     "VIRIDIS_SETTINGS_COMPENDIUM_ALL_UNSEEN.button": "All Undiscovered",
-    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_UNSEEN.description": "Show all cards, relics, potions, and monsters as undiscovered. Reopen the compendium to apply."
+    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_UNSEEN.description": "Mark Viridis cards, relics, potions, and monsters as undiscovered; other characters are unaffected. Reopen the compendium to apply."
 }
