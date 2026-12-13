@@ -31,3 +31,9 @@ __pycache__/
 Thumbs.db
 desktop.ini
 .DS_Store
+# ---- Card Studio 本地草稿与动态索引（仅 studio_data/submissions/batch_* 进 Git）----
+/studio_data/drafts.json
+/studio_data/staging_art/
+/studio_data/staging_sfx/
+/studio_data/catalog_snapshot.json
+/studio_data/submissions/index.json

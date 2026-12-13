@@ -1,10 +1,11 @@
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Modding;
+using Viridis.Config;
 
 namespace Viridis;
 
-/// <summary>MOD 入口：内容注册由 RitsuLib 的特性扫描完成，这里只补一个尘封魔典的兜底补丁。</summary>
+/// <summary>MOD 入口：内容注册由 RitsuLib 的特性扫描完成，这里初始化模组配置与 Harmony 补丁。</summary>
 [ModInitializer(nameof(Initialize))]
 public class ModEntry
 {
@@ -17,6 +18,8 @@ public class ModEntry
 
     public static void Initialize()
     {
+        ViridisSettings.Initialize();
+
         try
         {
             _harmony = new Harmony($"{ModId}.DustyTomeFallback");
@@ -24,7 +27,7 @@ public class ModEntry
         }
         catch (Exception ex)
         {
-            Log.Error($"[{ModId}] DustyTome fallback patch failed: {ex}");
+            Log.Error($"[{ModId}] Harmony PatchAll failed: {ex}");
         }
 
         Log.Info($"[{ModId}] Initialize() called - character scaffold loaded.");

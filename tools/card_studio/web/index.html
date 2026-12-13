@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小松绿 Viridis · 卡牌修改与第二套卡绘工作台</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">🌿</div>
+      <div>
+        <h1>Viridis Card Studio</h1>
+        <p class="brand-sub" id="statsLine">正在加载卡牌目录...</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="segmented" id="artPreviewSwitch" title="切换左侧画廊预览所使用的卡绘方案">
+        <button data-mode="set1" class="seg-btn active">预览第一套</button>
+        <button data-mode="set2" class="seg-btn">预览第二套</button>
+      </div>
+
+      <button class="btn btn-ghost" id="btnRefresh" title="从仓库最新源码与提交记录刷新">↻ 同步最新</button>
+      <button class="btn btn-secondary" id="btnAddNewCard" title="通过结构化表单与效果描述新增一张草稿卡牌">＋ 添加新卡</button>
+      <button class="btn btn-ghost" id="btnHistory">
+        📋 提交队列 <span class="badge-pill" id="pendingBatchCount">0</span>
+      </button>
+      <button class="btn btn-primary" id="btnOpenSubmit" disabled>
+        🚀 阶段性提交 <span class="badge-pill badge-light" id="draftCountBadge">0</span>
+      </button>
+    </div>
+  </header>
+
+  <section class="filterbar">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchInput" placeholder="搜索卡名（中/英）、类名、描述或修改意见..." autocomplete="off" />
+      <button class="clear-search" id="btnClearSearch" title="清空搜索">✕</button>
+    </div>
+
+    <div class="filter-groups">
+      <select id="filterRarity" aria-label="稀有度">
+        <option value="ALL">全部稀有度</option>
+        <option value="Basic">初始 Basic</option>
+        <option value="Common">普通 Common</option>
+        <option value="Uncommon">罕见 Uncommon</option>
+        <option value="Rare">稀有 Rare</option>
+        <option value="Ancient">先古 Ancient</option>
+        <option value="Token">衍生 Token</option>
+        <option value="Status">状态 Status</option>
+      </select>
+
+      <select id="filterType" aria-label="卡牌类型">
+        <option value="ALL">全部类型</option>
+        <option value="Attack">攻击 Attack</option>
+        <option value="Skill">技能 Skill</option>
+        <option value="Power">能力 Power</option>
+        <option value="Status">状态 Status</option>
+      </select>
+
+      <select id="filterArt" aria-label="卡绘状态">
+        <option value="ALL">全部卡绘状态</option>
+        <option value="HAS_SET2">已有第二套卡绘</option>
+        <option value="NO_SET2">暂无第二套卡绘</option>
+        <option value="SET1_PLACEHOLDER">第一套为占位图</option>
+      </select>
+
+      <select id="filterPool" aria-label="所属卡池">
+        <option value="ALL">全部牌池</option>
+        <option value="POOL1">牌池 1（主支）</option>
+        <option value="POOL2">牌池 2（修改支）</option>
+        <option value="BOTH">同时在池 1 &amp; 2</option>
+        <option value="ONLY_POOL1">仅牌池 1</option>
+        <option value="ONLY_POOL2">仅牌池 2</option>
+        <option value="NEITHER">均不在（衍生/停用）</option>
+      </select>
+
+      <select id="filterReview" aria-label="评审状态">
+        <option value="ALL">全部评审状态</option>
+        <option value="HAS_DRAFT">已有修改草稿</option>
+        <option value="HAS_STAGED_ART">有待提交卡绘（第一/二套）</option>
+        <option value="HAS_SFX">已有打出音效</option>
+        <option value="HAS_STAGED_SFX">有待提交打出音效</option>
+        <option value="POOL_CHANGE">拟调整卡池</option>
+        <option value="NEW_ONLY">仅显示拟新增卡牌</option>
+        <option value="MULTIPLAYER">多人专属</option>
+      </select>
+    </div>
+
+    <div class="filter-count" id="filteredCount">0 张</div>
+  </section>
+
+  <main class="workspace">
+    <section class="gallery-pane">
+      <div class="card-grid" id="cardGrid"></div>
+    </section>
+
+    <aside class="inspector-pane" id="inspectorPane">
+      <div class="empty-inspector" id="emptyInspector">
+        <div class="empty-icon">🌱</div>
+        <h3>选择一张卡牌开始检视与编辑</h3>
+        <p>可查看升级前后完整效果、动态数值与 C# 源码；上传第二套卡绘（支持拖拽与 Ctrl+V 粘贴）并保存修改意见，最后一键阶段性提交给智能体批量执行。</p>
+      </div>
+
+      <div class="inspector-content hidden" id="inspectorContent">
+        <div class="insp-header">
+          <div class="insp-title-row">
+            <span class="cost-orb" id="inspCost">1</span>
+            <div class="insp-titles">
+              <h2 id="inspTitleZhs">卡名</h2>
+              <div class="insp-sub">
+                <span id="inspTitleEng">Card Name</span>
+                <span class="dot">·</span>
+                <code id="inspClassName">ClassName</code>
+              </div>
+            </div>
+          </div>
+          <div class="insp-nav">
+            <button class="btn btn-xs btn-ghost" id="btnPrevCard" title="上一张 (Alt+←)">◀ 上一张</button>
+            <button class="btn btn-xs btn-ghost" id="btnNextCard" title="下一张 (Alt+→)">下一张 ▶</button>
+          </div>
+        </div>
+
+        <div class="meta-pills" id="inspMetaPills"></div>
+
+        <!-- Card Description & Details -->
+        <div class="panel-card">
+          <div class="panel-head">
+            <span>卡牌详细信息</span>
+            <span class="source-loc" id="inspSourceLoc"></span>
+          </div>
+
+          <div class="desc-compare">
+            <div class="desc-box">
+              <div class="desc-label">升级前 (Base)</div>
+              <div class="desc-body" id="inspDescBase"></div>
+              <div class="kw-row" id="inspKwBase"></div>
+            </div>
+            <div class="desc-box desc-upgraded">
+              <div class="desc-label">升级后 (+)</div>
+              <div class="desc-body" id="inspDescUpgraded"></div>
+              <div class="kw-row" id="inspKwUpgraded"></div>
+            </div>
+          </div>
+
+          <div class="vars-section hidden" id="inspVarsSection">
+            <div class="sub-label">动态数值 (DynamicVars)</div>
+            <div class="vars-grid" id="inspVarsGrid"></div>
+          </div>
+
+          <details class="code-details">
+            <summary>查看英文描述、原始本地化模板与 C# 源码</summary>
+            <div class="raw-loc-block">
+              <div><strong>中文本地化键：</strong><code id="inspLocKey"></code></div>
+              <div><strong>中文模板：</strong><code id="inspDescZhsRaw"></code></div>
+              <div><strong>英文升级前：</strong><span id="inspDescEngBase"></span></div>
+              <div><strong>英文升级后：</strong><span id="inspDescEngUpgraded"></span></div>
+            </div>
+            <pre class="cs-code"><code id="inspSourceCode"></code></pre>
+          </details>
+        </div>
+
+        <!-- Dual Card Art Upload & Preview (Set 1 & Set 2) -->
+        <div class="panel-card">
+          <div class="panel-head">
+            <span>卡绘上传与对比（第一套 / 第二套）</span>
+            <span class="spec-badge" id="inspArtSpec">500 × 380 · 25:19</span>
+          </div>
+
+          <div class="art-compare">
+            <div class="art-slot" id="artSlotSet1">
+              <div class="art-slot-label">
+                <span>第一套（默认卡绘）</span>
+                <span class="art-status-tag" id="artSet1StatusTag">默认</span>
+              </div>
+              <div class="art-frame art-dropzone" id="artDropzone1" tabindex="0" title="点击选中为粘贴目标，拖入图片可替换第一套卡绘">
+                <img id="imgSet1" alt="Set 1 Art" />
+                <div class="drop-overlay">拖入替换第一套</div>
+              </div>
+              <input type="file" id="artFileInput1" accept="image/*" class="hidden" />
+              <div class="art-caption" id="capSet1"></div>
+              <div class="art-slot-actions">
+                <button class="btn btn-xs btn-secondary" id="btnPickArt1">📁 上传第一套</button>
+                <button class="btn btn-xs btn-ghost hidden" id="btnClearStagedArt1">↩ 撤销暂存</button>
+                <button class="btn btn-xs btn-danger-ghost hidden" id="btnMarkRemoveSet1">🗑️ 恢复占位</button>
+              </div>
+            </div>
+
+            <div class="art-slot active-slot" id="artSlotSet2">
+              <div class="art-slot-label">
+                <span>第二套（备用卡绘）</span>
+                <span class="art-status-tag" id="artSet2StatusTag">未配置</span>
+              </div>
+              <div class="art-frame art-dropzone" id="artDropzone" tabindex="0" title="点击选中为粘贴目标，拖入图片可上传第二套卡绘">
+                <img id="imgSet2" class="hidden" alt="Set 2 Art" />
+                <div class="drop-placeholder" id="artDropPlaceholder">
+                  <div class="drop-icon">🖼️</div>
+                  <div>拖入图片 / Ctrl+V 粘贴</div>
+                  <small>上传为第二套备用卡绘</small>
+                </div>
+                <div class="drop-overlay">拖入替换第二套</div>
+              </div>
+              <input type="file" id="artFileInput" accept="image/*" class="hidden" />
+              <div class="art-caption" id="capSet2"></div>
+              <div class="art-slot-actions">
+                <button class="btn btn-xs btn-secondary" id="btnPickArt">📁 上传第二套</button>
+                <button class="btn btn-xs btn-ghost hidden" id="btnClearStagedArt">↩ 撤销暂存</button>
+                <button class="btn btn-xs btn-danger-ghost hidden" id="btnMarkRemoveSet2">🗑️ 移除第二套</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="paste-hint" id="pasteTargetHint">💡 当前 <code>Ctrl+V</code> 粘贴目标：<strong>第二套（备用卡绘）</strong>（点击左侧或右侧卡框可切换目标）</div>
+
+          <div class="crop-controls hidden" id="cropControls">
+            <div class="crop-head">
+              <span id="cropTargetLabel">裁切微调：第二套（备用卡绘）</span>
+            </div>
+            <div class="crop-row">
+              <label>适配模式
+                <select id="cropFitMode">
+                  <option value="cover">智能裁切铺满 (推荐)</option>
+                  <option value="contain">完整留边适应</option>
+                  <option value="stretch">直接拉伸</option>
+                </select>
+              </label>
+              <label>缩放 <span id="zoomVal">1.00×</span>
+                <input type="range" id="cropZoom" min="1" max="3" step="0.05" value="1" />
+              </label>
+            </div>
+            <div class="crop-row" id="cropFocusRow">
+              <label>水平焦点 X <span id="focusXVal">50%</span>
+                <input type="range" id="cropFocusX" min="0" max="1" step="0.02" value="0.5" />
+              </label>
+              <label>垂直焦点 Y <span id="focusYVal">50%</span>
+                <input type="range" id="cropFocusY" min="0" max="1" step="0.02" value="0.5" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Play SFX Upload & Audition -->
+        <div class="panel-card">
+          <div class="panel-head">
+            <span>打出音效（Play SFX）</span>
+            <span class="art-status-tag" id="sfxStatusTag">未配置</span>
+          </div>
+
+          <div class="sfx-dropzone" id="sfxDropzone" title="拖拽或点击上传 .ogg / .mp3 / .wav 音频文件">
+            <div class="sfx-info-row">
+              <div class="sfx-meta" id="sfxMetaText">未配置自定义打出音效（支持 .ogg / .mp3 / .wav，最大 10MB）</div>
+              <div class="sfx-actions">
+                <button type="button" class="btn btn-xs btn-secondary" id="btnPickSfx">🔊 上传音效</button>
+                <button type="button" class="btn btn-xs btn-ghost hidden" id="btnClearStagedSfx">↩ 撤销暂存</button>
+                <button type="button" class="btn btn-xs btn-danger-ghost hidden" id="btnMarkRemoveSfx">🗑️ 移除音效</button>
+              </div>
+            </div>
+            <input type="file" id="sfxFileInput" accept=".ogg,.mp3,.wav,audio/ogg,audio/mpeg,audio/wav" class="hidden" />
+            <audio id="sfxAudio" class="sfx-audio hidden" controls preload="metadata"></audio>
+            <div class="sfx-volume-row hidden" id="sfxVolumeRow">
+              <label>音量增益 <span id="sfxVolVal">0.0 dB</span>
+                <input type="range" id="sfxVolumeDb" min="-12" max="6" step="0.5" value="0" />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Feedback & Modification Draft Form -->
+        <div class="panel-card">
+          <div class="panel-head">
+            <span>保存卡牌修改意见（草稿）</span>
+            <span class="save-indicator" id="draftSaveStatus">未修改</span>
+          </div>
+
+          <!-- Dual-pool control: Pool 1 (Main) & Pool 2 (Rework) -->
+          <div class="pool-control-box">
+            <div class="pool-control-head">
+              <span>双牌池归属（牌池 1 主支 / 牌池 2 修改支）</span>
+              <span class="pool-ref-badge" id="inspRefSummary"></span>
+            </div>
+            <div class="pool-radio-row" id="poolTargetRow">
+              <button type="button" class="pool-btn" id="btnPool1Toggle" data-pool-idx="1">牌池 1（主支）</button>
+              <button type="button" class="pool-btn" id="btnPool2Toggle" data-pool-idx="2">牌池 2（修改支）</button>
+            </div>
+            <div class="pool-hint" id="poolTargetHint"></div>
+          </div>
+
+          <div class="tag-picker" id="tagPicker">
+            <button type="button" class="tag-chip" data-tag="数值">数值</button>
+            <button type="button" class="tag-chip" data-tag="机制">机制</button>
+            <button type="button" class="tag-chip" data-tag="费用">费用</button>
+            <button type="button" class="tag-chip" data-tag="文本">文本</button>
+            <button type="button" class="tag-chip" data-tag="关键词">关键词</button>
+            <button type="button" class="tag-chip" data-tag="卡绘">卡绘</button>
+            <button type="button" class="tag-chip" data-tag="音效">音效</button>
+            <button type="button" class="tag-chip" data-tag="平衡">平衡</button>
+            <button type="button" class="tag-chip" data-tag="Bug">Bug</button>
+          </div>
+
+          <label class="field-label">
+            <span>修改意见 / 调整需求（提交后由智能体读取执行）</span>
+            <textarea id="draftNotes" rows="4" placeholder="例如：基础伤害从 9(11) 上调至 10(13)；升级后额外获得 1 层考子；调整描述更精炼..."></textarea>
+          </label>
+
+          <details class="proposed-details">
+            <summary>结构化建议字段（可选，仅填写需要改动的部分）</summary>
+            <div class="proposed-grid">
+              <label>建议费用
+                <input type="text" id="propCost" placeholder="如 1 或 1(0)" />
+              </label>
+              <label>建议稀有度
+                <input type="text" id="propRarity" placeholder="如 普通 / 罕见 / 稀有" />
+              </label>
+              <label>建议类型
+                <input type="text" id="propType" placeholder="如 攻击 / 技能 / 能力" />
+              </label>
+              <label>建议卡名
+                <input type="text" id="propTitle" placeholder="如需改名" />
+              </label>
+            </div>
+            <label class="field-label">
+              <span>建议描述文本（可写 【升级前】（升级后） 格式）</span>
+              <textarea id="propDesc" rows="2" placeholder="可选：直接写明目标卡牌描述原文"></textarea>
+            </label>
+          </details>
+
+          <div class="form-actions">
+            <button class="btn btn-primary" id="btnSaveDraft">💾 保存草稿 (Ctrl+S)</button>
+            <button class="btn btn-danger-ghost" id="btnDeleteDraft">清除本卡草稿</button>
+          </div>
+        </div>
+
+        <!-- Per-card submission log -->
+        <div class="panel-card hidden" id="cardHistoryPanel">
+          <div class="panel-head">
+            <span>本卡历史提交记录</span>
+          </div>
+          <div id="cardHistoryList" class="history-mini-list"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Add / Edit New Card Modal -->
+  <div class="modal-backdrop hidden" id="newCardModal">
+    <div class="modal-box modal-new-card">
+      <div class="modal-head">
+        <h3 id="newCardModalTitle">✨ 添加新卡（结构化描述）</h3>
+        <button class="modal-close" data-close="newCardModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-hint">填写基础属性与效果描述（推荐用 <code>【升级前】（升级后）</code> 格式标注升级数值，如 <code>造成【8】（11）点伤害</code>），保存后可随阶段性批次一并提交给智能体实现。</p>
+
+        <div class="proposed-grid" style="margin-top:0;">
+          <label>中文卡名 *
+            <input type="text" id="ncTitleZhs" placeholder="例如：深夜电台" />
+          </label>
+          <label>英文卡名 / 类名建议（可选）
+            <input type="text" id="ncTitleEng" placeholder="例如：Late Night Radio" />
+          </label>
+          <label>C# 类名建议（可选，PascalCase）
+            <input type="text" id="ncClassName" placeholder="不填由智能体自动命名" />
+          </label>
+          <label>费用（支持升级变费写法）
+            <input type="text" id="ncCost" placeholder="如 1 / 0 / X / 【2】（1）" value="1" />
+          </label>
+          <label>所属卡池（可多选，不勾选则归入衍生池）
+            <div class="pool-radio-row" style="margin-top:4px;">
+              <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;">
+                <input type="checkbox" id="ncInPool1" /> 牌池 1（主支）
+              </label>
+              <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;">
+                <input type="checkbox" id="ncInPool2" checked /> 牌池 2（修改支）
+              </label>
+            </div>
+          </label>
+          <label>稀有度
+            <select id="ncRarity">
+              <option value="Common">普通 Common</option>
+              <option value="Uncommon">罕见 Uncommon</option>
+              <option value="Rare">稀有 Rare</option>
+              <option value="Ancient">先古 Ancient</option>
+              <option value="Basic">初始 Basic</option>
+              <option value="Token">衍生 Token</option>
+              <option value="Status">状态 Status</option>
+            </select>
+          </label>
+          <label>卡牌类型
+            <select id="ncType">
+              <option value="Attack">攻击 Attack</option>
+              <option value="Skill" selected>技能 Skill</option>
+              <option value="Power">能力 Power</option>
+              <option value="Status">状态 Status</option>
+            </select>
+          </label>
+          <label>目标类型
+            <select id="ncTarget">
+              <option value="Self">自身 Self</option>
+              <option value="AnyEnemy">单体敌人 AnyEnemy</option>
+              <option value="AllEnemies">全体敌人 AllEnemies</option>
+              <option value="RandomEnemy">随机敌人 RandomEnemy</option>
+              <option value="None">无目标 None</option>
+              <option value="AnyAlly">队友/多人 AnyAlly</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="sub-label">关键词 / 特性（点击勾选）</div>
+        <div class="tag-picker" id="ncKeywordPicker">
+          <button type="button" class="tag-chip" data-kw="消耗">消耗</button>
+          <button type="button" class="tag-chip" data-kw="固有">固有</button>
+          <button type="button" class="tag-chip" data-kw="固无">固无</button>
+          <button type="button" class="tag-chip" data-kw="保留">保留</button>
+          <button type="button" class="tag-chip" data-kw="虚无">虚无</button>
+          <button type="button" class="tag-chip" data-kw="不能被打出">不能被打出</button>
+          <button type="button" class="tag-chip" data-kw="栽培">栽培</button>
+          <button type="button" class="tag-chip" data-kw="永久栽培">永久栽培</button>
+          <button type="button" class="tag-chip" data-kw="生长">生长</button>
+          <button type="button" class="tag-chip" data-kw="枯萎X以">枯萎X以</button>
+          <button type="button" class="tag-chip" data-kw="定向收获">定向收获</button>
+          <button type="button" class="tag-chip" data-kw="多人专属">多人专属</button>
+        </div>
+
+        <label class="field-label">
+          <span>卡牌描述与升级变化 *（可用【升级前】（升级后）格式）</span>
+          <textarea id="ncDesc" rows="3" placeholder="例如：获得【6】（9）点格挡。抽1张牌。若处于考子姿态，额外获得【2】（3）点同接。"></textarea>
+        </label>
+
+        <label class="field-label">
+          <span>机制补充 / 实现备注 / 衍生牌说明（可选）</span>
+          <textarea id="ncNotes" rows="2" placeholder="例如：触发顺序、特殊判定条件、相关能力/衍生牌或平衡预期..."></textarea>
+        </label>
+
+        <div class="nc-art-section hidden" id="ncArtSection">
+          <div class="sub-label">可选：附带第一套 / 第二套卡绘</div>
+          <div class="art-compare">
+            <div class="art-slot">
+              <div class="art-slot-label"><span>第一套卡绘</span></div>
+              <div class="art-frame" style="max-height:140px;">
+                <img id="ncImg1" class="hidden" alt="New Card Set 1" />
+                <div class="drop-placeholder" id="ncPh1">未上传</div>
+              </div>
+              <input type="file" id="ncFile1" accept="image/*" class="hidden" />
+              <div class="art-slot-actions">
+                <button type="button" class="btn btn-xs btn-secondary" id="btnNcPick1">📁 上传第一套</button>
+                <button type="button" class="btn btn-xs btn-ghost hidden" id="btnNcClear1">清除</button>
+              </div>
+            </div>
+            <div class="art-slot">
+              <div class="art-slot-label"><span>第二套卡绘</span></div>
+              <div class="art-frame" style="max-height:140px;">
+                <img id="ncImg2" class="hidden" alt="New Card Set 2" />
+                <div class="drop-placeholder" id="ncPh2">未上传</div>
+              </div>
+              <input type="file" id="ncFile2" accept="image/*" class="hidden" />
+              <div class="art-slot-actions">
+                <button type="button" class="btn btn-xs btn-secondary" id="btnNcPick2">📁 上传第二套</button>
+                <button type="button" class="btn btn-xs btn-ghost hidden" id="btnNcClear2">清除</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-danger-ghost hidden" id="btnDeleteNewCard" style="margin-right:auto;">🗑️ 删除该新卡草稿</button>
+        <button class="btn btn-ghost" data-close="newCardModal">取消</button>
+        <button class="btn btn-primary" id="btnSaveNewCard">💾 保存新卡草稿</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Staged Batch Submit Modal -->
+  <div class="modal-backdrop hidden" id="submitModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>🚀 阶段性提交修改清单</h3>
+        <button class="modal-close" data-close="submitModal">✕</button>
+      </div>
+      <div class="modal-body" id="submitFormBody">
+        <p class="modal-hint">提交后将在 <code>studio_data/submissions/</code> 生成不可变批次文件（JSON + Markdown + 第二套卡绘快照），本智能体或其他智能体均可按该批次批量执行并回写页面状态。</p>
+        <div class="proposed-grid" style="margin-top:0;">
+          <label>批次标题
+            <input type="text" id="batchTitle" placeholder="例如：第一批数值平衡与新卡绘更新" />
+          </label>
+          <label>提交者署名（自动拼入批次名防 Git 冲突）
+            <input type="text" id="batchAuthor" placeholder="默认读取 git user.name" />
+          </label>
+        </div>
+        <label class="field-label">
+          <span>全局备注（可选）</span>
+          <textarea id="batchGlobalNotes" rows="2" placeholder="例如：本次重点调整前 10 张普通牌的耗能与描述，并接入 3 张第二套卡绘。"></textarea>
+        </label>
+        <div class="sub-label">勾选要包含在本次提交中的卡牌草稿</div>
+        <div class="submit-checklist" id="submitChecklist"></div>
+      </div>
+
+      <div class="modal-body hidden" id="submitResultBody">
+        <div class="success-banner">
+          <div class="success-title">✅ 批次已成功生成：<code id="resBatchId"></code></div>
+          <p>请复制下方指令发送给本智能体或任意其他智能体执行，执行完成后点击页面顶部「同步最新」即可看到更新后的卡牌信息与第二套卡绘。</p>
+        </div>
+        <label class="field-label">
+          <span>智能体执行指令（一键复制）</span>
+          <textarea id="resAgentPrompt" rows="4" readonly></textarea>
+        </label>
+        <div class="result-actions">
+          <button class="btn btn-primary" id="btnCopyPrompt">📋 复制智能体执行指令</button>
+          <button class="btn btn-secondary" id="btnApplyArtNow">🎨 立即在本机转换接入第一/二套卡绘</button>
+        </div>
+      </div>
+
+      <div class="modal-foot" id="submitModalFoot">
+        <button class="btn btn-ghost" data-close="submitModal">取消</button>
+        <button class="btn btn-primary" id="btnConfirmSubmit">确认阶段性提交</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Submissions History Modal -->
+  <div class="modal-backdrop hidden" id="historyModal">
+    <div class="modal-box modal-wide">
+      <div class="modal-head">
+        <h3>📋 阶段性提交队列与执行记录</h3>
+        <button class="modal-close" data-close="historyModal">✕</button>
+      </div>
+      <div class="modal-body history-layout">
+        <div class="history-sidebar" id="historyBatchList"></div>
+        <div class="history-detail" id="historyBatchDetail">
+          <div class="empty-history">选择左侧任意批次查看详情与智能体执行指令</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="/app.js?v=3"></script>
+</body>
+</html>
