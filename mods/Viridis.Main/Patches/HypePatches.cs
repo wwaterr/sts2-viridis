@@ -2,6 +2,7 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Nodes.Combat;
+using Viridis.Cultivate;
 
 namespace Viridis.Hype;
 
@@ -30,6 +31,8 @@ public static class HypeCombatUiPatch
 
         HypeSystem.Ensure(me);
         HypeCounterUI.Attach(__instance, me);
+        // B 版抽屉式栽培区 UI：战斗 UI 建立后挂载，随战斗 UI 生命周期销毁。
+        CultivatePileUI.Attach(__instance, me);
     }
 }
 
@@ -40,5 +43,6 @@ public static class HypeCombatUiResetPatch
     public static void Postfix()
     {
         HypeCounterUI.Reset();
+        CultivatePileUI.Reset();
     }
 }
