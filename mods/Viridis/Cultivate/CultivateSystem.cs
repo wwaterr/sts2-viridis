@@ -211,12 +211,63 @@ public static class CultivateSystem
         }
     }
 
+    /// <summary>枯萎 X 以：有超过 X 张时选择 X 张，恰好 X 张时自动全部；不足 X 张不执行。</summary>
+    public static async Task<List<Planting>> WitherExactAndReturn(
+        PlayerChoiceContext ctx,
+        Player player,
+        int count,
+        string promptKey = "VIRIDIS_CARD_WITHER_PROMPT")
+    {
+        var result = new List<Planting>();
+        if (count <= 0)
+            return result;
+
+        var power = player.Creature?.GetPower<CultivateFieldPower>();
+        if (power is null || power.Pending.Count < count)
+            return result;
+
+        List<Planting> targets;
+        if (power.Pending.Count == count)
+        {
+            targets = power.Pending.ToList();
+        }
+        else
+        {
+            targets = await SelectPlantings(ctx, player, promptKey, count);
+            if (targets.Count < count)
+                return result;
+        }
+
+        foreach (var target in targets)
+        {
+            if (await Wither(ctx, player, target))
+                result.Add(target);
+        }
+
+        return result;
+    }
+
     /// <summary>从栽培区选择一张牌；返回 null 表示没有可选牌或玩家取消。</summary>
     public static async Task<Planting?> SelectPlanting(PlayerChoiceContext ctx, Player player, string promptKey)
     {
+        var chosen = await SelectPlantings(ctx, player, promptKey, 1);
+        return chosen.FirstOrDefault();
+    }
+
+    /// <summary>从栽培区选择指定数量的牌；返回实际选中的列表。</summary>
+    public static async Task<List<Planting>> SelectPlantings(
+        PlayerChoiceContext ctx,
+        Player player,
+        string promptKey,
+        int count)
+    {
+        var result = new List<Planting>();
+        if (count <= 0)
+            return result;
+
         var power = player.Creature?.GetPower<CultivateFieldPower>();
         if (power is null || power.Pending.Count == 0)
-            return null;
+            return result;
 
         var pairs = new List<(Planting Planting, CardModel Card)>();
         foreach (var planting in power.Pending.ToList())
@@ -236,25 +287,28 @@ public static class CultivateSystem
         }
 
         if (pairs.Count == 0)
-            return null;
+            return result;
 
-        var prefs = new CardSelectorPrefs(new LocString("cards", promptKey), 1)
+        int selectCount = Math.Min(count, pairs.Count);
+        var prefs = new CardSelectorPrefs(new LocString("cards", promptKey), selectCount)
         {
             Cancelable = false,
             RequireManualConfirmation = false
         };
         var selected = await CardSelectCmd.FromSimpleGrid(ctx, pairs.Select(pair => pair.Card).ToList(), player, prefs);
-        var chosen = selected.FirstOrDefault();
-        if (chosen is null)
-            return null;
-
-        foreach (var pair in pairs)
+        foreach (var chosen in selected)
         {
-            if (ReferenceEquals(pair.Card, chosen))
-                return pair.Planting;
+            foreach (var pair in pairs)
+            {
+                if (ReferenceEquals(pair.Card, chosen))
+                {
+                    result.Add(pair.Planting);
+                    break;
+                }
+            }
         }
 
-        return null;
+        return result;
     }
 
     /// <summary>把栽培牌库中所有牌的剩余回合 +n（延缓）。</summary>

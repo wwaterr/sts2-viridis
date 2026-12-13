@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Interop.AutoRegistration;
+using STS2RitsuLib.Scaffolding.Content;
 using Viridis.Cultivate;
 using Viridis.Hype;
 using Viridis.Pools;
@@ -99,6 +100,9 @@ public sealed class FruitSmash : PlaceholderArtCard, IHypeCard
 public sealed class Overwater : PlaceholderArtCard
 {
     public Overwater() : base(2, CardType.Power, CardRarity.Rare, TargetType.Self) { }
+
+    public override CardAssetProfile AssetProfile =>
+        new(PortraitPath: $"{ModEntry.ResPath}/images/cards/overwater.ctex");
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
@@ -233,6 +237,9 @@ public sealed class FullGreen : PlaceholderArtCard, IHypeCard
 public sealed class Day0 : PlaceholderArtCard
 {
     public Day0() : base(0, CardType.Skill, CardRarity.Rare, TargetType.Self) { }
+
+    public override CardAssetProfile AssetProfile =>
+        new(PortraitPath: $"{ModEntry.ResPath}/images/cards/day0.ctex");
 
     public override IEnumerable<CardKeyword> CanonicalKeywords =>
         base.CanonicalKeywords.Append(CardKeyword.Exhaust);
