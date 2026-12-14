@@ -1,12 +1,12 @@
 # 小松绿 Viridis
 
-小松绿是《杀戮尖塔 2》的自定义角色。她的战斗围绕“栽培”展开：把牌放进栽培区，等几个回合后收获一张更强的牌。当前版本 **0.3.1**，包含 111 张卡牌（其中 18 张先古牌）、专属遗物、药水和战斗界面，支持简体中文与英文。
+小松绿是《杀戮尖塔 2》的自定义角色。她的战斗围绕“栽培”展开：把牌放进栽培区，等几个回合后收获一张更强的牌。当前版本 **0.3.1**，主版本包含 111 张卡牌（其中 18 张先古牌），B 版分支包含 143 张卡牌，支持简体中文与英文。
 
 ## 直接安装（测试者）
 
-仓库内保留了一份当前构建的可安装副本：[`dist/Viridis`](dist/Viridis)。把整个 `Viridis` 文件夹复制到游戏目录的 `mods` 下即可，不需要自己编译。每次运行 `mods/Viridis/build.ps1` 都会同步更新这份文件（开发时可用 `-NoStage` 跳过）。
+仓库内保留了一份当前构建的可安装副本：[`dist/Viridis`](dist/Viridis)。把整个 `Viridis` 文件夹复制到游戏目录的 `mods` 下即可，不需要自己编译。每次运行 `mods/Viridis/build.ps1` 都会同步更新这份文件，开发时可用 `-NoStage` 跳过。
 
-111 张牌中，71 张已接入专属插画，40 张暂时使用占位图。小松绿在战斗中持铲待机，攻击时向前平刺。
+主版本 111 张牌中，68 张已接入第一套专属插画，43 张暂时使用占位图；设置里还可以切换到“梗图卡绘”套装，目前有 13 张。
 
 ## 当前内容
 
@@ -14,28 +14,25 @@
 - **同接**：回合内每打出一张牌增加 1 点，回合结束时清零。部分卡牌和状态会围绕同接产生伤害、能量或金币。
 - **关键词**：卡面描述里的金色词条可以在卡牌悬浮提示中查看说明，包括栽培、生长、同接、考子、反踩、串子、枯萎、裸子植物等。
 - **角色配套**：专属初始遗物、欧洛巴斯升级遗物、药水、卡池、角色选择界面和战斗能量球。
+- **卡绘套装**：模组设置里可以在第一套卡绘和“梗图卡绘”之间切换；两套都缺图时使用占位图。
 - **本地化**：简体中文与英文文本同步维护；新增文本通过 `tools/check_loc.py` 校验键名对齐。
 
-当前构建与本地化检查通过，实机回归仍在持续进行。
-
-## 安装测试包
-
-可直接使用仓库内的 [`dist/Viridis`](dist/Viridis)，它由构建脚本同步生成；也可以自行运行 `mods/Viridis/build.ps1` 生成。
-
-当前构建环境为 Windows、游戏 **v0.114.0**、RitsuLib **0.6.16**。游戏为 0.114 时需要使用 RitsuLib 0.6.16 或更新版本；0.6.15 的关键补丁不兼容 0.114。清单中的最低游戏版本仍为 0.113.0。
+## 安装
 
 1. 在 Steam 创意工坊订阅并启用 [RitsuLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3747602295)。
-2. 退出游戏。在 Steam 中打开游戏的「浏览本地文件」，把测试包里的整个 `Viridis` 文件夹放到游戏目录的 `mods` 文件夹下。
+2. 退出游戏。在 Steam 中打开游戏的「浏览本地文件」，把 [`dist/Viridis`](dist/Viridis) 里的整个 `Viridis` 文件夹放到游戏目录的 `mods` 文件夹下。
 3. 确认 `mods/Viridis/` 下直接放着 `Viridis.dll`、`ViridisMain.dll`、`ViridisB.dll`、`ViridisMain.pck`、`ViridisB.pck` 和 `Viridis.json`。更新旧版时这些文件一起替换。
 4. 启动游戏，在模组列表启用 Viridis。
-5. 在游戏的模组设置里打开「小松绿 Viridis → 版本选择」，选择主版本或 B 版分支。切换后需要重启游戏。
+5. 在游戏的模组设置里打开「小松绿 Viridis → 版本选择」，选择主版本或 B 版分支，切换后重启游戏。
+
+RitsuLib 版本按游戏版本选择：游戏 0.114 使用 RitsuLib 0.6.16 或更新版本；游戏 0.115 使用 RitsuLib 0.6.21 或更新版本。0.6.15 的关键补丁不兼容 0.114，不要继续使用。模组清单里的最低游戏版本仍为 0.113.0。
 
 ## 主版本与 B 版分支
 
-模组自带两套内容：主版本保留当前稳定卡池；B 版分支包含另一套卡池、事件、卡图和音效。两套内容使用同一角色与卡牌 ID，启动时只会加载其中一套，不会同时注册。
+模组自带两套内容。主版本是当前维护的 111 张卡池；B 版分支是 143 张卡池，包含另一套卡牌、事件、卡图和音效。两套内容使用同一角色与卡牌 ID，启动时只会加载其中一套，不会同时注册。
 
-- 在模组设置中切换版本，配置写入 `mods/Viridis/ViridisMode.cfg`，重启游戏后生效。
-- 主版本适合继续现有存档；B 版删改卡牌较多，切换后建议新建存档。切回主版本时，B 版存档可能无法继续。
+- 在模组设置里切换版本，配置写入 `mods/Viridis/ViridisMode.cfg`，重启游戏后生效；默认是主版本。
+- 主版本适合继续现有存档。B 版删改卡牌较多，切换后建议新建存档；切回主版本时，B 版存档可能无法继续。
 - 两个版本共用 `Viridis.json`、加载器 DLL 和设置页；资源分别放在 `ViridisMain.pck` 与 `ViridisB.pck` 中。
 
 ## 第一次玩小松绿
@@ -47,15 +44,16 @@
 
 完整的栽培规则、特殊产物和卡牌设计可查阅[栽培机制说明](design/栽培机制Spec.md)和[小松绿卡牌设计手册](design/小松绿-卡牌设计手册.md)。
 
-## 已知问题
+## 当前状态与已知问题
 
+- 0.3.1 安装包是用当前游戏 **v0.115.0**、RitsuLib **0.6.21** 环境构建的，但 0.115 的实机回归尚未完成；使用前请先更新 RitsuLib 并自行确认。
 - `characters.json` 仍缺少四个称谓相关键，个别事件文本中的角色称谓可能直接显示为本地化键名。相关字段见[角色文本](mods/Viridis/assets/localization/zhs/characters.json)。
 - 角色文本中的初始牌组修改器仍写着“以 10 张空白卡开始”，当前初始牌组已不是这个配置，后续需要同步修正。
-- 0.3.1 的实机回归尚未全部完成；卡图、动画、多人目标和部分状态图标仍在逐项确认。
+- 卡图、动画、多人目标和部分状态图标仍在逐项确认；B 版的卡画与音效也属于测试内容。
 
 ## 从源码构建
 
-在 Windows 上准备 PowerShell 7、PATH 中的 .NET 9 SDK、Python 3，以及游戏和 RitsuLib。构建脚本需要显式传入游戏数据目录、RitsuLib 目录和游戏 mods 目录。
+在 Windows 上准备 PowerShell、PATH 中的 .NET 9 SDK、Python 3，以及游戏和 RitsuLib。构建脚本需要显式传入游戏数据目录、RitsuLib 目录和游戏 mods 目录。
 
 ```powershell
 $steamApps = Read-Host 'Steam 库的 steamapps 文件夹'
@@ -68,7 +66,9 @@ python tools/check_loc.py
   -ModsDir (Join-Path $gameDir 'mods')
 ```
 
-`-Deploy` 会把加载器、两套内容 DLL、两份 PCK 和清单复制到游戏的 `mods/Viridis/`。只构建时可省略该参数：加载器输出到 `mods/Viridis/bin/Release/net9.0/`，主版本与 B 版 DLL 分别输出到 `mods/Viridis/bin/Main/`、`mods/Viridis/bin/B/`，PCK 输出到 `mods/Viridis/bin/`。
+`build.ps1` 会构建加载器、主版本和 B 版，打包两份 PCK，并默认把六个运行文件同步到 [`dist/Viridis`](dist/Viridis)。开发时加 `-NoStage` 可以只构建、不更新安装包；加 `-Deploy` 会同时把文件复制到游戏的 `mods/Viridis/`。加载器输出到 `mods/Viridis/bin/Release/net9.0/`，主版本与 B 版 DLL 分别输出到 `mods/Viridis/bin/Main/`、`mods/Viridis/bin/B/`，PCK 输出到 `mods/Viridis/bin/`。
+
+如果 .NET 不在 PATH 中，可以设置 `$env:STS2_DOTNET` 指向 `dotnet.exe`；工作区根目录的 `global.json` 可能锁定 SDK 版本，必要时从工作区外执行构建。
 
 ## 开发与美术资料
 
@@ -77,15 +77,16 @@ python tools/check_loc.py
 | 修改主版本卡牌、遗物、药水或栽培结算 | [主版本源码](mods/Viridis.Main/) |
 | 修改 B 版分支内容 | [B 版源码](mods/Viridis.B/) |
 | 修改加载器、版本选择或公共设置 | [加载器源码](mods/Viridis/) |
+| 预览卡牌、卡图、音效与批次草稿 | [Card Studio](tools/card_studio/) · `start_card_studio.ps1` |
 | 调整卡图、头像、地图标记和 UI 图标 | [图片尺寸与接入步骤](design/IMAGE_ASSETS.md) |
 | 修改持铲动作，从关键帧重建游戏资源 | [战斗动画制作说明](mods/Viridis/art_source/characters/viridis/shovel-fullbody/README.md) |
 | 查阅游戏数据或定位原版参考图 | [调研资料](refs/README.md) · [美术索引](ART_INDEX.md) |
 | 查阅栽培规则与卡牌设计 | [栽培机制说明](design/栽培机制Spec.md) · [卡牌设计手册](design/小松绿-卡牌设计手册.md) |
 
-改动通过 PR 合入 `main`。CI 校验清单和本地化，并打包、检查 PCK；Release DLL 需要本机游戏和 RitsuLib 程序集才能构建。提交时保留源文件，构建生成的 DLL、PCK 和测试包留在本地。提取的游戏原画与反编译源码仅供本地开发参考，请勿传播。
+改动通过 PR 合入 `main`。提交前运行 `python tools/check_loc.py` 和 `build.ps1`，确认本地化、双版本构建与 `dist/Viridis` 同步；Release DLL 需要本机游戏和 RitsuLib 程序集才能构建。提交时保留源文件；构建生成的 DLL、PCK 和测试包由构建脚本统一生成，不要手工修改 `dist`。提取的游戏原画与反编译源码仅供本地开发参考，请勿传播。
 
 ## 版本记录
 
-- **0.3.1**：主版本与 B 版分支隔离，加入游戏内模式切换；工作台支持双版本源码；第二套卡绘改名为“梗图卡绘”，调整部分卡图所属套装。
+- **0.3.1**：主版本与 B 版分支隔离，加入游戏内模式切换；新增 `dist/Viridis` 直接安装包；工作台支持双版本源码；第二套卡绘改名为“梗图卡绘”，调整部分卡图所属套装。
 - **0.3.0**：卡池重构，扩充先古牌与关键词体系，加入同接和直播相关机制，补齐中英文文案、状态图标、战斗界面与卡图。
 - **0.2.1**：早期公开版本。
