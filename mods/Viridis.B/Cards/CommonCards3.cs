@@ -209,7 +209,7 @@ public sealed class SingAnywhere : PlaceholderArtCard
             return;
 
         var melody = combatState.CreateCard<HeavenlyMelody>(play.Player);
-        PileType pile = Random.Shared.Next(3) switch
+        PileType pile = play.Player.RunState.Rng.Niche.NextInt(3) switch
         {
             0 => PileType.Draw,
             1 => PileType.Hand,

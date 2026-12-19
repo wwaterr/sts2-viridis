@@ -87,12 +87,9 @@ public sealed class ViridisCharacter
     /// <summary>确保出现在原版选人界面（而不是只出现在 MOD 专属入口）。</summary>
     public override bool HideFromVanillaCharacterSelect => false;
 
-    /// <summary>
-    /// 初始遗物：选人界面会读取 StartingRelics[0] 做预览，
-    /// 为空会抛 ArgumentOutOfRange。暂借用原版"燃烧之血"占位。
-    /// </summary>
-    protected override IEnumerable<Type> StartingRelicTypes
-        => new[] { typeof(Viridis.Relics.GardeningTools) };
+    /// <summary>沿用原有模型解析方式，选人预览和开局均提供一件园丁手套。</summary>
+    protected override IEnumerable<MegaCrit.Sts2.Core.Models.RelicModel> LocalStartingRelics
+        => ResolveModels<MegaCrit.Sts2.Core.Models.RelicModel>(new[] { typeof(Viridis.Relics.GardeningTools) });
 
     public override List<string> GetArchitectAttackVfx() => new();
 }

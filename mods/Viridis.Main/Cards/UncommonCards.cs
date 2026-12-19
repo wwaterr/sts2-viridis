@@ -207,7 +207,7 @@ public sealed class LeafWhirl : CultivateCard
         if (discard is null || discard.Count == 0)
             return;
 
-        var card = discard[Random.Shared.Next(discard.Count)];
+        var card = discard[play.Player.RunState.Rng.CombatCardSelection.NextInt(discard.Count)];
         await CardPileCmd.Add(card, PileType.Hand);
         card.EnergyCost.SetUntilPlayed(0);
     }

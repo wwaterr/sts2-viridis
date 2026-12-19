@@ -298,9 +298,9 @@ public sealed class MoeRadioStream : PlaceholderArtCard, IHypeCard
 
         for (var i = 0; i < HypeSystem.GetAmount(play.Player); i++)
         {
-            var target = enemies[Random.Shared.Next(enemies.Count)];
+            var target = enemies[play.Player.RunState.Rng.CombatTargets.NextInt(enemies.Count)];
             var amount = 1m;
-            switch (Random.Shared.Next(3))
+            switch (play.Player.RunState.Rng.Niche.NextInt(3))
             {
                 case 0:
                     await Apply<FrailPower>(ctx, play, target, amount);

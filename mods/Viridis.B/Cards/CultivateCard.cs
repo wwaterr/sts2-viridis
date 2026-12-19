@@ -77,7 +77,7 @@ public abstract class CultivateCard : ModCardTemplate
     public virtual decimal PermanentDamageValue => 0m;
 
     /// <summary>当前栽培区中的牌数。</summary>
-    protected static int Pile(CardPlay play) => CultivateSystem.PileCount(play.Player);
+    protected new static int Pile(CardPlay play) => CultivateSystem.PileCount(play.Player);
 
     protected async Task Hit(PlayerChoiceContext ctx, CardPlay play, Creature target, decimal amount, int hits = 1)
     {

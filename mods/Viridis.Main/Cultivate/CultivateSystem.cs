@@ -185,7 +185,7 @@ public static class CultivateSystem
         if (power is null || power.Pending.Count == 0)
             return false;
 
-        var planting = target ?? power.Pending[Random.Shared.Next(power.Pending.Count)];
+        var planting = target ?? power.Pending[player.RunState.Rng.CombatCardSelection.NextInt(power.Pending.Count)];
         if (!power.Pending.Remove(planting))
             return false;
 
@@ -351,7 +351,7 @@ public static class CultivateSystem
         if (candidates.Count == 0)
             return 0;
 
-        var src = candidates[Random.Shared.Next(candidates.Count)];
+        var src = candidates[player.RunState.Rng.CombatCardSelection.NextInt(candidates.Count)];
         var copy = new Planting(src.SourceId, src.TargetRarity, 1, src.Count, src.SourceRarity, src.Upgraded, src.Title);
         power.Pending.Add(copy);
         CultivatePileUI.Refresh(player);
@@ -731,11 +731,15 @@ public static class CultivateSystem
         var harvestBonus = player.Creature?.GetPower<FarmerFormPower>()?.Amount ?? 0;
         foreach (var p in crops.Where(p => !p.Permanent && p.TurnsLeft <= 0).ToList())
         {
-            if (!power.Pending.Remove(p))
+            // Keep the crop out of nested harvests until this attempt is complete.
+            int index = power.Pending.IndexOf(p);
+            if (index < 0)
                 continue;
-            for (int i = 0; i < p.Count + harvestBonus; i++)
+            power.Pending.RemoveAt(index);
+            p.RemainingHarvest ??= p.Count + harvestBonus;
+            while (p.RemainingHarvest > 0)
             {
-                // 钩子里抛异常会直接搞死战斗循环，必须自己吞掉
+                int before = p.RemainingHarvest.Value;
                 try
                 {
                     await HarvestOne(ctx, player, p);
@@ -743,6 +747,13 @@ public static class CultivateSystem
                 catch (Exception e)
                 {
                     Log.Error($"[Cultivate] harvest failed: {e}");
+                }
+
+                // A failed delivery must not spin or apply the yield bonus a second time.
+                if (p.RemainingHarvest == before)
+                {
+                    power.Pending.Insert(Math.Min(index, power.Pending.Count), p);
+                    break;
                 }
             }
         }
@@ -754,7 +765,7 @@ public static class CultivateSystem
     {
         var canonical = p.SourceRarity == CardRarity.Ancient
             ? ModelDb.GetByIdOrNull<CardModel>(p.SourceId)
-            : Pick(p.TargetRarity, p.X, p.SourceRarity == CardRarity.Curse);
+            : Pick(player, p.TargetRarity, p.X, p.SourceRarity == CardRarity.Curse);
 
         if (canonical is null)
         {
@@ -802,14 +813,31 @@ public static class CultivateSystem
         if (!handHasRoom)
             Log.Info($"[Cultivate] hand full ({hand?.Cards.Count}/{CardPile.MaxCardsInHand}) -> overflow to discard");
 
-        await CardPileCmd.AddGeneratedCardToCombat(card, dest, player);
+        try
+        {
+            var result = await CardPileCmd.AddGeneratedCardToCombat(card, dest, player);
+            if (!result.success)
+            {
+                Log.Warn($"[Cultivate] delivery rejected: {card.Id}");
+                return;
+            }
+        }
+        catch
+        {
+            // A downstream hook may throw after the engine has already inserted the card.
+            if (card.Pile is not null)
+                p.RemainingHarvest--;
+            throw;
+        }
+        // Commit the primary card before optional bonuses or listeners can throw.
+        p.RemainingHarvest--;
         Log.Info($"[Cultivate] harvested {card.Id} (X={p.X}, target={p.TargetRarity}, pile={dest})");
 
         // 世界树：额外获得 1 张同稀有度的牌
         if (player.Creature?.GetPower<WorldTreePower>() is not null)
         {
             bool statusExtra = canonical.Rarity == CardRarity.Status;
-            var extra = Pick(canonical.Rarity, p.X, statusExtra) ?? Pick(canonical.Rarity, p.X, statusExtra);
+            var extra = Pick(player, canonical.Rarity, p.X, statusExtra) ?? Pick(player, canonical.Rarity, p.X, statusExtra);
             if (extra is not null && combat.CreateCard(extra, player) is { } extraCard)
             {
                 await CardPileCmd.AddGeneratedCardToCombat(extraCard, PileType.Hand, player);
@@ -845,7 +873,7 @@ public static class CultivateSystem
             yield return c;
     }
 
-    private static CardModel? Pick(CardRarity? rarity, int x, bool statusOnly)
+    private static CardModel? Pick(Player player, CardRarity? rarity, int x, bool statusOnly)
     {
         // X 费可作材料，普通收获的同费池和回退池都只给固定费用的牌。
         var all = Pool(statusOnly).Where(c => c.Rarity == rarity && !c.EnergyCost.CostsX).ToList();
@@ -856,7 +884,7 @@ public static class CultivateSystem
 
         var exact = source.Where(c => c.EnergyCost.Canonical == x).ToList();
         if (exact.Count > 0)
-            return exact[Random.Shared.Next(exact.Count)];
+            return exact[player.RunState.Rng.CombatCardSelection.NextInt(exact.Count)];
 
         // 回退：从 X-1 开始逐级向下，只接受更低费用
         for (int fallbackCost = x - 1; fallbackCost >= 0; fallbackCost--)
@@ -866,7 +894,7 @@ public static class CultivateSystem
                 continue;
 
             Log.Info($"[Cultivate] no {rarity} card with cost {x}, falling back to cost {fallbackCost}");
-            return lower[Random.Shared.Next(lower.Count)];
+            return lower[player.RunState.Rng.CombatCardSelection.NextInt(lower.Count)];
         }
 
         return null;
@@ -892,6 +920,7 @@ public sealed class Planting
     public CardRarity SourceRarity { get; }
     public int X { get; }
     public int Count { get; }
+    internal int? RemainingHarvest { get; set; }
     public bool Upgraded { get; }
     public string Title { get; }
     public int TurnsLeft { get; set; }

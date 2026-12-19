@@ -249,10 +249,11 @@ public sealed class FlowerBudPower : CultivatePowerBase
     public bool CountHarvested { get; set; }
     private int _harvested;
 
-    public override async Task OnHarvested(PlayerChoiceContext ctx, Player player, CardModel card)
+    public override Task OnHarvested(PlayerChoiceContext ctx, Player player, CardModel card)
     {
         if (CountHarvested && player == Owner.Player)
             _harvested++;
+        return Task.CompletedTask;
     }
 
     public override async Task AfterPlayerTurnStartLate(PlayerChoiceContext ctx, Player player)
