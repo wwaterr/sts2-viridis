@@ -73,12 +73,8 @@
 
       <select id="filterPool" aria-label="所属卡池">
         <option value="ALL">全部牌池</option>
-        <option value="POOL1">牌池 1（主支）</option>
-        <option value="POOL2">牌池 2（修改支）</option>
-        <option value="BOTH">同时在池 1 &amp; 2</option>
-        <option value="ONLY_POOL1">仅牌池 1</option>
-        <option value="ONLY_POOL2">仅牌池 2</option>
-        <option value="NEITHER">均不在（衍生/停用）</option>
+        <option value="POOL2">B 版池内</option>
+        <option value="NEITHER">B 版池外</option>
       </select>
 
       <select id="filterReview" aria-label="评审状态">
@@ -281,11 +277,10 @@
           <!-- Dual-pool control: Pool 1 (Main) & Pool 2 (Rework) -->
           <div class="pool-control-box">
             <div class="pool-control-head">
-              <span>双牌池归属（牌池 1 主支 / 牌池 2 修改支）</span>
+              <span>牌池归属</span>
               <span class="pool-ref-badge" id="inspRefSummary"></span>
             </div>
             <div class="pool-radio-row" id="poolTargetRow">
-              <button type="button" class="pool-btn" id="btnPool1Toggle" data-pool-idx="1">牌池 1（主支）</button>
               <button type="button" class="pool-btn" id="btnPool2Toggle" data-pool-idx="2">牌池 2（修改支）</button>
             </div>
             <div class="pool-hint" id="poolTargetHint"></div>
@@ -370,15 +365,11 @@
           <label>费用（支持升级变费写法）
             <input type="text" id="ncCost" placeholder="如 1 / 0 / X / 【2】（1）" value="1" />
           </label>
-          <label>所属卡池（可多选，不勾选则归入衍生池）
-            <div class="pool-radio-row" style="margin-top:4px;">
-              <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;">
-                <input type="checkbox" id="ncInPool1" /> 牌池 1（主支）
-              </label>
-              <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;">
-                <input type="checkbox" id="ncInPool2" checked /> 牌池 2（修改支）
-              </label>
-            </div>
+          <label>拟新增卡牌的注册类型（交给开发者实现）
+            <select id="ncPool">
+              <option value="ViridisCardPool">角色卡池</option>
+              <option value="TokenCardPool">衍生牌</option>
+            </select>
           </label>
           <label>稀有度
             <select id="ncRarity">
@@ -511,7 +502,7 @@
         </label>
         <div class="result-actions">
           <button class="btn btn-primary" id="btnCopyPrompt">📋 复制智能体执行指令</button>
-          <button class="btn btn-secondary" id="btnApplyArtNow">🎨 立即在本机转换接入第一/二套卡绘</button>
+          <button class="btn btn-secondary" id="btnApplyArtNow">🎨 应用本批资源和牌池调整</button>
         </div>
       </div>
 

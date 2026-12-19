@@ -77,14 +77,19 @@ def _apply_paths(mode: str) -> None:
 
 
 def set_mode(mode: str) -> str:
-    value = "b" if str(mode).strip().lower() == "b" else "main"
+    value = mode.strip().lower()
+    if value not in ("main", "b"):
+        raise ValueError("未知工作台版本")
+    STUDIO_MODE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    tmp = STUDIO_MODE_PATH.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"mode": value}), encoding="utf-8")
+    tmp.replace(STUDIO_MODE_PATH)
     _apply_paths(value)
-    try:
-        STUDIO_MODE_PATH.parent.mkdir(parents=True, exist_ok=True)
-        STUDIO_MODE_PATH.write_text(json.dumps({"mode": value}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    except Exception:
-        pass
     return value
+
+
+def local_dir() -> Path:
+    return STUDIO_DATA_DIR / "local" / MODE
 
 
 def current_mode() -> str:
@@ -399,23 +404,24 @@ def resolve_set1_art(class_name: str, base_class: str, body: str) -> tuple[str, 
     """Return (relative_ctex_path_from_repo, is_placeholder, stem_name_for_set1)."""
     snake = to_snake_lower(class_name)
 
+    prefix = ASSETS_CARDS_SET1.relative_to(REPO_ROOT).as_posix()
     # Check explicit AssetProfile override inside class body
     m = re.search(r'AssetProfile\s*=>\s*new\([^)]*images/cards/([^"\s)]+\.ctex)', body)
     if m:
         fname = m.group(1)
         is_ph = "placeholder" in fname
         if not is_ph:
-            return f"mods/Viridis/assets/images/cards/{fname}", False, Path(fname).stem
+            return f"{prefix}/{fname}", False, Path(fname).stem
 
     # Even PlaceholderArtCard / AncientPlaceholderArtCard automatically resolve images/cards/<snake>.ctex
     # via CardArtSetPortraitPathPatch once a Set 1 .ctex is added!
     candidate = ASSETS_CARDS_SET1 / f"{snake}.ctex"
     if candidate.is_file():
-        return f"mods/Viridis/assets/images/cards/{snake}.ctex", False, snake
+        return f"{prefix}/{snake}.ctex", False, snake
 
     if base_class == "AncientPlaceholderArtCard":
-        return "mods/Viridis/assets/images/cards/card_placeholder_ancient.ctex", True, snake
-    return "mods/Viridis/assets/images/cards/card_placeholder.ctex", True, snake
+        return f"{prefix}/card_placeholder_ancient.ctex", True, snake
+    return f"{prefix}/card_placeholder.ctex", True, snake
 
 
 def load_sfx_meta() -> dict[str, dict[str, Any]]:
@@ -450,28 +456,33 @@ def load_card_pools() -> tuple[set[str], set[str]]:
         return set(), set()
 
 
-def save_card_pools(pool1: set[str], pool2: set[str]) -> None:
-    CARD_POOLS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    payload = {
-        "pool1": sorted(pool1),
-        "pool2": sorted(pool2),
-    }
-    CARD_POOLS_PATH.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+def plan_pool_changes(items: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Only B reads pool2. An empty list would silently turn filtering off."""
+    edits = [it for it in items if it.get("pool2_target") is not None]
+    if any(it.get("pool1_target") is not None for it in items) or (edits and MODE != "b"):
+        raise ValueError("主版按代码注册，只有 B 版支持调整 pool2。")
+    if not edits:
+        return None
+    if not CARD_POOLS_PATH.is_file():
+        raise ValueError("缺少 B 版牌池配置，不能从空集合重建。")
+    data = json.loads(CARD_POOLS_PATH.read_text(encoding="utf-8"))
+    if not isinstance(data.get("pool2"), list) or not data["pool2"]:
+        raise ValueError("B 版牌池为空或格式异常，游戏会放行全部卡牌。")
+    pool = set(data["pool2"])
+    for item in edits:
+        if type(item["pool2_target"]) is not bool:
+            raise ValueError("牌池操作必须为布尔值")
+        (pool.add if item["pool2_target"] else pool.discard)(item["class_name"])
+    if not pool:
+        raise ValueError("不能清空 B 版牌池，否则游戏会放行全部卡牌。")
+    data["pool2"] = sorted(pool)
+    return data
 
 
-def set_card_pool_membership(class_name: str, pool1_target: bool | None = None, pool2_target: bool | None = None) -> dict[str, Any]:
-    """Update Pool 1 / Pool 2 membership for a card in assets/data/card_pools.json."""
-    p1, p2 = load_card_pools()
-    if pool1_target is True:
-        p1.add(class_name)
-    elif pool1_target is False:
-        p1.discard(class_name)
-    if pool2_target is True:
-        p2.add(class_name)
-    elif pool2_target is False:
-        p2.discard(class_name)
-    save_card_pools(p1, p2)
-    return {"class_name": class_name, "in_pool1": class_name in p1, "in_pool2": class_name in p2}
+def save_pool_changes(data: dict[str, Any]) -> None:
+    tmp = CARD_POOLS_PATH.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(CARD_POOLS_PATH)
 
 
 def find_active_card_sfx(snake_name: str, meta: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
@@ -914,8 +925,8 @@ def remove_card_sfx(snake_name: str) -> dict[str, Any]:
 
 
 def export_catalog_snapshot() -> Path:
-    """Write live card catalog snapshot into studio_data/catalog_snapshot.json."""
-    STUDIO_DATA_DIR.mkdir(parents=True, exist_ok=True)
+    """Write live card catalog snapshot into studio_data/local/<mode>/catalog_snapshot.json."""
+    local_dir().mkdir(parents=True, exist_ok=True)
     cards = load_cards_catalog()
     payload = {
         "generated_at": now_iso(),
@@ -923,6 +934,6 @@ def export_catalog_snapshot() -> Path:
         "set2_count": sum(1 for c in cards if c["art"]["has_set2"]),
         "cards": cards,
     }
-    out = STUDIO_DATA_DIR / "catalog_snapshot.json"
+    out = local_dir() / "catalog_snapshot.json"
     out.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     return out

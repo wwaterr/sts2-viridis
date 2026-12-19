@@ -17,6 +17,8 @@ import os
 import re
 import shutil
 import subprocess
+import uuid
+from functools import wraps
 import sys
 import threading
 import traceback
@@ -36,7 +38,8 @@ if str(STUDIO_DIR) not in sys.path:
     sys.path.insert(0, str(STUDIO_DIR))
 
 from apply_batch import (  # noqa: E402
-    INDEX_PATH,
+    apply_resources,
+    validate_batch,
     SUBMISSIONS_DIR,
     load_index,
     sync_index_entry,
@@ -44,35 +47,34 @@ from apply_batch import (  # noqa: E402
 import catalog  # noqa: E402
 from catalog import (  # noqa: E402
     ANCIENT_ART_SIZE,
-    ART_SOURCE_SET2,
-    ASSETS_AUDIO_CARDS,
-    ASSETS_CARDS_SET1,
-    ASSETS_CARDS_SET2,
-    CARD_POOLS_PATH,
-    CARDS_DIR,
-    LOC_ENG_CARDS,
-    LOC_ZHS_CARDS,
     NORMAL_ART_SIZE,
     REPO_ROOT,
-    SFX_META_PATH,
-    STUDIO_DATA_DIR,
     SUPPORTED_SFX_EXTS,
     decode_ctex_to_webp_bytes,
     export_catalog_snapshot,
-    install_card_art,
-    install_card_sfx,
     load_cards_catalog,
     now_iso,
-    remove_card_art,
-    remove_card_sfx,
     render_image_to_target,
-    set_card_pool_membership,
 )
 
-DRAFTS_PATH = STUDIO_DATA_DIR / "drafts.json"
-STAGING_ART_DIR = STUDIO_DATA_DIR / "staging_art"
-STAGING_SFX_DIR = STUDIO_DATA_DIR / "staging_sfx"
 MAX_SFX_BYTES = 10 * 1024 * 1024
+_REQUEST_LOCK = threading.RLock()
+
+
+def mode_bound(handler):
+    """Keep requests and mode changes serialized, including across browser tabs."""
+    @wraps(handler)
+    def guarded(self):
+        query = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+        requested = self.headers.get("X-Studio-Mode") or query.get("studio", [None])[0]
+        with _REQUEST_LOCK:
+            if (requested or self.command != "GET") and requested != catalog.current_mode():
+                self.close_connection = True
+                self._send_json({"error": "版本已切换，请刷新工作台后重试。"}, HTTPStatus.CONFLICT)
+                return
+            return handler(self)
+    return guarded
+
 
 _CATALOG_LOCK = threading.Lock()
 _DRAFTS_LOCK = threading.Lock()
@@ -111,6 +113,7 @@ def _compute_catalog_fingerprint() -> tuple[Any, ...]:
     except OSError:
         pass
     return (
+        catalog.current_mode(),
         _safe_stat_sig(catalog.LOC_ZHS_CARDS),
         _safe_stat_sig(catalog.LOC_ENG_CARDS),
         _safe_stat_sig(catalog.SFX_META_PATH),
@@ -129,6 +132,8 @@ def get_catalog(
     force_refresh: bool = False, check_mtime: bool = False
 ) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]], list[dict[str, Any]]]:
     """Return cached (cards, by_class, cards_lite) without redundant C# reparsing."""
+    if _CATALOG_CACHE["cards"] and _CATALOG_CACHE["fingerprint"][0] != catalog.current_mode():
+        force_refresh = True
     if not force_refresh and _CATALOG_CACHE["cards"]:
         if not check_mtime:
             return (
@@ -187,7 +192,7 @@ SFX_CONTENT_TYPES = {
 
 def _find_staged_sfx(snake: str) -> Path | None:
     for ext in SUPPORTED_SFX_EXTS:
-        p = STAGING_SFX_DIR / f"{snake}{ext}"
+        p = (catalog.local_dir() / "staging_sfx") / f"{snake}{ext}"
         if p.is_file():
             return p
     return None
@@ -195,7 +200,7 @@ def _find_staged_sfx(snake: str) -> Path | None:
 
 def _clear_staged_sfx(snake: str) -> None:
     for ext in SUPPORTED_SFX_EXTS:
-        p = STAGING_SFX_DIR / f"{snake}{ext}"
+        p = (catalog.local_dir() / "staging_sfx") / f"{snake}{ext}"
         if p.is_file():
             p.unlink()
 
@@ -249,32 +254,26 @@ def sanitize_author_slug(author: str) -> str:
 
 
 def _load_drafts_store() -> dict[str, Any]:
-    if not DRAFTS_PATH.is_file():
+    path = catalog.local_dir() / "drafts.json"
+    if not path.is_file():
         return {"updated_at": now_iso(), "drafts": {}, "new_cards": {}}
-    try:
-        data = json.loads(DRAFTS_PATH.read_text(encoding="utf-8"))
-        if not isinstance(data, dict):
-            return {"updated_at": now_iso(), "drafts": {}, "new_cards": {}}
-        return {
-            "updated_at": data.get("updated_at", now_iso()),
-            "drafts": data.get("drafts", {}) if isinstance(data.get("drafts"), dict) else {},
-            "new_cards": data.get("new_cards", {}) if isinstance(data.get("new_cards"), dict) else {},
-        }
-    except Exception:
-        return {"updated_at": now_iso(), "drafts": {}, "new_cards": {}}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or not all(isinstance(data.get(k), dict) for k in ("drafts", "new_cards")):
+        raise ValueError("草稿格式异常，已保留原文件。")
+    return data
 
 
 def _save_drafts_store(drafts: dict[str, dict[str, Any]], new_cards: dict[str, dict[str, Any]]) -> None:
-    STUDIO_DATA_DIR.mkdir(parents=True, exist_ok=True)
+    catalog.local_dir().mkdir(parents=True, exist_ok=True)
     payload = {
         "updated_at": now_iso(),
         "drafts": drafts,
         "new_cards": new_cards,
     }
     raw = json.dumps(payload, ensure_ascii=False, indent=2)
-    tmp_path = DRAFTS_PATH.with_suffix(".json.tmp")
+    tmp_path = (catalog.local_dir() / "drafts.json").with_suffix(".json.tmp")
     tmp_path.write_text(raw, encoding="utf-8")
-    os.replace(tmp_path, DRAFTS_PATH)
+    os.replace(tmp_path, (catalog.local_dir() / "drafts.json"))
 
 
 def load_drafts() -> dict[str, dict[str, Any]]:
@@ -298,8 +297,8 @@ def save_new_cards(new_cards: dict[str, dict[str, Any]]) -> None:
 def _new_card_staged_paths(temp_id: str, target_set: str) -> tuple[Path, Path]:
     suffix = "set1" if target_set == "set1" else "set2"
     return (
-        STAGING_ART_DIR / f"{temp_id}_{suffix}_raw.png",
-        STAGING_ART_DIR / f"{temp_id}_{suffix}.png",
+        (catalog.local_dir() / "staging_art") / f"{temp_id}_{suffix}_raw.png",
+        (catalog.local_dir() / "staging_art") / f"{temp_id}_{suffix}.png",
     )
 
 
@@ -313,8 +312,8 @@ def decode_data_url(data_url: str) -> bytes:
 
 def _staged_paths(snake: str, target_set: str) -> tuple[Path, Path]:
     if target_set == "set1":
-        return STAGING_ART_DIR / f"{snake}_set1_raw.png", STAGING_ART_DIR / f"{snake}_set1.png"
-    return STAGING_ART_DIR / f"{snake}_raw.png", STAGING_ART_DIR / f"{snake}.png"
+        return (catalog.local_dir() / "staging_art") / f"{snake}_set1_raw.png", (catalog.local_dir() / "staging_art") / f"{snake}_set1.png"
+    return (catalog.local_dir() / "staging_art") / f"{snake}_raw.png", (catalog.local_dir() / "staging_art") / f"{snake}.png"
 
 
 def _has_draft_content(d: dict[str, Any]) -> bool:
@@ -339,6 +338,7 @@ def render_batch_markdown(batch: dict[str, Any]) -> str:
     lines: list[str] = [
         f"# Viridis Card Studio 阶段性修改提交 `{batch['batch_id']}`",
         "",
+        f"- **目标版本**：{batch.get('mode', '待确认')}",
         f"- **标题**：{batch.get('title') or '（未命名批次）'}",
         f"- **提交者**：{batch.get('author') or '（未署名）'}",
         f"- **提交时间**：{batch.get('created_at')}",
@@ -502,9 +502,26 @@ def create_submission_batch(
     slug = sanitize_author_slug(author_clean)
     ts_part = datetime.now().strftime("%Y%m%d_%H%M%S")
     batch_id = f"batch_{ts_part}_{slug}" if slug else f"batch_{ts_part}"
+    batch_id += f"_{catalog.current_mode()}_{uuid.uuid4().hex[:12]}"
     batch_art_dir = SUBMISSIONS_DIR / batch_id / "art"
     SUBMISSIONS_DIR.mkdir(parents=True, exist_ok=True)
 
+    # Validate selected drafts before archiving or clearing any of them.
+    for cls in target_keys:
+        if cls not in catalog_by_class:
+            raise ValueError(f"当前版本中不存在卡牌 {cls}")
+        snake = catalog_by_class[cls]["snake_name"]
+        for slot, field in (("set1", "art_set1_action"), ("set2", "art_action")):
+            if drafts[cls].get(field) == "set" and not _staged_paths(snake, slot)[0].is_file():
+                raise ValueError(f"{cls} 缺少 {slot} 原图，请重新上传。")
+        if drafts[cls].get("sfx_action") == "set" and not _find_staged_sfx(snake):
+            raise ValueError(f"{cls} 缺少暂存音效。")
+    for nid in target_new_ids:
+        for slot in ("set1", "set2"):
+            if new_cards_map[nid].get("has_art_" + slot) and not _new_card_staged_paths(nid, slot)[0].is_file():
+                raise ValueError(f"新卡 {nid} 缺少 {slot} 原图。")
+
+    batch_art_dir.parent.mkdir(exist_ok=False)
     items: list[dict[str, Any]] = []
     for cls in target_keys:
         draft = drafts[cls]
@@ -640,7 +657,8 @@ def create_submission_batch(
     if new_cards_list:
         default_title_parts.append(f"新增 {len(new_cards_list)} 张")
     batch: dict[str, Any] = {
-        "schema_version": 3,
+        "schema_version": 4,
+        "mode": catalog.current_mode(),
         "batch_id": batch_id,
         "title": title.strip() or f"阶段性提交（{' / '.join(default_title_parts) or f'{total_cnt} 张'}）",
         "author": author_clean,
@@ -651,13 +669,18 @@ def create_submission_batch(
         "new_cards": new_cards_list,
     }
 
+    validate_batch(batch, catalog_by_class)
     batch_json_path = SUBMISSIONS_DIR / f"{batch_id}.json"
     batch_md_path = SUBMISSIONS_DIR / f"{batch_id}.md"
-    batch_json_path.write_text(json.dumps(batch, ensure_ascii=False, indent=2), encoding="utf-8")
-    batch_md_path.write_text(render_batch_markdown(batch), encoding="utf-8")
+    with batch_md_path.open("x", encoding="utf-8") as out:
+        out.write(render_batch_markdown(batch))
+    with batch_json_path.open("x", encoding="utf-8") as out:
+        out.write(json.dumps(batch, ensure_ascii=False, indent=2))
     sync_index_entry(batch)
 
-    # Clear submitted drafts, new cards, and staging images/SFX
+    # Persist remaining drafts before retiring staged files.
+    _save_drafts_store({k: v for k, v in drafts.items() if k not in target_keys},
+                       {k: v for k, v in new_cards_map.items() if k not in target_new_ids})
     for cls in target_keys:
         card = catalog_by_class.get(cls)
         snake = card["snake_name"] if card else drafts[cls].get("snake_name", cls.lower())
@@ -671,10 +694,9 @@ def create_submission_batch(
         for p in (*_new_card_staged_paths(nid, "set1"), *_new_card_staged_paths(nid, "set2")):
             if p.is_file():
                 p.unlink()
-    _save_drafts_store(drafts, new_cards_map)
 
     agent_prompt = (
-        f"请读取并执行 Viridis Card Studio 提交的修改批次 `{batch_id}`"
+        f"请核对工作台版本为 {catalog.current_mode()}，读取并执行 Viridis Card Studio 提交的修改批次 `{batch_id}`"
         f"（文件：`studio_data/submissions/{batch_id}.json` / `.md`）。"
         f"请遵循 `tools/card_studio/AGENT_WORKFLOW.md` 完成卡牌调整（含卡池切换与新增卡牌）、"
         f"运行 `--apply-art {batch_id}` 更新第一套/第二套卡绘、"
@@ -691,6 +713,8 @@ def build_card_history_map() -> dict[str, list[dict[str, Any]]]:
         try:
             batch = json.loads(jpath.read_text(encoding="utf-8"))
         except Exception:
+            continue
+        if batch.get("mode") != catalog.current_mode():
             continue
         for it in batch.get("items", []):
             cls = it.get("class_name")
@@ -797,6 +821,7 @@ class CardStudioHandler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length)
         return json.loads(raw.decode("utf-8"))
 
+    @mode_bound
     def do_GET(self) -> None:
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
@@ -820,7 +845,7 @@ class CardStudioHandler(BaseHTTPRequestHandler):
                         "cards": cards_lite,
                         "drafts": store["drafts"],
                         "new_cards": store["new_cards"],
-                        "submissions": submissions.get("batches", []),
+                        "submissions": [b for b in submissions["batches"] if b["mode"] == catalog.current_mode()],
                         "card_history": build_card_history_map(),
                     }
                 )
@@ -855,7 +880,7 @@ class CardStudioHandler(BaseHTTPRequestHandler):
                 batch = json.loads(jpath.read_text(encoding="utf-8"))
                 md = mpath.read_text(encoding="utf-8") if mpath.is_file() else ""
                 agent_prompt = (
-                    f"请读取并执行 Viridis Card Studio 提交的修改批次 `{batch_id}`"
+                    f"请核对工作台版本为 {catalog.current_mode()}，读取并执行 Viridis Card Studio 提交的修改批次 `{batch_id}`"
                     f"（文件：`studio_data/submissions/{batch_id}.json` / `.md`）。"
                     f"请遵循 `tools/card_studio/AGENT_WORKFLOW.md` 完成卡牌调整、第一/二套卡绘及打出音效更新、验证构建并回写页面状态。"
                 )
@@ -943,7 +968,7 @@ class CardStudioHandler(BaseHTTPRequestHandler):
             return
 
         if kind == "set2":
-            png_path = ART_SOURCE_SET2 / f"{snake}.png"
+            png_path = catalog.ART_SOURCE_SET2 / f"{snake}.png"
             data = _get_cached_art_bytes(png_path, is_ctex=False)
             if data is not None:
                 self._send_bytes(data, "image/png", cache="public, max-age=3600")
@@ -1025,6 +1050,7 @@ class CardStudioHandler(BaseHTTPRequestHandler):
 
         self._send_empty(HTTPStatus.NOT_FOUND)
 
+    @mode_bound
     def do_PUT(self) -> None:
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
@@ -1041,6 +1067,9 @@ class CardStudioHandler(BaseHTTPRequestHandler):
                 with _DRAFTS_LOCK:
                     drafts = load_drafts()
                     existing = drafts.get(class_name, {})
+                    if body.get("pool2_target") is not None and card["pool"] != "ViridisCardPool":
+                        raise ValueError("衍生牌不能调整 B 版牌池")
+                    catalog.plan_pool_changes([dict(body, class_name=class_name)])
                     updated = {
                         "class_name": class_name,
                         "snake_name": card["snake_name"],
@@ -1115,17 +1144,20 @@ class CardStudioHandler(BaseHTTPRequestHandler):
             self._send_json({"error": "Not found"}, HTTPStatus.NOT_FOUND)
         except _CLIENT_DISCONNECT_ERRORS:
             return
+        except ValueError as ex:
+            self._send_json({"error": str(ex)}, HTTPStatus.BAD_REQUEST)
         except Exception as ex:
             traceback.print_exc(file=sys.stderr)
             self._send_json({"error": str(ex)}, HTTPStatus.INTERNAL_SERVER_ERROR)
 
+    @mode_bound
     def do_POST(self) -> None:
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         try:
             if path == "/api/mode":
                 body = self._read_json_body()
-                mode = catalog.set_mode(str(body.get("mode", "main")))
+                mode = catalog.set_mode(str(body.get("mode", "")))
                 _CATALOG_CACHE["cards"] = []
                 _CATALOG_CACHE["by_class"] = {}
                 _CATALOG_CACHE["cards_lite"] = []
@@ -1151,7 +1183,7 @@ class CardStudioHandler(BaseHTTPRequestHandler):
                 focus_y = float(body.get("focus_y", 0.5))
                 zoom = float(body.get("zoom", 1.0))
 
-                STAGING_ART_DIR.mkdir(parents=True, exist_ok=True)
+                (catalog.local_dir() / "staging_art").mkdir(parents=True, exist_ok=True)
                 snake = card["snake_name"]
                 raw_path, preview_path = _staged_paths(snake, target_set)
 
@@ -1289,9 +1321,9 @@ class CardStudioHandler(BaseHTTPRequestHandler):
 
                 volume_db = round(max(-24.0, min(12.0, float(body.get("volume_db", 0.0)))), 2)
                 snake = card["snake_name"]
-                STAGING_SFX_DIR.mkdir(parents=True, exist_ok=True)
+                (catalog.local_dir() / "staging_sfx").mkdir(parents=True, exist_ok=True)
                 _clear_staged_sfx(snake)
-                dst = STAGING_SFX_DIR / f"{snake}{ext}"
+                dst = (catalog.local_dir() / "staging_sfx") / f"{snake}{ext}"
                 dst.write_bytes(raw_bytes)
 
                 with _DRAFTS_LOCK:
@@ -1338,7 +1370,7 @@ class CardStudioHandler(BaseHTTPRequestHandler):
                     return
                 with _DRAFTS_LOCK:
                     new_cards = load_new_cards()
-                    temp_id = "new_" + datetime.now().strftime("%Y%m%d_%H%M%S_%f")[:18]
+                    temp_id = "new_" + uuid.uuid4().hex[:16]
                     entry = {
                         "temp_id": temp_id,
                         "title_zhs": title_zhs,
@@ -1377,7 +1409,7 @@ class CardStudioHandler(BaseHTTPRequestHandler):
                 raw_bytes = decode_data_url(body["data_url"])
                 is_ancient = nc_peek.get("rarity") == "Ancient"
                 target_size = ANCIENT_ART_SIZE if is_ancient else NORMAL_ART_SIZE
-                STAGING_ART_DIR.mkdir(parents=True, exist_ok=True)
+                (catalog.local_dir() / "staging_art").mkdir(parents=True, exist_ok=True)
                 raw_path, preview_path = _new_card_staged_paths(temp_id, target_set)
                 with Image.open(io.BytesIO(raw_bytes)) as src_im:
                     src_im.save(raw_path, format="PNG")
@@ -1421,81 +1453,8 @@ class CardStudioHandler(BaseHTTPRequestHandler):
                     self._send_json({"error": "Batch not found"}, HTTPStatus.NOT_FOUND)
                     return
                 batch = json.loads(jpath.read_text(encoding="utf-8"))
-                _, catalog_by_class, _ = get_catalog()
-                results: list[dict[str, Any]] = []
-                for item in batch.get("items", []):
-                    cls = item["class_name"]
-                    card = catalog_by_class.get(cls)
-                    snake = item.get("snake_name") or (card["snake_name"] if card else cls.lower())
-                    set1_stem = (card["art"].get("set1_stem") if card else None) or item.get("set1_stem") or snake
-                    is_ancient = bool(card["art"]["is_ancient_aspect"]) if card else bool(item.get("is_ancient_aspect"))
-
-                    if item.get("art_set1_action") == "set" and item.get("art_set1_file"):
-                        src1 = REPO_ROOT / item["art_set1_file"]
-                        if src1.is_file():
-                            crop1 = item.get("art_set1_crop") or {}
-                            r1 = install_card_art(
-                                src1,
-                                stem_name=set1_stem,
-                                art_set="set1",
-                                is_ancient=is_ancient,
-                                fit_mode=crop1.get("fit_mode", "cover"),
-                                focus_x=float(crop1.get("focus_x", 0.5)),
-                                focus_y=float(crop1.get("focus_y", 0.5)),
-                                zoom=float(crop1.get("zoom", 1.0)),
-                            )
-                            item["art_set1_applied"] = r1
-                            results.append(r1)
-                    elif item.get("art_set1_action") == "remove":
-                        r1 = remove_card_art(set1_stem, art_set="set1")
-                        item["art_set1_applied"] = r1
-                        results.append(r1)
-
-                    if item.get("art_action") == "set" and item.get("art_file"):
-                        src = REPO_ROOT / item["art_file"]
-                        if src.is_file():
-                            crop = item.get("art_crop") or {}
-                            r = install_card_art(
-                                src,
-                                stem_name=snake,
-                                art_set="set2",
-                                is_ancient=is_ancient,
-                                fit_mode=crop.get("fit_mode", "cover"),
-                                focus_x=float(crop.get("focus_x", 0.5)),
-                                focus_y=float(crop.get("focus_y", 0.5)),
-                                zoom=float(crop.get("zoom", 1.0)),
-                            )
-                            item["art_applied"] = r
-                            results.append(r)
-                    elif item.get("art_action") == "remove":
-                        r = remove_card_art(snake, art_set="set2")
-                        item["art_applied"] = r
-                        results.append(r)
-
-                    if item.get("sfx_action") == "set" and item.get("sfx_file"):
-                        src_sfx = REPO_ROOT / item["sfx_file"]
-                        if src_sfx.is_file():
-                            rs = install_card_sfx(
-                                src_sfx,
-                                snake_name=snake,
-                                volume_db=float(item.get("sfx_volume_db", 0.0)),
-                            )
-                            item["sfx_applied"] = rs
-                            results.append(rs)
-                    elif item.get("sfx_action") == "remove":
-                        rs = remove_card_sfx(snake)
-                        item["sfx_applied"] = rs
-                        results.append(rs)
-
-                    p1_t = item.get("pool1_target")
-                    p2_t = item.get("pool2_target")
-                    if p1_t is not None or p2_t is not None:
-                        rp = set_card_pool_membership(cls, pool1_target=p1_t, pool2_target=p2_t)
-                        item["pools_applied"] = rp
-                        results.append(rp)
-                jpath.write_text(json.dumps(batch, ensure_ascii=False, indent=2), encoding="utf-8")
+                results = apply_resources(jpath, batch)
                 get_catalog(force_refresh=True)
-                export_catalog_snapshot()
                 self._send_json({"ok": True, "applied_count": len(results), "results": results})
                 return
 
@@ -1508,6 +1467,7 @@ class CardStudioHandler(BaseHTTPRequestHandler):
             traceback.print_exc(file=sys.stderr)
             self._send_json({"error": str(ex)}, HTTPStatus.INTERNAL_SERVER_ERROR)
 
+    @mode_bound
     def do_DELETE(self) -> None:
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
@@ -1679,8 +1639,8 @@ def main() -> int:
     parser.add_argument("--open", action="store_true", help="Open browser automatically")
     args = parser.parse_args()
 
-    STUDIO_DATA_DIR.mkdir(parents=True, exist_ok=True)
-    STAGING_ART_DIR.mkdir(parents=True, exist_ok=True)
+    catalog.local_dir().mkdir(parents=True, exist_ok=True)
+    (catalog.local_dir() / "staging_art").mkdir(parents=True, exist_ok=True)
     SUBMISSIONS_DIR.mkdir(parents=True, exist_ok=True)
     detect_default_author()
     get_catalog(force_refresh=True)

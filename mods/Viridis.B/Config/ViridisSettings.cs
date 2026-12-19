@@ -42,6 +42,7 @@ public static class ViridisSettings
     private const string SettingsPageId = "viridis_main";
 
     private static bool _initialized;
+    internal static bool IsInitialized => _initialized;
 
     public static CardArtSet CurrentCardArtSet
     {

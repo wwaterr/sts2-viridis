@@ -27,7 +27,11 @@ public class ModEntry
         catch (Exception ex)
         {
             Log.Error($"[{ModId}] Harmony PatchAll failed: {ex}");
+            throw;
         }
+
+        if (!ViridisSettings.IsInitialized)
+            throw new InvalidOperationException("Viridis settings initialization failed.");
 
         Log.Info($"[{ModId}] Initialize() called - character scaffold loaded.");
     }

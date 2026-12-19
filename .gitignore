@@ -38,3 +38,6 @@ desktop.ini
 /studio_data/catalog_snapshot.json
 /studio_data/submissions/index.json
 /studio_data/studio_mode.json
+/studio_data/local/
+/studio_data/studio_mode.tmp
+/studio_data/submissions/*.tmp

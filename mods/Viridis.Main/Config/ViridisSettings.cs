@@ -41,6 +41,7 @@ public static class ViridisSettings
     private const string SettingsPageId = "viridis_main";
 
     private static bool _initialized;
+    internal static bool IsInitialized => _initialized;
     private static CompendiumDebugMode _compendiumMode = CompendiumDebugMode.Default;
 
     public static CardArtSet CurrentCardArtSet

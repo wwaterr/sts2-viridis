@@ -22,6 +22,8 @@ STUDIO_DIR = Path(__file__).resolve().parent
 if str(STUDIO_DIR) not in sys.path:
     sys.path.insert(0, str(STUDIO_DIR))
 
+import catalog
+from PIL import Image
 from catalog import (  # noqa: E402
     REPO_ROOT,
     STUDIO_DATA_DIR,
@@ -32,7 +34,6 @@ from catalog import (  # noqa: E402
     now_iso,
     remove_card_art,
     remove_card_sfx,
-    set_card_pool_membership,
 )
 
 SUBMISSIONS_DIR = STUDIO_DATA_DIR / "submissions"
@@ -50,6 +51,7 @@ def _summarize_batch(batch: dict[str, Any]) -> dict[str, Any]:
     )
     return {
         "batch_id": batch["batch_id"],
+        "mode": batch.get("mode"),
         "title": batch.get("title", ""),
         "author": batch.get("author", ""),
         "status": batch.get("status", "pending"),
@@ -97,6 +99,7 @@ def resolve_batch_id(raw_id: str) -> str:
     if raw_id != "latest":
         return raw_id
     index = load_index()
+    index["batches"] = [b for b in index["batches"] if b["mode"] == catalog.current_mode()]
     for b in reversed(index.get("batches", [])):
         if b.get("status") in ("pending", "in_progress"):
             return b["batch_id"]
@@ -113,7 +116,9 @@ def load_batch(batch_id: str) -> tuple[Path, dict[str, Any]]:
 
 
 def save_batch(path: Path, batch: dict[str, Any]) -> None:
-    path.write_text(json.dumps(batch, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(batch, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(path)
 
 
 def sync_index_entry(batch: dict[str, Any]) -> None:
@@ -147,6 +152,7 @@ def cmd_show(raw_id: str) -> int:
 def cmd_claim(raw_id: str, agent: str) -> int:
     batch_id = resolve_batch_id(raw_id)
     path, batch = load_batch(batch_id)
+    require_mode(batch)
     batch["status"] = "in_progress"
     batch["claimed_by"] = agent
     batch["claimed_at"] = now_iso()
@@ -156,13 +162,49 @@ def cmd_claim(raw_id: str, agent: str) -> int:
     return 0
 
 
-def cmd_apply_art(raw_id: str) -> int:
-    batch_id = resolve_batch_id(raw_id)
-    path, batch = load_batch(batch_id)
-    catalog_by_class = {c["class_name"]: c for c in load_cards_catalog()}
+def require_mode(batch: dict[str, Any]) -> None:
+    if batch.get("mode") != catalog.current_mode():
+        raise ValueError("批次版本缺失或与当前版本不符。请核对来源，切换到目标版本后再执行。")
 
-    applied = 0
-    removed = 0
+
+
+def validate_batch(batch: dict[str, Any], cards: dict[str, dict]) -> dict | None:
+    require_mode(batch)
+
+    def check_file(rel: str | None, image: bool = True) -> None:
+        path = REPO_ROOT / (rel or "")
+        if not path.is_file() or not path.stat().st_size:
+            raise ValueError(f"缺失批次素材：{rel}")
+        if image:
+            with Image.open(path) as im:
+                im.load()
+        elif path.suffix.lower() not in catalog.SUPPORTED_SFX_EXTS:
+            raise ValueError(f"不支持的音频：{rel}")
+
+    items = batch.get("items", [])
+    for it in items:
+        card = cards.get(it["class_name"])
+        if not card or card["source_file"] != it.get("source_file") or card["snake_name"] != it.get("snake_name"):
+            raise ValueError(f"卡牌来源已变化，请重新核对：{it['class_name']}")
+        if it.get("pool2_target") is not None and card["pool"] != "ViridisCardPool":
+            raise ValueError("不能通过角色池配置修改衍生牌")
+        for field in ("art_set1", "art", "sfx"):
+            action = it.get(field + "_action", "keep")
+            if action not in ("keep", "set", "remove"):
+                raise ValueError(f"未知操作：{action}")
+            if action == "set":
+                check_file(it.get(field + "_file"), field != "sfx")
+    for nc in batch.get("new_cards", []):
+        for slot in ("set1", "set2"):
+            if nc.get("has_art_" + slot):
+                check_file(nc.get(f"art_{slot}_file"))
+    return catalog.plan_pool_changes(items)
+
+
+def apply_resources(path: Path, batch: dict[str, Any]) -> list[dict]:
+    catalog_by_class = {c["class_name"]: c for c in load_cards_catalog()}
+    pool = validate_batch(batch, catalog_by_class)
+    results = []
     for item in batch.get("items", []):
         class_name = item["class_name"]
         card = catalog_by_class.get(class_name)
@@ -177,11 +219,11 @@ def cmd_apply_art(raw_id: str) -> int:
         if action1 == "set":
             staged_rel = item.get("art_set1_file")
             if not staged_rel:
-                print(f"[跳过] {class_name}: art_set1_action=set 但缺少 art_set1_file")
+                raise ValueError(f"{class_name}: art_set1_action=set 但缺少 art_set1_file")
             else:
                 staged_path = REPO_ROOT / staged_rel
                 if not staged_path.is_file():
-                    print(f"[错误] {class_name}: 找不到第一套暂存图片 {staged_path}")
+                    raise ValueError(f"{class_name}: 找不到第一套暂存图片 {staged_path}")
                 else:
                     crop = item.get("art_set1_crop") or {}
                     res = install_card_art(
@@ -195,12 +237,10 @@ def cmd_apply_art(raw_id: str) -> int:
                         zoom=float(crop.get("zoom", 1.0)),
                     )
                     item["art_set1_applied"] = res
-                    applied += 1
                     print(f"[已接入第一套卡绘] {class_name} -> {res['ctex_path']} ({res['width']}x{res['height']})")
         elif action1 == "remove":
             res = remove_card_art(set1_stem, art_set="set1")
             item["art_set1_applied"] = res
-            removed += 1
             print(f"[已移除第一套卡绘] {class_name} -> {res['removed']}")
 
         # 2. Set 2 (Alternate) art changes
@@ -208,11 +248,11 @@ def cmd_apply_art(raw_id: str) -> int:
         if action2 == "set":
             staged_rel = item.get("art_file")
             if not staged_rel:
-                print(f"[跳过] {class_name}: art_action=set 但缺少 art_file")
+                raise ValueError(f"{class_name}: art_action=set 但缺少 art_file")
             else:
                 staged_path = REPO_ROOT / staged_rel
                 if not staged_path.is_file():
-                    print(f"[错误] {class_name}: 找不到第二套暂存图片 {staged_path}")
+                    raise ValueError(f"{class_name}: 找不到第二套暂存图片 {staged_path}")
                 else:
                     crop = item.get("art_crop") or {}
                     res = install_card_art(
@@ -226,12 +266,10 @@ def cmd_apply_art(raw_id: str) -> int:
                         zoom=float(crop.get("zoom", 1.0)),
                     )
                     item["art_applied"] = res
-                    applied += 1
                     print(f"[已接入第二套卡绘] {class_name} -> {res['ctex_path']} ({res['width']}x{res['height']})")
         elif action2 == "remove":
             res = remove_card_art(snake_name, art_set="set2")
             item["art_applied"] = res
-            removed += 1
             print(f"[已移除第二套卡绘] {class_name} -> {res['removed']}")
 
         # 3. Play SFX changes
@@ -239,11 +277,11 @@ def cmd_apply_art(raw_id: str) -> int:
         if sfx_action == "set":
             sfx_rel = item.get("sfx_file")
             if not sfx_rel:
-                print(f"[跳过] {class_name}: sfx_action=set 但缺少 sfx_file")
+                raise ValueError(f"{class_name}: sfx_action=set 但缺少 sfx_file")
             else:
                 sfx_path = REPO_ROOT / sfx_rel
                 if not sfx_path.is_file():
-                    print(f"[错误] {class_name}: 找不到暂存音效 {sfx_path}")
+                    raise ValueError(f"{class_name}: 找不到暂存音效 {sfx_path}")
                 else:
                     res = install_card_sfx(
                         sfx_path,
@@ -251,32 +289,46 @@ def cmd_apply_art(raw_id: str) -> int:
                         volume_db=float(item.get("sfx_volume_db", 0.0)),
                     )
                     item["sfx_applied"] = res
-                    applied += 1
                     print(f"[已接入出牌音效] {class_name} -> {res['asset_path']} (gain={res['volume_db']:+.1f}dB)")
         elif sfx_action == "remove":
             res = remove_card_sfx(snake_name)
             item["sfx_applied"] = res
-            removed += 1
             print(f"[已移除出牌音效] {class_name} -> {res['removed']}")
 
-        # 4. Dual-pool (Pool 1 / Pool 2) membership changes
-        p1_t = item.get("pool1_target")
-        p2_t = item.get("pool2_target")
-        if p1_t is not None or p2_t is not None:
-            res = set_card_pool_membership(class_name, pool1_target=p1_t, pool2_target=p2_t)
-            item["pools_applied"] = res
-            applied += 1
-            print(f"[已更新牌池归属] {class_name} -> 牌池1={res['in_pool1']}, 牌池2={res['in_pool2']}")
+        for key in ("art_set1_applied", "art_applied", "sfx_applied"):
+            if key in item:
+                results.append(item[key])
 
+    if pool is not None:
+        catalog.save_pool_changes(pool)
+        for item in batch["items"]:
+            if item.get("pool2_target") is not None:
+                result = {"class_name": item["class_name"], "in_pool2": item["pool2_target"]}
+                item["pools_applied"] = result
+                results.append(result)
     save_batch(path, batch)
     export_catalog_snapshot()
-    print(f"资源与牌池处理完成（卡绘 + 音效 + 牌池1/2）：接入/更新 {applied} 项，移除 {removed} 项。已刷新 catalog_snapshot.json。")
+    return results
+
+
+def cmd_apply_art(raw_id: str) -> int:
+    path, batch = load_batch(resolve_batch_id(raw_id))
+    results = apply_resources(path, batch)
+    print(f"已处理 {len(results)} 项资源与牌池操作。")
     return 0
 
 
 def cmd_complete(raw_id: str, agent: str, summary: str, card_notes: list[str], status: str) -> int:
     batch_id = resolve_batch_id(raw_id)
     path, batch = load_batch(batch_id)
+
+    require_mode(batch)
+    if status == "applied":
+        for it in batch.get("items", []):
+            pending = [field for field in ("art_set1", "art", "sfx")
+                       if it.get(field + "_action") in ("set", "remove") and not it.get(field + "_applied")]
+            if pending or (it.get("pool2_target") is not None and not it.get("pools_applied")):
+                raise ValueError(f"{it['class_name']} 尚有未应用的操作，不能标记完成。")
 
     notes_map: dict[str, str] = {}
     for raw in card_notes:
@@ -329,7 +381,7 @@ def main() -> int:
     parser.add_argument("--agent", default="Antigravity", help="执行智能体名称")
     parser.add_argument("--summary", default="", help="本次批次执行摘要")
     parser.add_argument("--card-note", action="append", default=[], help="单卡执行回执，格式 ClassName=说明，可重复")
-    parser.add_argument("--export-catalog", action="store_true", help="重新扫描源码并导出 studio_data/catalog_snapshot.json")
+    parser.add_argument("--export-catalog", action="store_true", help="重新扫描源码并导出 studio_data/local/<mode>/catalog_snapshot.json")
     args = parser.parse_args()
 
     if args.export_catalog:
@@ -340,12 +392,16 @@ def main() -> int:
         return cmd_list()
     if args.show:
         return cmd_show(args.show)
-    if args.claim:
-        return cmd_claim(args.claim, args.agent)
-    if args.apply_art:
-        return cmd_apply_art(args.apply_art)
-    if args.complete:
-        return cmd_complete(args.complete, args.agent, args.summary, args.card_note, args.status)
+    try:
+        if args.claim:
+            return cmd_claim(args.claim, args.agent)
+        if args.apply_art:
+            return cmd_apply_art(args.apply_art)
+        if args.complete:
+            return cmd_complete(args.complete, args.agent, args.summary, args.card_note, args.status)
+    except (OSError, ValueError) as exc:
+        print(f"批次操作失败：{exc}", file=sys.stderr)
+        return 1
 
     parser.print_help()
     return 0

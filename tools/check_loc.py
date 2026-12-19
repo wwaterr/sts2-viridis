@@ -149,7 +149,7 @@ def check_keys(loc: dict[str, dict[str, dict[str, str]]]) -> None:
     for attribute, filename, prefix, required in families:
         classes = registered_classes(attribute)
         if not classes:
-            warnings.append(f"没有找到任何 [{attribute}] 类")
+            errors.append(f"没有找到任何 [{attribute}] 类")
         for name in classes:
             base = prefix + snake(name)
             for lang, files in loc.items():
@@ -204,28 +204,31 @@ def main() -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-    if not MOD.is_dir():
-        print(f"找不到 MOD 目录: {MOD}")
-        return 1
-
-    check_manifest()
-    loc = load_localization()
-    check_parity(loc)
-    check_keys(loc)
-    check_power_keys(loc)
-    check_keyword_text(loc)
-
-    for w in warnings:
-        print(f"warning: {w}")
-    for e in errors:
-        print(f"error: {e}")
-
-    total = sum(len(t) for files in loc.values() for t in files.values())
-    if errors:
-        print(f"\n失败：{len(errors)} 个错误，{len(warnings)} 个警告，共 {total} 条本地化文本")
-        return 1
-    print(f"通过：{total} 条本地化文本，{len(warnings)} 个警告")
-    return 0
+    global MOD
+    failed = False
+    for version, assets in (("Main", "Viridis"), ("B", "Viridis.B")):
+        errors.clear()
+        warnings.clear()
+        MOD = ROOT / "mods" / "Viridis"
+        check_manifest()
+        MOD = ROOT / "mods" / assets
+        loc = load_localization()
+        check_parity(loc)
+        MOD = ROOT / "mods" / f"Viridis.{version}"
+        check_keys(loc)
+        check_power_keys(loc)
+        check_keyword_text(loc)
+        total = sum(len(t) for files in loc.values() for t in files.values())
+        if not total or not (MOD / "Cards").is_dir():
+            errors.append("缺少本地化文本或卡牌源码目录")
+        for w in warnings:
+            print(f"{version} warning: {w}")
+        for e in errors:
+            print(f"{version} error: {e}")
+        print(f"{version}: {total} 条文本，{len(errors)} 个错误，{len(warnings)} 个警告")
+        failed |= bool(errors or warnings)
+    MOD = ROOT / "mods" / "Viridis"
+    return int(failed)
 
 
 if __name__ == "__main__":

@@ -103,7 +103,7 @@
 
   function artUrl(kind, className) {
     const v = state.artVersions[className] || state.bootVersion;
-    return `/api/art/${kind}/${encodeURIComponent(className)}?v=${v}`;
+    return `/api/art/${kind}/${encodeURIComponent(className)}?studio=${state.mode}&v=${v}`;
   }
 
   function bumpCardArt(className) {
@@ -116,8 +116,12 @@
 
   async function api(path, options = {}) {
     const res = await fetch(path, {
-      headers: { "Content-Type": "application/json", ...(options.headers || {}) },
       ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...(state.ready ? { "X-Studio-Mode": state.mode } : {}),
+        ...(options.headers || {}),
+      },
     });
     const text = await res.text();
     let data = {};
@@ -152,9 +156,13 @@
       state.submissions = (data.submissions || []).slice().reverse();
       state.cardHistory = data.card_history || {};
       state.defaultAuthor = data.default_author || "";
+      state.ready = true;
       state.mode = data.mode === "b" ? "b" : "main";
       const modeSel = $("studioMode");
       if (modeSel) modeSel.value = state.mode;
+      $("filterPool").hidden = state.mode !== "b";
+      $("filterPool").disabled = state.mode !== "b";
+      if (state.mode !== "b") $("filterPool").value = "ALL";
       if (forceRefresh) {
         state.bootVersion = Date.now();
         state.artVersions = {};
@@ -204,12 +212,8 @@
             const draft = state.drafts[card.class_name];
             if (rarity !== "ALL" && card.rarity !== rarity) return false;
             if (type !== "ALL" && card.card_type !== type) return false;
-            if (poolFilter === "POOL1" && !card.in_pool1) return false;
             if (poolFilter === "POOL2" && !card.in_pool2) return false;
-            if (poolFilter === "BOTH" && !(card.in_pool1 && card.in_pool2)) return false;
-            if (poolFilter === "ONLY_POOL1" && !(card.in_pool1 && !card.in_pool2)) return false;
-            if (poolFilter === "ONLY_POOL2" && !(!card.in_pool1 && card.in_pool2)) return false;
-            if (poolFilter === "NEITHER" && (card.in_pool1 || card.in_pool2)) return false;
+            if (poolFilter === "NEITHER" && card.in_pool2) return false;
             if (artFilter === "HAS_SET2" && !card.art.has_set2) return false;
             if (artFilter === "NO_SET2" && card.art.has_set2) return false;
             if (artFilter === "SET1_PLACEHOLDER" && !card.art.set1_is_placeholder) return false;
@@ -242,14 +246,9 @@
     const filteredNewCards = Object.values(state.newCards).filter((nc) => {
       if (rarity !== "ALL" && nc.rarity !== rarity) return false;
       if (type !== "ALL" && nc.card_type !== type) return false;
-      const ncP1 = !!nc.in_pool1;
       const ncP2 = nc.in_pool2 !== undefined ? !!nc.in_pool2 : nc.pool === "ViridisCardPool";
-      if (poolFilter === "POOL1" && !ncP1) return false;
       if (poolFilter === "POOL2" && !ncP2) return false;
-      if (poolFilter === "BOTH" && !(ncP1 && ncP2)) return false;
-      if (poolFilter === "ONLY_POOL1" && !(ncP1 && !ncP2)) return false;
-      if (poolFilter === "ONLY_POOL2" && !(!ncP1 && ncP2)) return false;
-      if (poolFilter === "NEITHER" && (ncP1 || ncP2)) return false;
+      if (poolFilter === "NEITHER" && ncP2) return false;
       if (revFilter === "POOL_CHANGE" || revFilter === "MULTIPLAYER") return false;
       if (q) {
         const hay = [nc.title_zhs, nc.title_eng, nc.class_name_hint, nc.description, nc.mechanics_notes].join("\n").toLowerCase();
@@ -284,15 +283,10 @@
     } else if (draft?.pool2_target === false) {
       badges.push('<span class="mini-pill pill-remove">拟-池2</span>');
     }
-    if (card.in_pool1 && card.in_pool2) {
-      badges.push('<span class="mini-pill">池1+2</span>');
-    } else if (card.in_pool1) {
-      badges.push('<span class="mini-pill">仅池1</span>');
-    } else if (card.in_pool2) {
-      badges.push('<span class="mini-pill">仅池2</span>');
-    } else {
-      const noRef = !(card.referenced_by && card.referenced_by.length);
-      badges.push(`<span class="mini-pill">${noRef ? "衍生/停用" : "衍生"}</span>`);
+    if (card.pool === "TokenCardPool") {
+      badges.push('<span class="mini-pill">衍生牌</span>');
+    } else if (state.mode === "b") {
+      badges.push(`<span class="mini-pill">${card.in_pool2 ? "B 版池内" : "B 版池外"}</span>`);
     }
     if (card.art.has_set2 && draft?.art_action !== "remove") {
       badges.push('<span class="mini-pill pill-set2">第二套</span>');
@@ -355,9 +349,9 @@
       tile.className = `card-tile new-card-tile rarity-${nc.rarity || "Common"}`;
       const v = state.artVersions[nc.temp_id] || state.bootVersion;
       const thumbHtml = nc.has_art_set1
-        ? `<img src="/api/art/new1/${encodeURIComponent(nc.temp_id)}?v=${v}" alt="${escapeHtml(nc.title_zhs)}" />`
+        ? `<img src="/api/art/new1/${encodeURIComponent(nc.temp_id)}?studio=${state.mode}&v=${v}" alt="${escapeHtml(nc.title_zhs)}" />`
         : nc.has_art_set2
-        ? `<img src="/api/art/new2/${encodeURIComponent(nc.temp_id)}?v=${v}" alt="${escapeHtml(nc.title_zhs)}" />`
+        ? `<img src="/api/art/new2/${encodeURIComponent(nc.temp_id)}?studio=${state.mode}&v=${v}" alt="${escapeHtml(nc.title_zhs)}" />`
         : `<div class="drop-placeholder" style="height:100%;display:grid;place-items:center;"><div style="font-size:28px;">✨</div></div>`;
       const poolTag = nc.pool === "TokenCardPool" ? '<span class="mini-pill pill-pool-token">Token池</span>' : "";
       tile.innerHTML = `
@@ -411,9 +405,9 @@
     grid.replaceChildren(frag);
   }
 
-  function selectCard(className) {
+  async function selectCard(className) {
     if (state.dirty && state.selectedClass && state.selectedClass !== className) {
-      saveCurrentDraft(true, state.selectedClass);
+      if (!(await saveCurrentDraft(true, state.selectedClass))) return;
     }
     state.selectedClass = className;
     renderInspector(className);
@@ -524,7 +518,7 @@
     renderSfxSlot(card, draft);
 
     // Dual-pool toggle & reference info
-    renderPoolControl(card, draft?.pool1_target ?? null, draft?.pool2_target ?? null);
+    renderPoolControl(card, draft?.pool2_target ?? null);
 
     // Draft form
     const tags = new Set(draft?.tags || []);
@@ -684,7 +678,7 @@
 
   function sfxUrl(kind, className) {
     const v = state.sfxVersions[className] || state.bootVersion;
-    return `/api/sfx/${kind}/${encodeURIComponent(className)}?v=${v}`;
+    return `/api/sfx/${kind}/${encodeURIComponent(className)}?studio=${state.mode}&v=${v}`;
   }
 
   function renderSfxSlot(card, draft) {
@@ -812,68 +806,34 @@
     }
   }
 
-  function renderPoolControl(card, pool1Target = null, pool2Target = null) {
+  function renderPoolControl(card, pool2Target = null) {
     const refs = card.referenced_by || [];
     $("inspRefSummary").textContent = refs.length
       ? `被引用：${refs.slice(0, 3).join(", ")}${refs.length > 3 ? ` 等 ${refs.length} 处` : ""}`
-      : "无其他牌引用（均不在时等效停用）";
+      : "未发现其他牌引用";
 
-    const cur1 = !!card.in_pool1;
-    const cur2 = !!card.in_pool2;
-    const eff1 = pool1Target === null || pool1Target === undefined ? cur1 : !!pool1Target;
-    const eff2 = pool2Target === null || pool2Target === undefined ? cur2 : !!pool2Target;
-
-    const btn1 = $("btnPool1Toggle");
-    const btn2 = $("btnPool2Toggle");
-    btn1.dataset.targetVal = pool1Target === null || pool1Target === undefined ? "" : String(!!pool1Target);
-    btn2.dataset.targetVal = pool2Target === null || pool2Target === undefined ? "" : String(!!pool2Target);
-
-    btn1.classList.toggle("active", eff1);
-    btn1.classList.toggle("pool-btn-warn", pool1Target === false);
-    btn1.textContent =
-      pool1Target === true
-        ? "🌿 牌池 1（主支）：拟加入"
-        : pool1Target === false
-        ? "📦 牌池 1（主支）：拟移出"
-        : cur1
-        ? "✅ 牌池 1（主支）：已启用"
-        : "⬜ 牌池 1（主支）：未启用";
-
-    btn2.classList.toggle("active", eff2);
-    btn2.classList.toggle("pool-btn-warn", pool2Target === false);
-    btn2.textContent =
-      pool2Target === true
-        ? "🌱 牌池 2（修改支）：拟加入"
-        : pool2Target === false
-        ? "📦 牌池 2（修改支）：拟移出"
-        : cur2
-        ? "✅ 牌池 2（修改支）：已启用"
-        : "⬜ 牌池 2（修改支）：未启用";
-
-    const changes = [];
-    if (pool1Target === true) changes.push("加入牌池 1");
-    else if (pool1Target === false) changes.push("移出牌池 1");
-    if (pool2Target === true) changes.push("加入牌池 2");
-    else if (pool2Target === false) changes.push("移出牌池 2");
-
-    const curText = `牌池1 ${cur1 ? "✓" : "✗"} · 牌池2 ${cur2 ? "✓" : "✗"}`;
-    if (changes.length) {
-      $("poolTargetHint").textContent = `当前（${curText}）→ 拟调整：${changes.join("，")}。`;
-    } else {
-      $("poolTargetHint").textContent = `当前归属：${curText}（点击上方按钮可独立切换）。`;
-    }
+    const editable = state.mode === "b" && card.pool === "ViridisCardPool";
+    const btn = $("btnPool2Toggle");
+    btn.disabled = !editable;
+    btn.dataset.targetVal = editable && pool2Target != null ? String(pool2Target) : "";
+    btn.classList.toggle("active", editable && (pool2Target ?? card.in_pool2));
+    btn.classList.toggle("pool-btn-warn", editable && pool2Target === false);
+    btn.textContent = !editable ? (card.pool === "TokenCardPool" ? "衍生牌" : "角色卡池")
+      : pool2Target != null ? (pool2Target ? "拟加入 B 版牌池" : "拟移出 B 版牌池")
+      : card.in_pool2 ? "B 版池内" : "B 版池外";
+    $("poolTargetHint").textContent = editable
+      ? "仅调整 B 版 pool2 名单。不能清空名单，空名单在游戏中会放行全部卡牌。"
+      : "按源码注册，工作台不更改归属。";
   }
 
   function collectDraftForm() {
     const tags = Array.from(document.querySelectorAll("#tagPicker .tag-chip.active")).map((b) => b.dataset.tag);
-    const t1Raw = $("btnPool1Toggle").dataset.targetVal;
     const t2Raw = $("btnPool2Toggle").dataset.targetVal;
-    const pool1Target = t1Raw === "true" ? true : t1Raw === "false" ? false : null;
     const pool2Target = t2Raw === "true" ? true : t2Raw === "false" ? false : null;
     return {
       notes: $("draftNotes").value,
       tags,
-      pool1_target: pool1Target,
+      pool1_target: null,
       pool2_target: pool2Target,
       sfx_volume_db: Number($("sfxVolumeDb").value || 0),
       proposed: {
@@ -904,6 +864,7 @@
       updateHeaderStats();
       syncCardTileOrFilter(cls);
       if (!silent) toast("草稿已保存");
+      return true;
     } catch (err) {
       toast(`保存失败：${err.message}`);
     }
@@ -1080,8 +1041,7 @@
     $("ncTitleEng").value = nc?.title_eng || "";
     $("ncClassName").value = nc?.class_name_hint || "";
     $("ncCost").value = nc?.cost || "1";
-    $("ncInPool1").checked = !!nc?.in_pool1;
-    $("ncInPool2").checked = nc ? (nc.in_pool2 !== undefined ? !!nc.in_pool2 : nc.pool === "ViridisCardPool") : true;
+    $("ncPool").value = nc?.pool || "ViridisCardPool";
     $("ncRarity").value = nc?.rarity || "Common";
     $("ncType").value = nc?.card_type || "Skill";
     $("ncTarget").value = nc?.target || "Self";
@@ -1102,7 +1062,7 @@
   function renderNewCardArtPreviews(nc) {
     const v = state.artVersions[nc.temp_id] || state.bootVersion;
     if (nc.has_art_set1) {
-      $("ncImg1").src = `/api/art/new1/${encodeURIComponent(nc.temp_id)}?v=${v}`;
+      $("ncImg1").src = `/api/art/new1/${encodeURIComponent(nc.temp_id)}?studio=${state.mode}&v=${v}`;
       $("ncImg1").classList.remove("hidden");
       $("ncPh1").classList.add("hidden");
       $("btnNcClear1").classList.remove("hidden");
@@ -1112,7 +1072,7 @@
       $("btnNcClear1").classList.add("hidden");
     }
     if (nc.has_art_set2) {
-      $("ncImg2").src = `/api/art/new2/${encodeURIComponent(nc.temp_id)}?v=${v}`;
+      $("ncImg2").src = `/api/art/new2/${encodeURIComponent(nc.temp_id)}?studio=${state.mode}&v=${v}`;
       $("ncImg2").classList.remove("hidden");
       $("ncPh2").classList.add("hidden");
       $("btnNcClear2").classList.remove("hidden");
@@ -1130,16 +1090,12 @@
       return;
     }
     const keywords = Array.from(document.querySelectorAll("#ncKeywordPicker .tag-chip.active")).map((b) => b.dataset.kw);
-    const inPool1 = $("ncInPool1").checked;
-    const inPool2 = $("ncInPool2").checked;
     const payload = {
       title_zhs,
       title_eng: $("ncTitleEng").value.trim(),
       class_name_hint: $("ncClassName").value.trim(),
       cost: $("ncCost").value.trim() || "1",
-      in_pool1: inPool1,
-      in_pool2: inPool2,
-      pool: inPool1 || inPool2 ? "ViridisCardPool" : "TokenCardPool",
+      pool: $("ncPool").value,
       rarity: $("ncRarity").value,
       card_type: $("ncType").value,
       target: $("ncTarget").value,
@@ -1233,7 +1189,7 @@
   }
 
   async function openSubmitModal() {
-    if (state.dirty) await saveCurrentDraft(true);
+    if (state.dirty && !(await saveCurrentDraft(true))) return;
     const entries = Object.values(state.drafts);
     const newEntries = Object.values(state.newCards);
     if (!entries.length && !newEntries.length) {
@@ -1344,15 +1300,7 @@
       $("submitModalFoot").classList.add("hidden");
       $("submitResultBody").classList.remove("hidden");
 
-      const hasArt = (res.batch.items || []).some(
-        (it) =>
-          it.art_action === "set" ||
-          it.art_action === "remove" ||
-          it.art_set1_action === "set" ||
-          it.art_set1_action === "remove" ||
-          it.sfx_action === "set" ||
-          it.sfx_action === "remove"
-      );
+      const hasArt = (res.batch.items || []).some(hasResourceChanges);
       $("btnApplyArtNow").classList.toggle("hidden", !hasArt);
 
       for (const cls of selectedClasses) {
@@ -1370,12 +1318,17 @@
     }
   }
 
+  function hasResourceChanges(it) {
+    return it.pool2_target != null || [it.art_action, it.art_set1_action, it.sfx_action]
+      .some((action) => action === "set" || action === "remove");
+  }
+
   async function applyBatchArtNow(batchId) {
     if (!batchId) return;
     try {
       const res = await api(`/api/submissions/${encodeURIComponent(batchId)}/apply-art-now`, { method: "POST" });
       await loadState(true, true);
-      toast(`已接入 ${res.applied_count} 项卡绘/音效资源（记得重新打包 Viridis.pck）`);
+      toast(`已处理 ${res.applied_count} 项资源或牌池操作，请重新构建双版本包`);
       if (state.selectedBatchId === batchId) openBatchDetail(batchId);
     } catch (err) {
       toast(`接入失败：${err.message}`);
@@ -1526,9 +1479,7 @@
         `)
         .join("");
 
-      const hasArt = (b.items || []).some(
-        (it) => it.art_action === "set" || it.art_action === "remove" || it.art_set1_action === "set" || it.art_set1_action === "remove"
-      );
+      const hasArt = (b.items || []).some(hasResourceChanges);
       detail.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px;">
           <div>
@@ -1544,7 +1495,7 @@
         ${b.agent_summary ? `<div class="success-banner"><strong>🤖 智能体执行摘要：</strong>${escapeHtml(b.agent_summary)}</div>` : ""}
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
           <button class="btn btn-sm btn-primary" id="btnCopyHistPrompt">📋 复制智能体执行指令</button>
-          ${hasArt ? '<button class="btn btn-sm btn-secondary" id="btnHistApplyArt">🎨 立即转换接入本批第一/二套卡绘</button>' : ""}
+          ${hasArt ? '<button class="btn btn-sm btn-secondary" id="btnHistApplyArt">🎨 应用本批资源和牌池调整</button>' : ""}
         </div>
         ${newCardsHtml}
         ${itemsHtml}
@@ -1585,11 +1536,17 @@
     $("studioMode")?.addEventListener("change", async (e) => {
       const mode = e.target.value === "b" ? "b" : "main";
       try {
+        if (!state.ready || state.dirty) {
+          e.target.value = state.mode;
+          toast("请等待加载完成并保存当前草稿后再切换版本。");
+          return;
+        }
+        e.target.disabled = true;
+        clearTimeout(recropTimer);
         await api("/api/mode", { method: "POST", body: JSON.stringify({ mode }) });
-        state.mode = mode;
-        await loadState(false, true);
-        toast(mode === "b" ? "已切换到 B 版分支源码" : "已切换到主版本源码");
+        window.location.reload();
       } catch (err) {
+        e.target.disabled = false;
         toast(`切换版本失败：${err.message}`);
         e.target.value = state.mode;
       }
@@ -1653,29 +1610,13 @@
     $("btnPrevCard").addEventListener("click", () => stepSelectedCard(-1));
     $("btnNextCard").addEventListener("click", () => stepSelectedCard(1));
 
-    // Dual-pool toggle buttons (Pool 1 & Pool 2)
-    document.querySelectorAll("#poolTargetRow .pool-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const card = state.selectedClass ? getCard(state.selectedClass) : null;
-        if (!card) return;
-        const idx = btn.dataset.poolIdx;
-        const t1Raw = $("btnPool1Toggle").dataset.targetVal;
-        const t2Raw = $("btnPool2Toggle").dataset.targetVal;
-        let t1 = t1Raw === "true" ? true : t1Raw === "false" ? false : null;
-        let t2 = t2Raw === "true" ? true : t2Raw === "false" ? false : null;
-        if (idx === "1") {
-          const cur = !!card.in_pool1;
-          const next = !(t1 === null ? cur : t1);
-          t1 = next === cur ? null : next;
-        } else if (idx === "2") {
-          const cur = !!card.in_pool2;
-          const next = !(t2 === null ? cur : t2);
-          t2 = next === cur ? null : next;
-        }
-        renderPoolControl(card, t1, t2);
-        state.dirty = true;
-        updateSaveIndicator("有未保存修改", "dirty");
-      });
+    $("btnPool2Toggle").addEventListener("click", () => {
+      const card = getCard(state.selectedClass);
+      if (!card || state.mode !== "b" || card.pool !== "ViridisCardPool") return;
+      const next = $("btnPool2Toggle").dataset.targetVal === "" ? !card.in_pool2 : null;
+      renderPoolControl(card, next);
+      state.dirty = true;
+      updateSaveIndicator("有未保存修改", "dirty");
     });
 
     // Draft form dirty tracking

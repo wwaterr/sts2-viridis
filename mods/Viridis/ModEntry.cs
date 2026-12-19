@@ -20,17 +20,22 @@ public class ModEntry
     {
         var mode = ViridisMode.Load();
         var dir = ModPaths.Directory;
-        var pckName = mode == ViridisVersion.B ? "ViridisB.pck" : "ViridisMain.pck";
-        var dllName = mode == ViridisVersion.B ? "ViridisB.dll" : "ViridisMain.dll";
-        var pckPath = Path.Combine(dir, pckName);
-        var dllPath = Path.Combine(dir, dllName);
+        var stem = mode == ViridisVersion.B ? "ViridisB" : "ViridisMain";
+        var pckPath = Path.Combine(dir, stem + ".pck");
+        var dllPath = Path.Combine(dir, stem + ".dll");
 
-        if (!File.Exists(pckPath) || !File.Exists(dllPath))
+        if (mode == ViridisVersion.B && (!File.Exists(pckPath) || !File.Exists(dllPath)))
         {
-            Log.Error($"[Viridis] Selected version '{mode}' is incomplete. pck={pckPath} exists={File.Exists(pckPath)}, dll={dllPath} exists={File.Exists(dllPath)}. Falling back to Main.");
+            Log.Warn($"[Viridis] B incomplete: {pckPath} exists={File.Exists(pckPath)}, {dllPath} exists={File.Exists(dllPath)}. Falling back to Main.");
             mode = ViridisVersion.Main;
             pckPath = Path.Combine(dir, "ViridisMain.pck");
             dllPath = Path.Combine(dir, "ViridisMain.dll");
+        }
+
+        if (!File.Exists(pckPath) || !File.Exists(dllPath))
+        {
+            Log.Error($"[Viridis] Cannot load {mode}: {pckPath} exists={File.Exists(pckPath)}, {dllPath} exists={File.Exists(dllPath)}.");
+            return;
         }
 
         if (!ProjectSettings.LoadResourcePack(pckPath, true))
@@ -39,7 +44,7 @@ public class ModEntry
             return;
         }
 
-        Log.Info($"[Viridis] Mounted {pckName} ({mode}); loading {dllName}.");
+        Log.Info($"[Viridis] Mounted {Path.GetFileName(pckPath)} ({mode}); loading {Path.GetFileName(dllPath)}.");
 
         Assembly content;
         try
@@ -65,19 +70,25 @@ public class ModEntry
 
         try
         {
-            var entry = content.GetType("Viridis.ModEntry");
-            entry?.GetMethod("Initialize", BindingFlags.Public | BindingFlags.Static)?.Invoke(null, null);
+            var entry = content.GetType("Viridis.ModEntry", throwOnError: true)!;
+            var init = entry.GetMethod("Initialize", BindingFlags.Public | BindingFlags.Static, Type.EmptyTypes);
+            if (init is null || init.ReturnType != typeof(void))
+                throw new MissingMethodException(entry.FullName, "static void Initialize()");
+            init.Invoke(null, null);
         }
         catch (Exception ex)
         {
             Log.Error($"[Viridis] Content Initialize failed: {ex}");
+            RegisterModeSettings(); // Allow recovery on the next launch.
+            return;
         }
 
-        RegisterModeSettings();
+        if (!RegisterModeSettings())
+            return;
         Log.Info($"[Viridis] Loader initialized. Version={mode}.");
     }
 
-    private static void RegisterModeSettings()
+    private static bool RegisterModeSettings()
     {
         try
         {
@@ -106,10 +117,12 @@ public class ModEntry
                                 ModSettingsText.Literal("重启游戏后生效；B 版卡池与卡牌效果不同。"));
                     });
             }, "viridis_mode");
+            return true;
         }
         catch (Exception ex)
         {
             Log.Error($"[Viridis] RegisterModeSettings failed: {ex}");
+            return false;
         }
     }
 }
