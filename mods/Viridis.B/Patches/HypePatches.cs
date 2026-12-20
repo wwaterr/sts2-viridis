@@ -22,6 +22,7 @@ public static class HypeCombatSetupPatch
     public static void Postfix(CombatState state)
     {
         HypeSystem.ResetTurnTriggers();
+        CultivateSystem.ResetHandCultivateBatches();
         foreach (var player in state.Players)
             HypeSystem.Ensure(player);
     }
@@ -53,6 +54,7 @@ public static class HypeCombatUiResetPatch
         HypeCounterUI.Reset();
         PolarityBarUI.Reset();
         CultivatePileUI.Reset();
+        CultivateSystem.ResetHandCultivateBatches();
     }
 }
 

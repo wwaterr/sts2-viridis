@@ -1,9 +1,11 @@
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.ValueProps;
 using Viridis.Cards;
 using Viridis.Characters;
 using Viridis.Powers;
@@ -22,19 +24,21 @@ public static class HypeSystem
 {
     public const int MaxPolarityStacks = 7;
     public const int StanceThreshold = 3;
+    public const int AntiStompVigorPerStack = 1;
+    public const int HaterStanceHitViewerPerStack = 1;
 
     private static bool _mutatingPolarity;
     private static readonly Dictionary<Player, int> _kaoziStanceTriggeredTurn = new();
-    private static readonly Dictionary<Player, int> _haterStanceTriggeredTurn = new();
     private static readonly Dictionary<Player, int> _kaoziTurnStartViewerTurn = new();
+    private static readonly Dictionary<Player, int> _antiStompTurnStartVigorTurn = new();
 
     internal static bool IsMutatingPolarity => _mutatingPolarity;
 
     internal static void ResetTurnTriggers()
     {
         _kaoziStanceTriggeredTurn.Clear();
-        _haterStanceTriggeredTurn.Clear();
         _kaoziTurnStartViewerTurn.Clear();
+        _antiStompTurnStartVigorTurn.Clear();
     }
 
     internal static bool TryClaimKaoziTurnStartViewer(Player player)
@@ -43,6 +47,15 @@ public static class HypeSystem
         if (_kaoziTurnStartViewerTurn.TryGetValue(player, out int prev) && prev == turn)
             return false;
         _kaoziTurnStartViewerTurn[player] = turn;
+        return true;
+    }
+
+    internal static bool TryClaimAntiStompTurnStartVigor(Player player)
+    {
+        int turn = player.PlayerCombatState?.TurnNumber ?? -1;
+        if (_antiStompTurnStartVigorTurn.TryGetValue(player, out int prev) && prev == turn)
+            return false;
+        _antiStompTurnStartVigorTurn[player] = turn;
         return true;
     }
 
@@ -55,14 +68,9 @@ public static class HypeSystem
         return true;
     }
 
-    internal static bool TryClaimHaterStanceTrigger(Player player)
-    {
-        int turn = player.PlayerCombatState?.TurnNumber ?? -1;
-        if (_haterStanceTriggeredTurn.TryGetValue(player, out int prev) && prev == turn)
-            return false;
-        _haterStanceTriggeredTurn[player] = turn;
-        return true;
-    }
+    public static bool IsHaterHitDamage(DamageResult result, ValueProp props)
+        => !props.HasFlag(ValueProp.Unblockable)
+            && (result.TotalDamage > 0 || result.BlockedDamage > 0 || result.UnblockedDamage > 0);
 
     public static int GetAmount(Player? player)
         => player?.Creature?.GetPower<HypeCounterPower>()?.Amount ?? 0;
@@ -332,6 +340,7 @@ public static class HypeSystem
         if (creature.GetPower<EssentialFlirtingPower>() is not null)
         {
             await GainKaozi(ctx, player, amount, cardSource);
+            Add(player, amount);
             return;
         }
 

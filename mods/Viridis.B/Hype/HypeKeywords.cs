@@ -13,7 +13,7 @@ public sealed class KaoziKeyword
         ModContentRegistry.GetQualifiedKeywordId(ModEntry.ModId, "Kaozi").GetModCardKeyword();
 }
 
-/// <summary>反踩：每受到一次伤害获得 1 同接，回合开始时失去 1 层反踩，上限 7。</summary>
+/// <summary>反踩：回合开始时获得 X 点活力并失去 1 层反踩，上限 7。</summary>
 [RegisterOwnedCardKeyword("AntiStomp", IconPath = "res://Viridis/images/powers/anti_stomp.ctex", CardDescriptionPlacement = ModKeywordCardDescriptionPlacement.None)]
 public sealed class AntiStompKeyword
 {
@@ -29,7 +29,7 @@ public sealed class KaoziStanceKeyword
         ModContentRegistry.GetQualifiedKeywordId(ModEntry.ModId, "KaoziStance").GetModCardKeyword();
 }
 
-/// <summary>黑子姿态：反踩 > 3 时进入，回合开始时枯萎 1 以获得 X 临时力量。</summary>
+/// <summary>黑子姿态：反踩 > 3 时进入，每受击一次获得 X 点同接。</summary>
 [RegisterOwnedCardKeyword("HaterStance", CardDescriptionPlacement = ModKeywordCardDescriptionPlacement.None)]
 public sealed class HaterStanceKeyword
 {

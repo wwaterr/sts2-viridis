@@ -191,11 +191,18 @@ public sealed class KaoziSlayer : CultivateCard, IHypeCard
     {
     }
 
+    protected override bool IsPlayable => HypeSystem.IsInKaoziStance(Owner);
+
     public override IEnumerable<CardKeyword> CanonicalKeywords => new[]
     {
         CardKeyword.Exhaust,
         KaoziKeyword.Value
     };
+
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
+    [
+        HoverTipFactory.FromKeyword(KaoziStanceKeyword.Value),
+    ];
 
     protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[]
     {

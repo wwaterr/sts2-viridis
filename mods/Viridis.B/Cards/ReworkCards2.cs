@@ -145,21 +145,34 @@ public sealed class LooksLikeCalathea : AncientPlaceholderArtCard
     }
 }
 
-/// <summary>工作量不饱和：【2】（1）费-普通-技能。选择1张手牌，栽培其余全部手牌并栽培自身。消耗。</summary>
+/// <summary>工作量不饱和：2费-普通-技能。（栽培本牌。）选择1张手牌，栽培其余全部手牌。每因此栽培1张牌，获得3点格挡和1层反踩。消耗。</summary>
 [RegisterCard(typeof(ViridisCardPool))]
 public sealed class Underworked : PlaceholderArtCard
 {
     public Underworked() : base(2, CardType.Skill, CardRarity.Common, TargetType.Self) { }
 
+    public override bool GainsBlock => true;
+
     protected override bool ShowsCultivateKeyword => true;
 
     public override IEnumerable<CardKeyword> CanonicalKeywords =>
-        base.CanonicalKeywords.Append(CardKeyword.Exhaust);
+        base.CanonicalKeywords.Append(CardKeyword.Exhaust).Append(AntiStompKeyword.Value);
+
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new BlockVar(3m, ValueProp.Move),
+        new PowerVar<AntiStompPower>(1m),
+    ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         if (!CultivateFlags.CanCultivate(play.Player))
             return;
+
+        int cultivatedCount = 0;
+
+        if (IsUpgraded && await CultivateSystem.CultivateCopy(ctx, play.Player, this))
+            cultivatedCount++;
 
         var hand = play.Player.PlayerCombatState?.Hand;
         CardModel? kept = null;
@@ -185,22 +198,34 @@ public sealed class Underworked : PlaceholderArtCard
             foreach (var card in candidates)
             {
                 if (!ReferenceEquals(card, kept) && card.Pile is { IsCombatPile: true })
+                {
                     await CultivateSystem.Cultivate(ctx, play.Player, card);
+                    cultivatedCount++;
+                }
             }
         }
 
-        // 本卡自带消耗，此处将自身按正常规则种入栽培区
-        await CultivateSystem.CultivateCopy(ctx, play.Player, this);
+        if (cultivatedCount > 0)
+        {
+            for (int i = 0; i < cultivatedCount; i++)
+                await Block(ctx, play, DynamicVars.Block.BaseValue);
+
+            await HypeSystem.GainAntiStomp(
+                ctx,
+                play.Player,
+                cultivatedCount * (int)DynamicVars["AntiStompPower"].BaseValue,
+                this);
+        }
     }
 
-    protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
+    protected override void OnUpgrade() { }
 }
 
-/// <summary>去雄蕊：1费-罕见-攻击。使栽培库的一半(向上取整)枯萎，每张枯萎的牌造成【9】（12）点伤害。</summary>
+/// <summary>去雄蕊：1费-罕见-攻击。使栽培区的一半(向上取整)枯萎，每张枯萎的牌对所有敌人造成【9】（12）点伤害。</summary>
 [RegisterCard(typeof(ViridisCardPool))]
 public sealed class Emasculate : PlaceholderArtCard
 {
-    public Emasculate() : base(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy) { }
+    public Emasculate() : base(1, CardType.Attack, CardRarity.Uncommon, TargetType.AllEnemies) { }
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
     [
@@ -220,18 +245,17 @@ public sealed class Emasculate : PlaceholderArtCard
         if (!await CultivateSystem.WitherExact(ctx, play.Player, toWither))
             return;
 
-        if (play.Target is not null)
-            await Hit(ctx, play, play.Target, DynamicVars.Damage.BaseValue, toWither);
+        await HitAll(ctx, play, DynamicVars.Damage.BaseValue, toWither);
     }
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);
 }
 
-/// <summary>琵琶曲：2费-罕见-技能。枯萎1张牌以获得【15】（20）格挡。在本回合将你格挡掉的伤害反弹给攻击者。</summary>
+/// <summary>琵琶曲：1费-罕见-技能。枯萎1张牌以：获得【15】（20）格挡、在本回合将你格挡掉的伤害反弹给攻击者。</summary>
 [RegisterCard(typeof(ViridisCardPool))]
 public sealed class PipaMelody : PlaceholderArtCard
 {
-    public PipaMelody() : base(2, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
+    public PipaMelody() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
 
     public override bool GainsBlock => true;
 
@@ -246,19 +270,20 @@ public sealed class PipaMelody : PlaceholderArtCard
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         if (await CultivateSystem.WitherExact(ctx, play.Player, 1))
+        {
             await Block(ctx, play, DynamicVars.Block.BaseValue);
-
-        await Apply<PipaMelodyPower>(ctx, play, play.Player.Creature, 1m);
+            await Apply<PipaMelodyPower>(ctx, play, play.Player.Creature, 1m);
+        }
     }
 
     protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(5m);
 }
 
-/// <summary>体操服蛤蟆：2费-普通-技能。造成15点伤害。枯萎1以将一张耗能减【1】（2）的女仆装蟑螂加入手牌。消耗。</summary>
+/// <summary>体操服蛤蟆：2费-普通-攻击。造成18点伤害。枯萎1以将一张耗能减【1】（2）的女仆装蟑螂加入手牌。消耗。</summary>
 [RegisterCard(typeof(ViridisCardPool))]
 public sealed class GymSuitToad : PlaceholderArtCard
 {
-    public GymSuitToad() : base(2, CardType.Skill, CardRarity.Common, TargetType.AnyEnemy) { }
+    public GymSuitToad() : base(2, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy) { }
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { CardKeyword.Exhaust };
 
@@ -270,7 +295,7 @@ public sealed class GymSuitToad : PlaceholderArtCard
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(15m, ValueProp.Move),
+        new DamageVar(18m, ValueProp.Move),
         new IntVar("Discount", 1m)
     ];
 
@@ -301,7 +326,7 @@ public sealed class GymSuitToad : PlaceholderArtCard
     protected override void OnUpgrade() => DynamicVars["Discount"].UpgradeValueBy(1m);
 }
 
-/// <summary>女仆装蟑螂：2费-普通-技能。获得12点格挡。枯萎1以将一张耗能减【1】（2）的体操服蛤蟆加入手牌。消耗。</summary>
+/// <summary>女仆装蟑螂：2费-普通-技能。获得15点格挡。枯萎1以将一张耗能减【1】（2）的体操服蛤蟆加入手牌。消耗。</summary>
 [RegisterCard(typeof(ViridisCardPool))]
 public sealed class MaidCockroach : PlaceholderArtCard
 {
@@ -319,7 +344,7 @@ public sealed class MaidCockroach : PlaceholderArtCard
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new BlockVar(12m, ValueProp.Move),
+        new BlockVar(15m, ValueProp.Move),
         new IntVar("Discount", 1m)
     ];
 
@@ -349,7 +374,7 @@ public sealed class MaidCockroach : PlaceholderArtCard
     protected override void OnUpgrade() => DynamicVars["Discount"].UpgradeValueBy(1m);
 }
 
-/// <summary>雪梨骑士（“学历歧视”谐音）：2费-罕见-攻击。随机造成伤害【2】（3）次，每次伤害等于你的反踩层数与栽培库牌数之和。</summary>
+/// <summary>雪梨骑士（“学历歧视”谐音）：2费-罕见-攻击。随机造成伤害【3】（4）次，每次伤害等于你的反踩层数与栽培库牌数之和。</summary>
 [RegisterCard(typeof(ViridisCardPool))]
 public sealed class DegreeSnob : PlaceholderArtCard
 {
@@ -365,7 +390,7 @@ public sealed class DegreeSnob : PlaceholderArtCard
         new ExtraDamageVar(1m),
         new CalculatedDamageVar(ValueProp.Move)
             .WithMultiplier((card, _) => HypeSystem.AntiStompStacks(card.Owner) + CultivateSystem.PileCount(card.Owner)),
-        new IntVar("Hits", 2m)
+        new IntVar("Hits", 3m)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
@@ -534,7 +559,7 @@ public sealed class PermanentDemotion : PlaceholderArtCard
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);
 }
 
-/// <summary>人怎么这么坏：2费-罕见-技能。（栽培2。）选择栽培库中任意张牌，向栽培库中添加它们栽培计时+1回合的复制品，并获得等量反踩和格挡。</summary>
+/// <summary>人怎么这么坏：2费-罕见-技能。（栽培2。）选择栽培区中任意张牌，栽培它们的复制品，计时为原牌+1，并获得复制牌数点反踩和格挡。</summary>
 [RegisterCard(typeof(ViridisCardPool))]
 public sealed class HowCouldPeopleBeSoMean : PlaceholderArtCard
 {

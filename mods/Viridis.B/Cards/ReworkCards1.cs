@@ -48,7 +48,7 @@ public sealed class GoodEvening : PlaceholderArtCard, IHypeCard
     protected override void OnUpgrade() => DynamicVars["KaoziPower"].UpgradeValueBy(1m);
 }
 
-/// <summary>今日无绿：1费-罕见-攻击。造成【9】（11）点伤害，将抽牌堆中的1张牌变为【厕纸】（厕纸+）。结束你的回合。</summary>
+/// <summary>今日无绿：1费-罕见-攻击。造成【9】（11）点伤害2次，将抽牌堆中的1张牌变为【厕纸】（厕纸+）。结束你的回合。</summary>
 [RegisterCard(typeof(ViridisCardPool))]
 public sealed class NoGreenToday : PlaceholderArtCard
 {
@@ -64,7 +64,7 @@ public sealed class NoGreenToday : PlaceholderArtCard
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         if (play.Target is not null)
-            await Hit(ctx, play, play.Target, DynamicVars.Damage.BaseValue);
+            await Hit(ctx, play, play.Target, DynamicVars.Damage.BaseValue, 2);
 
         var drawPile = play.Player.PlayerCombatState?.DrawPile;
         var combat = play.Player.Creature.CombatState;
@@ -196,7 +196,7 @@ public sealed class TopStreamer : PlaceholderArtCard
 }
 
 /// <summary>
-/// 不要叶绿素了😭：0费-普通-技能。
+/// 不要枼绿素了😭：0费-普通-技能。
 /// 考子姿态：所有同接转化为格挡。
 /// 反踩姿态：所有同接转化为活力。
 /// 黑听姿态：获得【5】（7）点串子。

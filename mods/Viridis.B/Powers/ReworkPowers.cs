@@ -65,11 +65,8 @@ public sealed class WhoIsSheTalkingToPower : CultivatePowerBase
         _pendingTriggers = 0;
 
         Flash();
-        for (int i = 0; i < count; i++)
-        {
-            await CultivateSystem.Grow(ctx, player, 1);
-            await CultivateSystem.CultivateFromHand(ctx, player, this);
-        }
+        await CultivateSystem.Grow(ctx, player, count);
+        await CultivateSystem.CultivateMultiple(ctx, player, this, count);
     }
 }
 
@@ -125,18 +122,28 @@ public sealed class LooksLikeCalatheaPower : CultivatePowerBase
         await CultivateSystem.CultivateFromHand(ctx, player, this);
     }
 
-    public override async Task AfterPlayerTurnStartLate(PlayerChoiceContext ctx, Player player)
+    public override Task AfterDamageReceived(
+        PlayerChoiceContext ctx,
+        Creature target,
+        DamageResult result,
+        ValueProp props,
+        Creature? dealer,
+        CardModel? cardSource)
     {
-        if (player != Owner.Player)
-            return;
+        if (target != Owner || Owner.Player is not { } player)
+            return Task.CompletedTask;
 
-        if (!HypeSystem.IsInLurkingStance(player) || !HypeSystem.TryClaimHaterStanceTrigger(player))
-            return;
+        if (!HypeSystem.IsInLurkingStance(player))
+            return Task.CompletedTask;
 
-        int effectiveAnti = HypeSystem.EffectiveAntiStompLevel(player);
-        Flash();
-        if (await CultivateSystem.WitherExact(ctx, player, 1) && effectiveAnti > 0)
-            await PowerCmd.Apply<TempStrengthPower>(ctx, player.Creature, effectiveAnti, player.Creature, null);
+        if (HypeSystem.IsHaterHitDamage(result, props))
+        {
+            int viewerGain = HypeSystem.EffectiveAntiStompLevel(player) * HypeSystem.HaterStanceHitViewerPerStack;
+            Flash();
+            HypeSystem.Add(player, viewerGain);
+        }
+
+        return Task.CompletedTask;
     }
 }
 
@@ -181,8 +188,7 @@ public sealed class SmugVillagerPower : CultivatePowerBase
             return;
 
         Flash();
-        for (int i = 0; i < Amount; i++)
-            await CultivateSystem.CultivateFromHand(ctx, player, this);
+        await CultivateSystem.CultivateMultiple(ctx, player, this, Amount);
     }
 }
 

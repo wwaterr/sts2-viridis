@@ -249,7 +249,7 @@ public static class PolarityBarUI
         else if (stance == PolarityStance.Hater)
         {
             var haterDesc = TipLoc("VIRIDIS_POLARITY_BAR_HATER_STANCE.description");
-            haterDesc.Add("Amount", anti);
+            haterDesc.Add("Amount", anti * HypeSystem.HaterStanceHitViewerPerStack);
             tips.Add(new HoverTip(
                 TipLoc("VIRIDIS_POLARITY_BAR_HATER_STANCE.title"),
                 haterDesc,
@@ -257,9 +257,11 @@ public static class PolarityBarUI
 
             var antiTitle = TipLoc("VIRIDIS_POLARITY_BAR_ANTI_STOMP_LEVEL.title");
             antiTitle.Add("Amount", anti);
+            var antiDesc = TipLoc("VIRIDIS_POLARITY_BAR_ANTI_STOMP_LEVEL.description");
+            antiDesc.Add("Amount", anti * HypeSystem.AntiStompVigorPerStack);
             tips.Add(new HoverTip(
                 antiTitle,
-                TipLoc("VIRIDIS_POLARITY_BAR_ANTI_STOMP_LEVEL.description"),
+                antiDesc,
                 null!));
         }
         else if (net > 0)
@@ -283,16 +285,17 @@ public static class PolarityBarUI
                 TipLoc("VIRIDIS_POLARITY_BAR_LURKING_STANCE.description"),
                 null!));
 
-            int shownAnti = calatheaLurking ? Math.Max(4, anti) : anti;
             var antiTitle = TipLoc("VIRIDIS_POLARITY_BAR_ANTI_STOMP_LEVEL.title");
-            antiTitle.Add("Amount", shownAnti);
+            antiTitle.Add("Amount", anti);
+            var antiDesc = TipLoc("VIRIDIS_POLARITY_BAR_ANTI_STOMP_LEVEL.description");
+            antiDesc.Add("Amount", anti * HypeSystem.AntiStompVigorPerStack);
             tips.Add(new HoverTip(
                 antiTitle,
-                TipLoc("VIRIDIS_POLARITY_BAR_ANTI_STOMP_LEVEL.description"),
+                antiDesc,
                 null!));
         }
 
-        // 看着像某种竹芋：处于黑听姿态时，视为同时处于飞行、lv4考子姿态和lv4黑子姿态
+        // 看着像某种竹芋：处于黑听姿态时，视为同时处于lv4考子姿态和lv4黑子姿态
         if (calatheaLurking)
         {
             tips.Add(new HoverTip(
@@ -301,7 +304,7 @@ public static class PolarityBarUI
                 null!));
 
             var haterDesc = TipLoc("VIRIDIS_POLARITY_BAR_HATER_STANCE.description");
-            haterDesc.Add("Amount", Math.Max(4, anti));
+            haterDesc.Add("Amount", HypeSystem.EffectiveAntiStompLevel(player) * HypeSystem.HaterStanceHitViewerPerStack);
             tips.Add(new HoverTip(
                 TipLoc("VIRIDIS_POLARITY_BAR_HATER_STANCE.title"),
                 haterDesc,

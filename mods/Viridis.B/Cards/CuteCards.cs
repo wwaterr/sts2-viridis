@@ -137,6 +137,8 @@ public sealed class InternetBonsai : PlaceholderArtCard
 {
     public InternetBonsai() : base(2, CardType.Power, CardRarity.Rare, TargetType.Self) { }
 
+    public override bool CanBeGeneratedInCombat => false;
+
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         new DynamicVar[] { new PowerVar<RegenPower>(8m) };
 

@@ -123,7 +123,7 @@ public sealed class Mycorrhiza : CultivateCard
 }
 
 [RegisterCard(typeof(ViridisCardPool))]
-public sealed class VineEntangle : CultivateCard
+public sealed class VineEntangle : PlaceholderArtCard
 {
     public VineEntangle() : base(2, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy) { }
 
@@ -354,11 +354,7 @@ public sealed class FlowerBud : CultivateCard
     {
         var power = await PowerCmd.Apply<FlowerBudPower>(ctx, play.Player.Creature,
             DynamicVars.Damage.BaseValue, play.Player.Creature, this);
-        if (power is not null)
-        {
-            power.DamageValue = DynamicVars.Damage.BaseValue;
-            power.CountHarvested = true;
-        }
+        power?.AddTrigger(DynamicVars.Damage.BaseValue);
     }
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2m);

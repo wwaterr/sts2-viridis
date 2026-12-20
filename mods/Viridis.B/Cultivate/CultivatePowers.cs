@@ -162,8 +162,7 @@ public sealed class MotherPlantPower : CultivatePowerBase
         if (player != Owner.Player || Pile(player) > 0)
             return;
 
-        await CultivateSystem.CultivateFromHand(ctx, player, this);
-        await CultivateSystem.CultivateFromHand(ctx, player, this);
+        await CultivateSystem.CultivateMultiple(ctx, player, this, 2);
     }
 }
 
@@ -242,17 +241,36 @@ public sealed class DeepRootPower : CultivatePowerBase
     }
 }
 
-/// <summary>花芽分化：每回合第一次栽培时，生长 1。</summary>
+/// <summary>花芽分化：回合开始时，栽培区每有1张牌（含本回合已收获），对随机敌人造成伤害；每张花芽分化独立触发一次。</summary>
 public sealed class FlowerBudPower : CultivatePowerBase
 {
-    public decimal DamageValue { get; set; }
-    public bool CountHarvested { get; set; }
-    private int _harvested;
+    private sealed class FlowerBudData
+    {
+        public List<decimal> TriggerDamages { get; } = new();
+        public int HarvestedThisTurn;
+    }
+
+    private FlowerBudData Data => GetInternalData<FlowerBudData>();
+
+    protected override object InitInternalData() => new FlowerBudData();
+
+    public override PowerStackType StackType => PowerStackType.Counter;
+
+    public void AddTrigger(decimal damage) => Data.TriggerDamages.Add(damage);
+
+    public override Task AfterPlayerTurnStartEarly(PlayerChoiceContext ctx, Player player)
+    {
+        if (player == Owner.Player)
+            Data.HarvestedThisTurn = 0;
+
+        return Task.CompletedTask;
+    }
 
     public override Task OnHarvested(PlayerChoiceContext ctx, Player player, CardModel card)
     {
-        if (CountHarvested && player == Owner.Player)
-            _harvested++;
+        if (player == Owner.Player)
+            Data.HarvestedThisTurn++;
+
         return Task.CompletedTask;
     }
 
@@ -261,31 +279,36 @@ public sealed class FlowerBudPower : CultivatePowerBase
         if (player != Owner.Player)
             return;
 
-        int targets = Pile(player) + (CountHarvested ? _harvested : 0);
+        int targets = Pile(player) + Data.HarvestedThisTurn;
+        Data.HarvestedThisTurn = 0;
         if (targets <= 0)
-        {
-            await PowerCmd.Remove(this);
             return;
-        }
 
-        var enemies = Owner.CombatState?.HittableEnemies;
-        if (enemies is null || enemies.Count == 0)
-        {
-            await PowerCmd.Remove(this);
+        var triggers = Data.TriggerDamages.Count > 0
+            ? Data.TriggerDamages.ToList()
+            : Amount > 0 ? [Amount] : new List<decimal>();
+        if (triggers.Count == 0)
             return;
-        }
+
+        if (Owner.CombatState?.HittableEnemies is not { Count: > 0 })
+            return;
 
         Flash();
-        for (int i = 0; i < targets; i++)
+        foreach (var dmg in triggers)
         {
-            var target = player.RunState.Rng.CombatTargets.NextItem(enemies);
-            if (target is null)
-                break;
+            for (int i = 0; i < targets; i++)
+            {
+                var enemies = Owner.CombatState?.HittableEnemies;
+                if (enemies is null || enemies.Count == 0)
+                    return;
 
-            await CreatureCmd.Damage(ctx, target, DamageValue, ValueProp.Unpowered, Owner);
+                var target = player.RunState.Rng.CombatTargets.NextItem(enemies);
+                if (target is null)
+                    break;
+
+                await CreatureCmd.Damage(ctx, target, dmg, ValueProp.Unpowered, Owner);
+            }
         }
-
-        await PowerCmd.Remove(this);
     }
 }
 
@@ -425,18 +448,34 @@ public sealed class MuleDutyPower : CultivatePowerBase
     }
 }
 
-/// <summary>落叶层：下个回合开始时获得格挡并生长 1。</summary>
+/// <summary>落叶层：下个回合开始时获得格挡并生长 1（多次打出可叠加）。</summary>
 public sealed class LeafLitterPower : CultivatePowerBase
 {
-    public decimal BlockValue { get; set; }
+    private List<decimal> PendingBlocks => GetInternalData<List<decimal>>();
+
+    protected override object InitInternalData() => new List<decimal>();
+
+    public decimal BlockValue
+    {
+        get => PendingBlocks.Sum();
+        set => AddPending(value);
+    }
+
+    public void AddPending(decimal block) => PendingBlocks.Add(block);
 
     public override async Task AfterPlayerTurnStart(PlayerChoiceContext ctx, Player player)
     {
         if (player != Owner.Player)
             return;
 
-        await Block(player, BlockValue);
-        await CultivateSystem.Grow(ctx, player, 1);
+        var pending = PendingBlocks.ToList();
+        PendingBlocks.Clear();
+        if (pending.Count > 0)
+        {
+            await Block(player, pending.Sum());
+            await CultivateSystem.Grow(ctx, player, pending.Count);
+        }
+
         await PowerCmd.Remove(this);
     }
 }

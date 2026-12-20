@@ -5,15 +5,15 @@ using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Scaffolding.Content;
-using Viridis.Cultivate;
 
 namespace Viridis.Hype;
 
 /// <summary>
-/// 反踩：每受到一次伤害获得 1 同接；回合开始时失去 1 层反踩（上限 7）；
-/// 反踩 > 3 时进入黑子姿态：回合开始时枯萎 1 以获得 X 临时力量。
+/// 反踩：回合开始时获得 X 点活力并失去 1 层反踩（上限 7）；
+/// 反踩 > 3 时进入黑子姿态：每受击一次（含被格挡/未格挡伤害，不含体力流失）获得 X 点同接。
 /// 隐藏于 buff 栏，通过血条上方的姿态进度条显示。
 /// </summary>
 public sealed class AntiStompPower : ModPowerTemplate
@@ -42,13 +42,13 @@ public sealed class AntiStompPower : ModPowerTemplate
         if (target != Owner || Owner.Player is not { } player)
             return Task.CompletedTask;
 
-        if (result.TotalDamage > 0 || result.BlockedDamage > 0 || result.UnblockedDamage > 0)
-            HypeSystem.Add(player, 1);
+        if (Amount > HypeSystem.StanceThreshold && HypeSystem.IsHaterHitDamage(result, props))
+            HypeSystem.Add(player, Amount * HypeSystem.HaterStanceHitViewerPerStack);
 
         return Task.CompletedTask;
     }
 
-    public override async Task AfterPlayerTurnStartLate(PlayerChoiceContext choiceContext, Player player)
+    public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
     {
         if (player != Owner.Player)
             return;
@@ -57,11 +57,9 @@ public sealed class AntiStompPower : ModPowerTemplate
         if (stacks <= 0)
             return;
 
-        if (stacks > HypeSystem.StanceThreshold && HypeSystem.TryClaimHaterStanceTrigger(player))
-        {
-            if (await CultivateSystem.WitherExact(choiceContext, player, 1))
-                await PowerCmd.Apply<TempStrengthPower>(choiceContext, player.Creature, stacks, player.Creature, null);
-        }
+        int vigorGain = stacks * HypeSystem.AntiStompVigorPerStack;
+        if (vigorGain > 0 && HypeSystem.TryClaimAntiStompTurnStartVigor(player))
+            await PowerCmd.Apply<VigorPower>(choiceContext, player.Creature, vigorGain, player.Creature, null);
 
         await HypeSystem.LoseAntiStomp(choiceContext, player, 1);
     }

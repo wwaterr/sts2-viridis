@@ -26,18 +26,12 @@ public sealed class ClimbHill : PlaceholderArtCard, IHypeCard
         new PowerVar<FlightPower>(1m),
     ];
 
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips => IsUpgraded
-        ?
-        [
-            HoverTipFactory.FromPower<FlightPower>(),
-            HoverTipFactory.FromPower<KaoziPower>(),
-        ]
-        :
-        [
-            HoverTipFactory.FromPower<FlightPower>(),
-            HoverTipFactory.FromPower<KaoziPower>(),
-            HoverTipFactory.FromPower<AntiStompPower>(),
-        ];
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
+    [
+        HoverTipFactory.FromPower<FlightPower>(),
+        HoverTipFactory.FromPower<KaoziPower>(),
+        HoverTipFactory.FromPower<AntiStompPower>(),
+    ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
@@ -48,12 +42,9 @@ public sealed class ClimbHill : PlaceholderArtCard, IHypeCard
         if (kaozi > 0)
             await HypeSystem.GainKaozi(ctx, player, kaozi, this);
 
-        if (!IsUpgraded)
-        {
-            int anti = HypeSystem.AntiStompStacks(player);
-            if (anti > 0)
-                await HypeSystem.GainAntiStomp(ctx, player, anti, this);
-        }
+        int anti = HypeSystem.AntiStompStacks(player);
+        if (anti > 0)
+            await HypeSystem.GainAntiStomp(ctx, player, anti, this);
     }
 
     protected override void OnUpgrade() => DynamicVars["FlightPower"].UpgradeValueBy(1m);
@@ -111,7 +102,7 @@ public sealed class Overwater : PlaceholderArtCard
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
         => await Apply<OverwaterPower>(ctx, play, play.Player.Creature, DynamicVars["OverwaterPower"].BaseValue);
 
-    protected override void OnUpgrade() => DynamicVars["OverwaterPower"].UpgradeValueBy(1m);
+    protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }
 
 [RegisterCard(typeof(ViridisCardPool))]
@@ -209,14 +200,23 @@ public sealed class FullGreen : PlaceholderArtCard, IHypeCard
         var cards = state.Hand.Cards
             .Concat(state.DrawPile.Cards)
             .Concat(state.DiscardPile.Cards)
-            .Where(c => c != this && HasHypeWord(c))
+            .Where(c => c != this
+                && HasHypeWord(c)
+                && !c.Keywords.Contains(CardKeyword.Unplayable)
+                && c.EnergyCost.Canonical >= 0)
             .ToList();
 
         foreach (var card in cards)
         {
             if (card.Pile?.Type != PileType.Hand)
+            {
+                if (state.Hand.Cards.Count >= CardPile.MaxCardsInHand)
+                    continue;
                 await CardPileCmd.Add(card, PileType.Hand);
-            card.EnergyCost.SetUntilPlayed(0);
+            }
+
+            if (card.Pile?.Type == PileType.Hand)
+                card.EnergyCost.SetUntilPlayed(0);
         }
     }
 

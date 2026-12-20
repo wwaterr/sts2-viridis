@@ -28,7 +28,7 @@
     "VIRIDIS_POWER_NO_CULTIVATE_POWER.title":  "Cannot Cultivate",
     "VIRIDIS_POWER_NO_CULTIVATE_POWER.description":  "You cannot [gold]Cultivate[/gold] this turn.",
     "VIRIDIS_POWER_NEXT_CULTIVATE_FAST_POWER.title":  "Accelerated Cultivation",
-    "VIRIDIS_POWER_NEXT_CULTIVATE_FAST_POWER.description":  "The next card you plant takes 1 turn.",
+    "VIRIDIS_POWER_NEXT_CULTIVATE_FAST_POWER.description":  "Set the Harvest Period of the next card you plant to 1.",
     "VIRIDIS_POWER_LANDED_ROOT_POWER.title":  "Tenacious",
     "VIRIDIS_POWER_LANDED_ROOT_POWER.description":  "Whenever you [gold]Cultivate[/gold] a card, gain {Amount} [gold]Plating[/gold].",
     "VIRIDIS_POWER_DELAYED_DRAW_POWER.title":  "Delayed Draw",
@@ -50,7 +50,7 @@
     "VIRIDIS_POWER_KAOZI_POWER.title":  "Kaozi",
     "VIRIDIS_POWER_KAOZI_POWER.description":  "At the start of your turn, gain {Amount} [gold]Viewer[/gold] and lose 1 Kaozi. Max 7. At >3 Kaozi, enter [gold]Kaozi Stance[/gold]: at the end of your turn, [gold]Cultivate[/gold] 1 card from your Hand.",
     "VIRIDIS_POWER_ANTI_STOMP_POWER.title":  "Anti-Stomp",
-    "VIRIDIS_POWER_ANTI_STOMP_POWER.description":  "Whenever you take damage, gain 1 [gold]Viewer[/gold]. At the start of your turn, lose 1 Anti-Stomp. Max 7. At >3 Anti-Stomp, enter [gold]Hater Stance[/gold]: at the start of your turn, [gold]Wither[/gold] 1 to gain {Amount} Temporary Strength.",
+    "VIRIDIS_POWER_ANTI_STOMP_POWER.description":  "At the start of your turn, gain {Amount} [gold]Vigor[/gold] and lose 1 Anti-Stomp. Max 7. At >3 Anti-Stomp, enter [gold]Hater Stance[/gold]: whenever you are hit, gain {Amount} [gold]Viewer[/gold].",
     "VIRIDIS_POWER_CHUANZI_POWER.title":  "Troll",
     "VIRIDIS_POWER_CHUANZI_POWER.description":  "At the start of your turn, randomly gain 1 [gold]Vigor[/gold] or 1 [gold]Stretch[/gold] {Amount} times.",
     "VIRIDIS_POWER_FARMER_FORM_POWER.title":  "Farmer Form",
@@ -70,7 +70,7 @@
     "VIRIDIS_POWER_OLD_TREE_ROOTS_POWER.title":  "Old Tree Roots",
     "VIRIDIS_POWER_OLD_TREE_ROOTS_POWER.description":  "At the end of your turn, gain {Amount} [gold]Block[/gold]. Lose this effect when you take unblocked damage.",
     "VIRIDIS_POWER_ESSENTIAL_FLIRTING_POWER.title":  "Essential Flirting",
-    "VIRIDIS_POWER_ESSENTIAL_FLIRTING_POWER.description":  "Whenever you gain [gold]Anti-Stomp[/gold], gain that much [gold]Kaozi[/gold] instead.",
+    "VIRIDIS_POWER_ESSENTIAL_FLIRTING_POWER.description":  "Whenever you gain [gold]Anti-Stomp[/gold], gain that much [gold]Kaozi[/gold] and [gold]Viewer[/gold] instead.",
     "VIRIDIS_POWER_REBIRTH_POWER.title": "Rebirth",
     "VIRIDIS_POWER_REBIRTH_POWER.description": "During your turn, when a card in your Cultivate Pile is withered, spend 1 Rebirth to cultivate a copy of that card.\nDuring your turn, when your HP would be reduced to 0 or below, heal to 100% of your Max HP and lose all of your Powers.",
     "VIRIDIS_POWER_CEDAR_POWER.title": "Cedar",
@@ -102,5 +102,7 @@
     "VIRIDIS_POWER_DOCUMENTARY_FILED_POWER.title": "Documentary Filed",
     "VIRIDIS_POWER_DOCUMENTARY_FILED_POWER.description": "For the next {Amount} turn(s), gain {NextBlock} [gold]Block[/gold] at the start of your turn.",
     "VIRIDIS_POWER_GREEN_FRIENDS_POWER.title": "Green Friends Club",
-    "VIRIDIS_POWER_GREEN_FRIENDS_POWER.description": "At the start of your next turn, all other players receive copies of cards you [gold]Harvest[/gold]."
+    "VIRIDIS_POWER_GREEN_FRIENDS_POWER.description": "At the start of your next turn, all other players receive copies of cards you [gold]Harvest[/gold].",
+    "VIRIDIS_POWER_EPIGENETICS_POWER.title": "Epigenetics",
+    "VIRIDIS_POWER_EPIGENETICS_POWER.description": "Cards you [gold]Harvest[/gold] this turn cost 0 the first time they are played."
 }

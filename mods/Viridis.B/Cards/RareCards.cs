@@ -380,11 +380,7 @@ public sealed class Catkin : CultivateCard
             await CardPileCmd.Draw(ctx, missing, play.Player);
 
         int count = (int)DynamicVars["Count"].BaseValue;
-        for (int i = 0; i < count; i++)
-        {
-            if (!await CultivateSystem.CultivateFromHand(ctx, play.Player, this))
-                break;
-        }
+        await CultivateSystem.CultivateMultiple(ctx, play.Player, this, count);
     }
 
     protected override void OnUpgrade() => DynamicVars["Count"].UpgradeValueBy(1m);

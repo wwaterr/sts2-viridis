@@ -103,6 +103,7 @@ public sealed class EssentialFlirting : PlaceholderArtCard, IHypeCard
     [
         HoverTipFactory.FromPower<KaoziPower>(),
         HoverTipFactory.FromPower<AntiStompPower>(),
+        HoverTipFactory.FromKeyword(ViewerCountKeyword.Value),
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
@@ -115,6 +116,7 @@ public sealed class EssentialFlirting : PlaceholderArtCard, IHypeCard
                 var amount = anti.Amount;
                 await PowerCmd.Remove(anti);
                 await HypeSystem.GainKaozi(ctx, play.Player, amount, this);
+                HypeSystem.Add(play.Player, amount);
             }
         }
 
@@ -149,7 +151,10 @@ public sealed class EssentialFlirtingPower : ModPowerTemplate
             power.SetAmount(current - converted);
 
         if (Owner.Player is { } player)
+        {
             await HypeSystem.GainKaozi(ctx, player, converted, cardSource);
+            HypeSystem.Add(player, converted);
+        }
     }
 }
 

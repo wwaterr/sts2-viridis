@@ -28,7 +28,7 @@
     "VIRIDIS_POWER_NO_CULTIVATE_POWER.title":  "无法栽培",
     "VIRIDIS_POWER_NO_CULTIVATE_POWER.description":  "本回合无法[gold]栽培[/gold]。",
     "VIRIDIS_POWER_NEXT_CULTIVATE_FAST_POWER.title":  "加速栽培",
-    "VIRIDIS_POWER_NEXT_CULTIVATE_FAST_POWER.description":  "下次种下牌时，将它的剩余回合数设为1。",
+    "VIRIDIS_POWER_NEXT_CULTIVATE_FAST_POWER.description":  "下次种下牌时，将它的收获期设为1。",
     "VIRIDIS_POWER_LANDED_ROOT_POWER.title":  "顽强",
     "VIRIDIS_POWER_LANDED_ROOT_POWER.description":  "每当你[gold]栽培[/gold]1张牌，获得{Amount}层[gold]覆甲[/gold]。",
     "VIRIDIS_POWER_DELAYED_DRAW_POWER.title":  "延后抽牌",
@@ -50,7 +50,7 @@
     "VIRIDIS_POWER_KAOZI_POWER.title":  "考子",
     "VIRIDIS_POWER_KAOZI_POWER.description":  "回合开始时，获得{Amount}[gold]同接[/gold]，并失去1层考子。上限7。考子>3时进入[gold]考子姿态[/gold]：回合结束时，[gold]栽培[/gold]1张手牌。",
     "VIRIDIS_POWER_ANTI_STOMP_POWER.title":  "反踩",
-    "VIRIDIS_POWER_ANTI_STOMP_POWER.description":  "每受到一次伤害，获得1[gold]同接[/gold]。回合开始时失去1层反踩。上限7。反踩>3时进入[gold]黑子姿态[/gold]：回合开始时，[gold]枯萎[/gold]1以获得{Amount}临时力量。",
+    "VIRIDIS_POWER_ANTI_STOMP_POWER.description":  "回合开始时，获得{Amount}点[gold]活力[/gold]，并失去1层反踩。上限7。反踩>3时进入[gold]黑子姿态[/gold]：每受击一次，获得{Amount}点[gold]同接[/gold]。",
     "VIRIDIS_POWER_CHUANZI_POWER.title":  "串子",
     "VIRIDIS_POWER_CHUANZI_POWER.description":  "在你的回合开始时，进行{Amount}次随机判定。每次获得1点[gold]活力[/gold]或1点[gold]拉伸[/gold]。",
     "VIRIDIS_POWER_FARMER_FORM_POWER.title":  "老农形态",
@@ -70,7 +70,7 @@
     "VIRIDIS_POWER_OLD_TREE_ROOTS_POWER.title":  "老树盘根",
     "VIRIDIS_POWER_OLD_TREE_ROOTS_POWER.description":  "在你的回合结束时，获得{Amount}点[gold]格挡[/gold]。受到未被格挡的伤害时失去此效果。",
     "VIRIDIS_POWER_ESSENTIAL_FLIRTING_POWER.title":  "本质调情",
-    "VIRIDIS_POWER_ESSENTIAL_FLIRTING_POWER.description":  "你获得[gold]反踩[/gold]时，改为获得等量的[gold]考子[/gold]。",
+    "VIRIDIS_POWER_ESSENTIAL_FLIRTING_POWER.description":  "你获得[gold]反踩[/gold]时，改为获得等量的[gold]考子[/gold]与[gold]同接[/gold]。",
     "VIRIDIS_POWER_REBIRTH_POWER.title": "转世",
     "VIRIDIS_POWER_REBIRTH_POWER.description": "在你的回合内，当一张栽培区的牌枯萎后，消耗一层转世并栽培一张那张牌的复制。\n在你的回合内，当你的生命值将被减少至0或以下时，将你回复到你最大生命值的100%并失去拥有的所有效果。",
     "VIRIDIS_POWER_CEDAR_POWER.title": "雪松",
@@ -102,5 +102,7 @@
     "VIRIDIS_POWER_DOCUMENTARY_FILED_POWER.title": "纪录片已报备",
     "VIRIDIS_POWER_DOCUMENTARY_FILED_POWER.description": "在接下来{Amount}个回合开始时，获得{NextBlock}点[gold]格挡[/gold]。",
     "VIRIDIS_POWER_GREEN_FRIENDS_POWER.title": "绿友会",
-    "VIRIDIS_POWER_GREEN_FRIENDS_POWER.description": "下一回合开始时，所有其他玩家获得你[gold]收获[/gold]的牌的复制品。"
+    "VIRIDIS_POWER_GREEN_FRIENDS_POWER.description": "下一回合开始时，所有其他玩家获得你[gold]收获[/gold]的牌的复制品。",
+    "VIRIDIS_POWER_EPIGENETICS_POWER.title": "表观遗传",
+    "VIRIDIS_POWER_EPIGENETICS_POWER.description": "本回合内所有[gold]收获[/gold]的牌首次打出耗能变为0。"
 }
