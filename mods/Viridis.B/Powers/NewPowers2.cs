@@ -77,11 +77,11 @@ public sealed class FlightPower : ModPowerTemplate
     }
 }
 
-/// <summary>直播间皇帝：回合开始获得3层反踩、回能并额外抽牌。</summary>
+/// <summary>直播间皇帝：回合开始获得 3×层数 反踩、层数 能量并额外抽层数张牌。</summary>
 public sealed class EmperorPower : ModPowerTemplate
 {
     public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Single;
+    public override PowerStackType StackType => PowerStackType.Counter;
 
     public override LocString Title => new("powers", "VIRIDIS_POWER_EMPEROR_POWER.title");
     public override LocString Description => new("powers", "VIRIDIS_POWER_EMPEROR_POWER.description");
@@ -93,9 +93,9 @@ public sealed class EmperorPower : ModPowerTemplate
     {
         if (player != Owner.Player)
             return;
-        await HypeSystem.GainAntiStomp(choiceContext, player, 3);
-        await PlayerCmd.GainEnergy(1m, player);
-        await CardPileCmd.Draw(choiceContext, 1m, player);
+        await HypeSystem.GainAntiStomp(choiceContext, player, 3 * Amount);
+        await PlayerCmd.GainEnergy(Amount, player);
+        await CardPileCmd.Draw(choiceContext, Amount, player);
     }
 }
 
@@ -116,15 +116,15 @@ public sealed class OverwaterPower : CultivatePowerBase
         if (!await CultivateSystem.Wither(ctx, player, target))
             return;
         await PlayerCmd.GainEnergy(Amount, player);
-        await CardPileCmd.Draw(ctx, 1m, player);
+        await CardPileCmd.Draw(ctx, Amount, player);
     }
 }
 
-/// <summary>Day0：下回合少抽 2 张、少 2 点能量。</summary>
+/// <summary>Day0：下回合少抽 2×层数 张、少 2×层数 点能量。</summary>
 public sealed class Day0Power : ModPowerTemplate
 {
     public override PowerType Type => PowerType.Debuff;
-    public override PowerStackType StackType => PowerStackType.Single;
+    public override PowerStackType StackType => PowerStackType.Counter;
 
     public override LocString Title => new("powers", "VIRIDIS_POWER_DAY0_POWER.title");
     public override LocString Description => new("powers", "VIRIDIS_POWER_DAY0_POWER.description");
@@ -133,13 +133,13 @@ public sealed class Day0Power : ModPowerTemplate
         new("res://Viridis/images/powers/day0.ctex", "res://Viridis/images/powers/day0.ctex");
 
     public override decimal ModifyHandDraw(Player player, decimal count)
-        => player == Owner.Player ? Math.Max(0m, count - 2m) : count;
+        => player == Owner.Player ? Math.Max(0m, count - 2m * Amount) : count;
 
     public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
     {
         if (player != Owner.Player)
             return;
-        await PlayerCmd.LoseEnergy(2m, player);
+        await PlayerCmd.LoseEnergy(2m * Amount, player);
         await PowerCmd.Remove(this);
     }
 }

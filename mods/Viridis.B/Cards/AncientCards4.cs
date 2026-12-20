@@ -32,7 +32,8 @@ public sealed class Mulberry : AncientPlaceholderArtCard
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         await ApplyAll<VulnerablePower>(ctx, play, DynamicVars["VulnerablePower"].BaseValue);
-        await Apply<MangoPower>(ctx, play, play.Player.Creature, DynamicVars["MangoPower"].BaseValue);
+        var power = await PowerCmd.Apply<MangoPower>(ctx, play.Player.Creature, 1m, play.Player.Creature, this);
+        power?.AddDelayedDamage(DynamicVars["MangoPower"].BaseValue);
     }
 
     protected override void OnUpgrade()
@@ -99,8 +100,8 @@ public sealed class Yew : AncientPlaceholderArtCard
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         await Block(ctx, play, DynamicVars.Block.BaseValue);
-        await Apply<YewPower>(ctx, play, play.Player.Creature, 1m);
-        play.Player.Creature.GetPower<YewPower>()?.SetAmount(0);
+        var power = await PowerCmd.Apply<YewPower>(ctx, play.Player.Creature, 1m, play.Player.Creature, this);
+        power?.AddCopy();
     }
 
     protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(4m);
@@ -121,7 +122,8 @@ public sealed class BrackenFern : AncientPlaceholderArtCard
         var zeroCostPlayed = CombatManager.Instance.History.CardPlaysFinished.Count(
             e => e.CardPlay.Player == play.Player
                  && e.CardPlay.Card.EnergyCost.Canonical == 0);
-        await Hit(ctx, play, play.Target!, DynamicVars.Damage.BaseValue, 1 + zeroCostPlayed);
+        if (play.Target is not null)
+            await Hit(ctx, play, play.Target, DynamicVars.Damage.BaseValue, 1 + zeroCostPlayed);
     }
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2m);
@@ -146,11 +148,14 @@ public sealed class LongLeafFern : AncientPlaceholderArtCard
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        await DamageCmd.Attack(DynamicVars.CalculatedDamage)
-            .FromCard(this, play)
-            .Targeting(play.Target!)
-            .WithHitFx("vfx/vfx_attack_slash")
-            .Execute(ctx);
+        if (play.Target is not null)
+        {
+            await DamageCmd.Attack(DynamicVars.CalculatedDamage)
+                .FromCard(this, play)
+                .Targeting(play.Target)
+                .WithHitFx("vfx/vfx_attack_slash")
+                .Execute(ctx);
+        }
         await Apply<LongLeafFernPower>(ctx, play, play.Player.Creature, DynamicVars["LongLeafFernPower"].BaseValue);
 
         var combat = play.Player.Creature.CombatState;

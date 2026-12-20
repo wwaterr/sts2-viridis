@@ -14,10 +14,18 @@ using STS2RitsuLib.Scaffolding.Content;
 
 namespace Viridis.Powers;
 
-/// <summary>桑葚：下个回合结束时对所有敌人造成延迟伤害。</summary>
+/// <summary>桑葚：下个回合结束时对所有敌人造成延迟伤害（按回合队列结算，连续打出不会提前引爆）。</summary>
 public sealed class MangoPower : ModPowerTemplate
 {
-    private bool _ready;
+    private sealed class MangoEntry
+    {
+        public int TurnsLeft;
+        public decimal Damage;
+    }
+
+    private List<MangoEntry> Entries => GetInternalData<List<MangoEntry>>();
+
+    protected override object InitInternalData() => new List<MangoEntry>();
 
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
@@ -28,10 +36,23 @@ public sealed class MangoPower : ModPowerTemplate
     public override LocString Title => new("powers", "VIRIDIS_POWER_MANGO_POWER.title");
     public override LocString Description => new("powers", "VIRIDIS_POWER_MANGO_POWER.description");
 
+    public void AddDelayedDamage(decimal damage)
+    {
+        if (damage <= 0m)
+            return;
+
+        Entries.Add(new MangoEntry { TurnsLeft = 1, Damage = damage });
+        SetAmount((int)Entries.Sum(e => e.Damage));
+    }
+
     public override Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
     {
         if (player == Owner.Player)
-            _ready = true;
+        {
+            foreach (var entry in Entries)
+                entry.TurnsLeft--;
+        }
+
         return Task.CompletedTask;
     }
 
@@ -40,22 +61,43 @@ public sealed class MangoPower : ModPowerTemplate
         CombatSide side,
         IEnumerable<Creature> participants)
     {
-        if (!_ready || side != CombatSide.Player || !participants.Contains(Owner))
+        if (side != CombatSide.Player || !participants.Contains(Owner))
             return;
 
-        if (Owner.CombatState?.HittableEnemies is { } enemies)
+        var due = Entries.Where(e => e.TurnsLeft <= 0).ToList();
+        if (due.Count == 0)
+            return;
+
+        decimal total = due.Sum(e => e.Damage);
+        if (total > 0m && Owner.CombatState?.HittableEnemies is { } enemies)
         {
             foreach (var enemy in enemies.ToList())
-                await CreatureCmd.Damage(choiceContext, enemy, Amount, ValueProp.Move, Owner);
+                await CreatureCmd.Damage(choiceContext, enemy, total, ValueProp.Move, Owner);
         }
 
-        await PowerCmd.Remove(this);
+        foreach (var entry in due)
+            Entries.Remove(entry);
+
+        if (Entries.Count == 0)
+            await PowerCmd.Remove(this);
+        else
+            SetAmount((int)Entries.Sum(e => e.Damage));
     }
 }
 
-/// <summary>红豆杉：本回合被攻击命中后，下回合开始获得能量并抽牌。</summary>
+/// <summary>红豆杉：本回合被攻击命中后，下回合开始获得能量并抽牌（重复打出叠加，不清空已累计受击次数）。</summary>
 public sealed class YewPower : ModPowerTemplate
 {
+    private sealed class YewData
+    {
+        public int ActiveCopies;
+        public int PendingReward;
+    }
+
+    private YewData Data => GetInternalData<YewData>();
+
+    protected override object InitInternalData() => new YewData();
+
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
 
@@ -64,6 +106,12 @@ public sealed class YewPower : ModPowerTemplate
 
     public override LocString Title => new("powers", "VIRIDIS_POWER_YEW_POWER.title");
     public override LocString Description => new("powers", "VIRIDIS_POWER_YEW_POWER.description");
+
+    public void AddCopy()
+    {
+        Data.ActiveCopies++;
+        SetAmount(Data.PendingReward);
+    }
 
     public override Task AfterDamageReceived(
         PlayerChoiceContext choiceContext,
@@ -74,7 +122,10 @@ public sealed class YewPower : ModPowerTemplate
         CardModel? cardSource)
     {
         if (target == Owner && dealer is not null && dealer != Owner && props.HasFlag(ValueProp.Move))
-            SetAmount(Amount + 1);
+        {
+            Data.PendingReward += Math.Max(1, Data.ActiveCopies);
+            SetAmount(Data.PendingReward);
+        }
         return Task.CompletedTask;
     }
 
@@ -83,11 +134,13 @@ public sealed class YewPower : ModPowerTemplate
         if (player != Owner.Player)
             return;
 
-        var hits = Amount;
-        if (hits > 0)
+        var reward = Data.PendingReward;
+        Data.PendingReward = 0;
+        Data.ActiveCopies = 0;
+        if (reward > 0)
         {
-            await PlayerCmd.GainEnergy(hits, player);
-            await CardPileCmd.Draw(choiceContext, hits, player);
+            await PlayerCmd.GainEnergy(reward, player);
+            await CardPileCmd.Draw(choiceContext, reward, player);
         }
 
         await PowerCmd.Remove(this);

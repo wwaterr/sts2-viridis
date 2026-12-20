@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
+using Viridis.Cultivate;
 
 namespace Viridis.Hype;
 
@@ -23,6 +24,19 @@ public sealed class HypeCounterPower : PowerModel
 
         HypeSystem.Add(Owner.Player, 1);
         return Task.CompletedTask;
+    }
+
+    /// <summary>回合结束阶段，在所有 BeforeSideTurnEndEarly 结束后用实时有效的 HookPlayerChoiceContext 统一弹出栽培多选。</summary>
+    public override async Task BeforeSideTurnEnd(
+        PlayerChoiceContext choiceContext,
+        CombatSide side,
+        IEnumerable<Creature> participants)
+    {
+        if (side != CombatSide.Player || !participants.Contains(Owner) || Owner.Player is not { } player)
+            return;
+
+        if (CultivateSystem.HasPendingHandCultivate(player))
+            await CultivateSystem.FlushPendingHandCultivate(choiceContext, player);
     }
 
     public override Task AfterSideTurnEnd(

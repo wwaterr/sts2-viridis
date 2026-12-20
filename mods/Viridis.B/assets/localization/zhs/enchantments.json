@@ -6,6 +6,7 @@
     "VIRIDIS_ENCHANTMENT_GRAFT_CHIMERA.description":  "这张牌打出时会连同[gold]{Card}[/gold]一同打出。",
     "VIRIDIS_ENCHANTMENT_GRAFT_CHIMERA.extraCardText":  "连同[gold]{Card}[/gold]一同打出。",
     "VIRIDIS_ENCHANTMENT_GRAFT_CHIMERA.defaultCard":  "嫁接对象",
+    "VIRIDIS_ENCHANTMENT_GRAFT_CHIMERA.separator":  "、",
     "VIRIDIS_ENCHANTMENT_BACKCROSS_HYBRID.title":  "回交种",
     "VIRIDIS_ENCHANTMENT_BACKCROSS_HYBRID.description":  "这张牌打出时会连同[gold]{Card}[/gold]一同打出。",
     "VIRIDIS_ENCHANTMENT_BACKCROSS_HYBRID.extraCardText":  "连同[gold]{Card}[/gold]一同打出。",

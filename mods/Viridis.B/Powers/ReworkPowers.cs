@@ -251,12 +251,23 @@ public sealed class DocumentaryFiledPower : CultivatePowerBase
     }
 }
 
-/// <summary>绿友会：下一回合开始时，所有其他玩家获得你收获的牌的复制品。</summary>
+/// <summary>绿友会：下一回合开始时，所有其他玩家获得你收获的牌的复制品（按回合分桶队列结算）。</summary>
 public sealed class GreenFriendsPower : CultivatePowerBase
 {
     public override PowerStackType StackType => PowerStackType.Counter;
 
-    public int TargetTurn { get; set; }
+    private Dictionary<int, int> PendingByTurn => GetInternalData<Dictionary<int, int>>();
+
+    protected override object InitInternalData() => new Dictionary<int, int>();
+
+    public void AddForTurn(int targetTurn, int copies = 1)
+    {
+        if (copies <= 0)
+            return;
+
+        PendingByTurn[targetTurn] = PendingByTurn.GetValueOrDefault(targetTurn) + copies;
+        SetAmount(PendingByTurn.Values.Sum());
+    }
 
     public override async Task OnHarvested(PlayerChoiceContext ctx, Player player, CardModel card)
     {
@@ -264,7 +275,7 @@ public sealed class GreenFriendsPower : CultivatePowerBase
             return;
 
         int currentTurn = player.PlayerCombatState?.TurnNumber ?? -1;
-        if (currentTurn != TargetTurn)
+        if (!PendingByTurn.TryGetValue(currentTurn, out int copies) || copies <= 0)
             return;
 
         var combat = player.Creature.CombatState;
@@ -282,7 +293,7 @@ public sealed class GreenFriendsPower : CultivatePowerBase
         Flash();
         foreach (var other in others)
         {
-            for (int i = 0; i < Amount; i++)
+            for (int i = 0; i < copies; i++)
             {
                 var copy = combat.CreateCard(canonical, other);
                 if (card.IsUpgraded && copy.IsUpgradable)
@@ -304,8 +315,14 @@ public sealed class GreenFriendsPower : CultivatePowerBase
             return;
 
         int currentTurn = player.PlayerCombatState?.TurnNumber ?? -1;
-        if (currentTurn >= TargetTurn)
+        var expired = PendingByTurn.Keys.Where(t => t <= currentTurn).ToList();
+        foreach (var key in expired)
+            PendingByTurn.Remove(key);
+
+        if (PendingByTurn.Count == 0)
             await PowerCmd.Remove(this);
+        else
+            SetAmount(PendingByTurn.Values.Sum());
     }
 }
 

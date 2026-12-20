@@ -35,7 +35,7 @@ public sealed class GreenFriendsClub : PlaceholderArtCard
 
         await Apply<GreenFriendsPower>(ctx, play, creature, 1m);
         if (creature.GetPower<GreenFriendsPower>() is { } power)
-            power.TargetTurn = nextTurn;
+            power.AddForTurn(nextTurn, 1);
     }
 
     protected override void OnUpgrade() => AddKeyword(CardKeyword.Retain);

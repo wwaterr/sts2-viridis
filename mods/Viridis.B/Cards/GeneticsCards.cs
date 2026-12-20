@@ -39,10 +39,10 @@ public sealed class RepeatQuote : PlaceholderArtCard, IHypeCard
 
         var history = CombatManager.Instance.History;
         var lastCard = history.CardPlaysFinished
-            .Where(e => e.HappenedLastPlayerTurn(play.Player) && e.CardPlay.Player == play.Player)
+            .Where(e => e.HappenedLastPlayerTurn(play.Player) && e.CardPlay.Player == play.Player && e.CardPlay.Card is not RepeatQuote)
             .LastOrDefault()?.CardPlay.Card
             ?? history.CardPlaysStarted
-                .Where(e => e.HappenedLastPlayerTurn(play.Player) && e.CardPlay.Player == play.Player)
+                .Where(e => e.HappenedLastPlayerTurn(play.Player) && e.CardPlay.Player == play.Player && e.CardPlay.Card is not RepeatQuote)
                 .LastOrDefault()?.CardPlay.Card;
 
         if (lastCard is null)
@@ -140,11 +140,13 @@ public sealed class ForgotToWater : PlaceholderArtCard, IHarvestWitherIntercepto
     protected override Task OnPlay(PlayerChoiceContext ctx, CardPlay play) => Task.CompletedTask;
 }
 
-/// <summary>嫁接：2（1）费/普通/技能。选择栽培区一张牌，为其栽培产物附魔：嫁接嵌合体。并选择一张手牌消耗以作为其嫁接对象。</summary>
+/// <summary>嫁接：2费/普通/技能。选择栽培区一张牌，为其栽培产物附魔：嫁接嵌合体。并选择【1】（2）张手牌消耗以作为其嫁接对象。</summary>
 [RegisterCard(typeof(ViridisCardPool))]
 public sealed class Grafting : PlaceholderArtCard
 {
     public Grafting() : base(2, CardType.Skill, CardRarity.Common, TargetType.Self) { }
+
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new IntVar("Count", 1m)];
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
         HoverTipFactory.FromEnchantment<GraftChimera>(1).Append(CultivateTips.Cultivate);
@@ -155,7 +157,8 @@ public sealed class Grafting : PlaceholderArtCard
             return;
 
         var hand = play.Player.PlayerCombatState?.Hand;
-        if (hand is null || !hand.Cards.Any(c => c != this))
+        int otherCount = hand?.Cards.Count(c => c != this) ?? 0;
+        if (otherCount <= 0)
             return;
 
         var planting = await CultivateSystem.SelectNonPermanentPlanting(
@@ -163,24 +166,27 @@ public sealed class Grafting : PlaceholderArtCard
         if (planting is null)
             return;
 
-        var prefs = new CardSelectorPrefs(new LocString("cards", "VIRIDIS_CARD_GRAFTING_HAND_PROMPT"), 1)
+        int pick = Math.Min((int)DynamicVars["Count"].BaseValue, otherCount);
+        var prefs = new CardSelectorPrefs(new LocString("cards", "VIRIDIS_CARD_GRAFTING_HAND_PROMPT"), pick, pick)
         {
             Cancelable = false,
-            RequireManualConfirmation = false
+            RequireManualConfirmation = pick > 1
         };
-        var selected = await CardSelectCmd.FromHand(ctx, play.Player, prefs, c => c != this, this);
-        var sacrifice = selected?.FirstOrDefault();
-        if (sacrifice is null)
+        var selected = (await CardSelectCmd.FromHand(ctx, play.Player, prefs, c => c != this, this))?.ToList() ?? [];
+        if (selected.Count == 0)
             return;
 
-        await CardCmd.Exhaust(ctx, sacrifice);
+        var linked = selected.Select(c => (c.Id, c.IsUpgraded)).ToList();
+        foreach (var sacrifice in selected)
+            await CardCmd.Exhaust(ctx, sacrifice);
+
         CultivateSystem.SetPendingEnchantment(
             planting,
-            PendingEnchantmentSpec.From<GraftChimera>(1m, sacrifice.Id, sacrifice.IsUpgraded));
+            PendingEnchantmentSpec.From<GraftChimera>(1m, linkedCards: linked));
         CultivatePileUI.Refresh(play.Player);
     }
 
-    protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
+    protected override void OnUpgrade() => DynamicVars["Count"].UpgradeValueBy(1m);
 }
 
 /// <summary>自交：2费/普通/攻击。造成【7】（12）点伤害。选择栽培区一张牌，为其栽培产物附魔：涡旋。</summary>

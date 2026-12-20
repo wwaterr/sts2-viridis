@@ -109,7 +109,8 @@ public sealed class Apple : AncientPlaceholderArtCard
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         await Block(ctx, play, DynamicVars.Block.BaseValue);
-        await Hit(ctx, play, play.Target!, DynamicVars.Damage.BaseValue);
+        if (play.Target is not null)
+            await Hit(ctx, play, play.Target, DynamicVars.Damage.BaseValue);
     }
 
     protected override void OnUpgrade()
@@ -139,7 +140,8 @@ public sealed class BlackEyedSusan : AncientPlaceholderArtCard
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        await Hit(ctx, play, play.Target!, DynamicVars.Damage.BaseValue);
+        if (play.Target is not null)
+            await Hit(ctx, play, play.Target, DynamicVars.Damage.BaseValue);
 
         var energy = (int)DynamicVars.Energy.BaseValue;
         await Energy(ctx, play, energy);
@@ -172,7 +174,9 @@ public sealed class EveningPrimrose : AncientPlaceholderArtCard
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        var target = play.Target!;
+        var target = play.Target;
+        if (target is null)
+            return;
         await Apply<VulnerablePower>(ctx, play, target, DynamicVars["VulnerablePower"].BaseValue);
         await Hit(ctx, play, target, GetAttackIntentDamage(target, play.Player));
     }
@@ -259,7 +263,8 @@ public sealed class Bittercress : AncientPlaceholderArtCard
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        await Hit(ctx, play, play.Target!, DynamicVars.Damage.BaseValue);
+        if (play.Target is not null)
+            await Hit(ctx, play, play.Target, DynamicVars.Damage.BaseValue);
         await CardPileCmd.Draw(ctx, DynamicVars["Draw"].BaseValue, play.Player);
     }
 

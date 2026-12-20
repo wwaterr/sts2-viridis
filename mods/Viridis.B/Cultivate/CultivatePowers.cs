@@ -127,17 +127,31 @@ public sealed class AncientTreePower : CultivatePowerBase
     }
 }
 
-/// <summary>冠层：回合开始时按栽培区牌数与本次收获数获得能量。</summary>
+/// <summary>冠层：回合开始时按栽培区牌数与本回合开始收获数获得能量。</summary>
 public sealed class CanopyPower : CultivatePowerBase
 {
+    private sealed class CanopyData
+    {
+        public int HarvestedThisTurn;
+    }
+
+    private CanopyData Data => GetInternalData<CanopyData>();
+
+    protected override object InitInternalData() => new CanopyData();
+
     public override PowerStackType StackType => PowerStackType.Counter;
 
-    private int _harvested;
+    public override Task AfterPlayerTurnStartEarly(PlayerChoiceContext ctx, Player player)
+    {
+        if (player == Owner.Player)
+            Data.HarvestedThisTurn = 0;
+        return Task.CompletedTask;
+    }
 
     public override Task OnHarvested(PlayerChoiceContext ctx, Player player, CardModel card)
     {
         if (player == Owner.Player)
-            _harvested++;
+            Data.HarvestedThisTurn++;
         return Task.CompletedTask;
     }
 
@@ -146,8 +160,8 @@ public sealed class CanopyPower : CultivatePowerBase
         if (player != Owner.Player)
             return;
 
-        int n = Pile(player) + _harvested;
-        _harvested = 0;
+        int n = Pile(player) + Data.HarvestedThisTurn;
+        Data.HarvestedThisTurn = 0;
 
         if (n > 0)
             await PlayerCmd.GainEnergy(n * Amount, player);
@@ -197,13 +211,15 @@ public sealed class TreeRingMarkPower : CultivatePowerBase
         => await Block(player, Amount);
 }
 
-/// <summary>叶脉：每当你打出一张先古牌，获得 1 点能量。</summary>
+/// <summary>叶脉：每当你打出一张先古牌，获得等同层数的能量。</summary>
 public sealed class LeafVeinPower : CultivatePowerBase
 {
+    public override PowerStackType StackType => PowerStackType.Counter;
+
     public override async Task AfterCardPlayed(PlayerChoiceContext ctx, CardPlay cardPlay)
     {
         if (cardPlay.Card.Owner == Owner.Player && cardPlay.Card.Rarity == CardRarity.Ancient)
-            await PlayerCmd.GainEnergy(1m, Owner.Player);
+            await PlayerCmd.GainEnergy(Amount, Owner.Player);
     }
 }
 
@@ -327,13 +343,15 @@ public sealed class NextCultivateFastPower : CultivatePowerBase
 {
 }
 
-/// <summary>纪录片回：下一次栽培时获得 1 点能量并抽 1 张牌。</summary>
+/// <summary>纪录片回：下一次栽培时获得等同层数的能量并抽等同层数的牌。</summary>
 public sealed class NextCultivateEnergyPower : CultivatePowerBase
 {
+    public override PowerStackType StackType => PowerStackType.Counter;
+
     public override async Task OnCultivated(PlayerChoiceContext ctx, Player player)
     {
-        await PlayerCmd.GainEnergy(1m, player);
-        await Draw(ctx, player, 1);
+        await PlayerCmd.GainEnergy(Amount, player);
+        await Draw(ctx, player, Amount);
         await PowerCmd.Remove(this);
     }
 }

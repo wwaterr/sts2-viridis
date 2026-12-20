@@ -166,21 +166,30 @@ public sealed class Confrontation : PlaceholderArtCard
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(5m, ValueProp.Move),
+        new IntVar("SelfDamage", 2m),
+        new DamageVar(7m, ValueProp.Move),
         new PowerVar<AntiStompPower>(2m)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        if (play.Target is null)
+        var playerCreature = play.Player.Creature;
+        if (playerCreature is null)
             return;
 
-        await Hit(ctx, play, play.Target, DynamicVars.Damage.BaseValue);
+        await CreatureCmd.Damage(ctx, playerCreature, DynamicVars["SelfDamage"].BaseValue, ValueProp.Unpowered, playerCreature);
+        if (!playerCreature.IsAlive)
+            return;
+
+        if (play.Target is not null)
+            await Hit(ctx, play, play.Target, DynamicVars.Damage.BaseValue);
+
         await HypeSystem.GainAntiStomp(ctx, play.Player, (int)DynamicVars["AntiStompPower"].BaseValue, this);
     }
 
     protected override void OnUpgrade()
     {
+        DynamicVars["SelfDamage"].UpgradeValueBy(-1m);
         DynamicVars.Damage.UpgradeValueBy(2m);
         DynamicVars["AntiStompPower"].UpgradeValueBy(1m);
     }

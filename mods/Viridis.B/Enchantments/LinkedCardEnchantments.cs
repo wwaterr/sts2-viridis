@@ -40,6 +40,27 @@ internal static class LinkedCardEnchantmentHelper
         }
     }
 
+    public static string DisplayNames(IReadOnlyList<(ModelId CardId, bool Upgraded)> cards)
+    {
+        if (cards.Count == 0)
+            return "";
+
+        string sep = SafeDefaultCard("VIRIDIS_ENCHANTMENT_GRAFT_CHIMERA.separator", "、");
+        return string.Join(sep, cards.Select(c => DisplayName(c.CardId, c.Upgraded)));
+    }
+
+    public static IEnumerable<IHoverTip> LinkedTips(IReadOnlyList<(ModelId CardId, bool Upgraded)> cards)
+    {
+        foreach (var (id, upgraded) in cards.Distinct())
+        {
+            var canonical = Canonical(id);
+            if (canonical is null)
+                continue;
+
+            yield return HoverTipFactory.FromCard(canonical, upgraded);
+        }
+    }
+
     public static IEnumerable<IHoverTip> LinkedTips(ModelId? id, bool upgraded)
     {
         var canonical = Canonical(id);
@@ -49,7 +70,7 @@ internal static class LinkedCardEnchantmentHelper
         yield return HoverTipFactory.FromCard(canonical, upgraded);
     }
 
-    /// <summary>创建引用牌的战斗内副本并自动免费打出（单体牌沿用主牌目标，否则随机敌人）。</summary>
+    /// <summary>创建引用牌的战斗内副本并自动免费打出（单体牌沿用主牌目标，若目标已死则随机转火存活敌人）。</summary>
     public static async Task PlayLinked(
         PlayerChoiceContext ctx,
         CardModel host,
@@ -68,7 +89,33 @@ internal static class LinkedCardEnchantmentHelper
             if (linkedUpgraded && linked.IsUpgradable)
                 CardCmd.Upgrade(linked, CardPreviewStyle.None);
 
-            var target = canonical.TargetType == TargetType.AnyEnemy ? hostPlay?.Target : null;
+            if (linked.Keywords.Contains(CardKeyword.Unplayable))
+                return;
+
+            if (!linked.CanPlay(out var reason, out _)
+                && reason is not (UnplayableReason.EnergyCostTooHigh or UnplayableReason.StarCostTooHigh))
+                return;
+
+            MegaCrit.Sts2.Core.Entities.Creatures.Creature? target = null;
+            if (canonical.TargetType == TargetType.AnyEnemy)
+            {
+                if (hostPlay?.Target is { IsAlive: true } alive && combat.HittableEnemies.Contains(alive))
+                {
+                    target = alive;
+                }
+                else
+                {
+                    target = host.Owner.RunState.Rng.CombatTargets.NextItem(combat.HittableEnemies);
+                    if (target is null)
+                        return;
+                }
+            }
+            else if (canonical.TargetType is TargetType.RandomEnemy or TargetType.AllEnemies
+                && combat.HittableEnemies.Count == 0)
+            {
+                return;
+            }
+
             await CardCmd.AutoPlay(ctx, linked, target);
         }
         catch (Exception e)
@@ -78,16 +125,17 @@ internal static class LinkedCardEnchantmentHelper
     }
 }
 
-/// <summary>嫁接嵌合体：这张牌打出时会连同嫁接对象一同打出。</summary>
+/// <summary>嫁接嵌合体：这张牌打出时会连同嫁接对象（1张或2张）一同打出。</summary>
 [RegisterEnchantment]
 public sealed class GraftChimera : ModEnchantmentTemplate, ILinkedCardEnchantment
 {
-    private ModelId? _linkedId;
-    private bool _linkedUpgraded;
+    private List<(ModelId CardId, bool Upgraded)> _linkedCards = new();
 
-    public ModelId? LinkedCardId => _linkedId;
+    public IReadOnlyList<(ModelId CardId, bool Upgraded)> LinkedCards => _linkedCards;
 
-    public bool LinkedCardUpgraded => _linkedUpgraded;
+    public ModelId? LinkedCardId => _linkedCards.Count > 0 ? _linkedCards[0].CardId : null;
+
+    public bool LinkedCardUpgraded => _linkedCards.Count > 0 && _linkedCards[0].Upgraded;
 
     public override EnchantmentAssetProfile AssetProfile =>
         new EnchantmentAssetProfile("res://images/enchantments/clone.png");
@@ -97,23 +145,29 @@ public sealed class GraftChimera : ModEnchantmentTemplate, ILinkedCardEnchantmen
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         [new StringVar("Card", LinkedCardEnchantmentHelper.SafeDefaultCard("VIRIDIS_ENCHANTMENT_GRAFT_CHIMERA.defaultCard", "嫁接对象"))];
 
-    public void SetLinkedCard(ModelId cardId, bool upgraded)
+    protected override void DeepCloneFields()
     {
-        _linkedId = cardId;
-        _linkedUpgraded = upgraded;
+        base.DeepCloneFields();
+        _linkedCards = new List<(ModelId CardId, bool Upgraded)>(_linkedCards);
+    }
+
+    public void SetLinkedCards(IReadOnlyList<(ModelId CardId, bool Upgraded)> cards)
+    {
+        _linkedCards = new List<(ModelId CardId, bool Upgraded)>(cards);
         if (DynamicVars.ContainsKey("Card"))
-            ((StringVar)DynamicVars["Card"]).StringValue = LinkedCardEnchantmentHelper.DisplayName(cardId, upgraded);
+            ((StringVar)DynamicVars["Card"]).StringValue = LinkedCardEnchantmentHelper.DisplayNames(_linkedCards);
     }
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips
-        => LinkedCardEnchantmentHelper.LinkedTips(_linkedId, _linkedUpgraded);
+        => LinkedCardEnchantmentHelper.LinkedTips(_linkedCards);
 
     public override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay? cardPlay)
     {
         if (cardPlay is null || cardPlay.Card != Card || !HasCard)
             return;
 
-        await LinkedCardEnchantmentHelper.PlayLinked(choiceContext, Card, cardPlay, _linkedId, _linkedUpgraded);
+        foreach (var (cardId, upgraded) in _linkedCards.ToList())
+            await LinkedCardEnchantmentHelper.PlayLinked(choiceContext, Card, cardPlay, cardId, upgraded);
     }
 }
 
@@ -121,12 +175,13 @@ public sealed class GraftChimera : ModEnchantmentTemplate, ILinkedCardEnchantmen
 [RegisterEnchantment]
 public sealed class BackcrossHybrid : ModEnchantmentTemplate, ILinkedCardEnchantment
 {
-    private ModelId? _linkedId;
-    private bool _linkedUpgraded;
+    private List<(ModelId CardId, bool Upgraded)> _linkedCards = new();
 
-    public ModelId? LinkedCardId => _linkedId;
+    public IReadOnlyList<(ModelId CardId, bool Upgraded)> LinkedCards => _linkedCards;
 
-    public bool LinkedCardUpgraded => _linkedUpgraded;
+    public ModelId? LinkedCardId => _linkedCards.Count > 0 ? _linkedCards[0].CardId : null;
+
+    public bool LinkedCardUpgraded => _linkedCards.Count > 0 && _linkedCards[0].Upgraded;
 
     public override EnchantmentAssetProfile AssetProfile =>
         new EnchantmentAssetProfile("res://images/enchantments/perfect_fit.png");
@@ -136,22 +191,28 @@ public sealed class BackcrossHybrid : ModEnchantmentTemplate, ILinkedCardEnchant
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         [new StringVar("Card", LinkedCardEnchantmentHelper.SafeDefaultCard("VIRIDIS_ENCHANTMENT_BACKCROSS_HYBRID.defaultCard", "其亲本"))];
 
-    public void SetLinkedCard(ModelId cardId, bool upgraded)
+    protected override void DeepCloneFields()
     {
-        _linkedId = cardId;
-        _linkedUpgraded = upgraded;
+        base.DeepCloneFields();
+        _linkedCards = new List<(ModelId CardId, bool Upgraded)>(_linkedCards);
+    }
+
+    public void SetLinkedCards(IReadOnlyList<(ModelId CardId, bool Upgraded)> cards)
+    {
+        _linkedCards = new List<(ModelId CardId, bool Upgraded)>(cards);
         if (DynamicVars.ContainsKey("Card"))
-            ((StringVar)DynamicVars["Card"]).StringValue = LinkedCardEnchantmentHelper.DisplayName(cardId, upgraded);
+            ((StringVar)DynamicVars["Card"]).StringValue = LinkedCardEnchantmentHelper.DisplayNames(_linkedCards);
     }
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips
-        => LinkedCardEnchantmentHelper.LinkedTips(_linkedId, _linkedUpgraded);
+        => LinkedCardEnchantmentHelper.LinkedTips(_linkedCards);
 
     public override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay? cardPlay)
     {
         if (cardPlay is null || cardPlay.Card != Card || !HasCard)
             return;
 
-        await LinkedCardEnchantmentHelper.PlayLinked(choiceContext, Card, cardPlay, _linkedId, _linkedUpgraded);
+        foreach (var (cardId, upgraded) in _linkedCards.ToList())
+            await LinkedCardEnchantmentHelper.PlayLinked(choiceContext, Card, cardPlay, cardId, upgraded);
     }
 }

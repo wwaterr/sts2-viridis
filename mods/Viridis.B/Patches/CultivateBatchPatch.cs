@@ -88,11 +88,6 @@ public static class CultivateTurnEndBatchPatch
         }
 
         foreach (var p in players)
-        {
-            if (CultivateSystem.HasPendingHandCultivate(p))
-                beforeWaitingForChoices?.Invoke();
-
-            await CultivateSystem.EndAndFlushHandCultivateBatch(null, p);
-        }
+            CultivateSystem.CloseHandCultivateBatch(p);
     }
 }

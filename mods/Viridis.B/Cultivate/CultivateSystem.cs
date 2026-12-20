@@ -20,7 +20,9 @@ namespace Viridis.Cultivate;
 /// <summary>由栽培产物附魔实现的显式联动卡牌接口（用于嫁接嵌合体、回交种）。</summary>
 public interface ILinkedCardEnchantment
 {
-    void SetLinkedCard(ModelId cardId, bool upgraded);
+    void SetLinkedCards(IReadOnlyList<(ModelId CardId, bool Upgraded)> cards);
+
+    void SetLinkedCard(ModelId cardId, bool upgraded) => SetLinkedCards([(cardId, upgraded)]);
 }
 
 /// <summary>在手牌中拦截收获并将其转为枯萎的标记接口（如《忘记浇水！》）。</summary>
@@ -33,20 +35,23 @@ public sealed record PendingEnchantmentSpec(
     ModelId EnchantmentId,
     decimal Amount,
     ModelId? LinkedCardId = null,
-    bool LinkedCardUpgraded = false)
+    bool LinkedCardUpgraded = false,
+    IReadOnlyList<(ModelId CardId, bool Upgraded)>? LinkedCards = null)
 {
     public static PendingEnchantmentSpec From<T>(
         decimal amount,
         ModelId? linkedCardId = null,
-        bool linkedCardUpgraded = false) where T : EnchantmentModel
-        => new(ModelDb.GetId(typeof(T)), amount, linkedCardId, linkedCardUpgraded);
+        bool linkedCardUpgraded = false,
+        IReadOnlyList<(ModelId CardId, bool Upgraded)>? linkedCards = null) where T : EnchantmentModel
+        => new(ModelDb.GetId(typeof(T)), amount, linkedCardId, linkedCardUpgraded, linkedCards);
 
     public static PendingEnchantmentSpec From(
         Type enchantmentType,
         decimal amount,
         ModelId? linkedCardId = null,
-        bool linkedCardUpgraded = false)
-        => new(ModelDb.GetId(enchantmentType), amount, linkedCardId, linkedCardUpgraded);
+        bool linkedCardUpgraded = false,
+        IReadOnlyList<(ModelId CardId, bool Upgraded)>? linkedCards = null)
+        => new(ModelDb.GetId(enchantmentType), amount, linkedCardId, linkedCardUpgraded, linkedCards);
 
     public EnchantmentModel? CreateMutableEnchantment()
     {
@@ -56,8 +61,17 @@ public sealed record PendingEnchantmentSpec(
 
         var mutable = (EnchantmentModel)canonical.ToMutable();
         mutable.Amount = (int)Amount;
-        if (LinkedCardId is { } linkedId && mutable is ILinkedCardEnchantment linked)
-            linked.SetLinkedCard(linkedId, LinkedCardUpgraded);
+        if (mutable is MegaCrit.Sts2.Core.Models.Enchantments.Adroit && mutable.DynamicVars.ContainsKey("Block"))
+            mutable.DynamicVars["Block"].BaseValue = Amount;
+        if (mutable is MegaCrit.Sts2.Core.Models.Enchantments.Inky && mutable.DynamicVars.ContainsKey("WeakPower"))
+            mutable.DynamicVars["WeakPower"].BaseValue = Amount;
+        if (mutable is ILinkedCardEnchantment linked)
+        {
+            if (LinkedCards is { Count: > 0 })
+                linked.SetLinkedCards(LinkedCards);
+            else if (LinkedCardId is { } linkedId)
+                linked.SetLinkedCard(linkedId, LinkedCardUpgraded);
+        }
         return mutable;
     }
 }
@@ -125,7 +139,44 @@ public static class CultivateSystem
         }
     }
 
-    public static async Task EndAndFlushHandCultivateBatch(PlayerChoiceContext? fallbackCtx, Player? player)
+    /// <summary>在实时有效的 PlayerChoiceContext 下立即弹出并清空当前已累计的手牌栽培批次（不关闭批次深度）。</summary>
+    public static async Task FlushPendingHandCultivate(PlayerChoiceContext ctx, Player? player)
+    {
+        if (player is null)
+            return;
+
+        while (_handCultivateBatches.TryGetValue(player, out var batch) && batch.PendingCount > 0)
+        {
+            int count = batch.PendingCount;
+            var source = batch.Source
+                ?? (AbstractModel?)player.Creature?.GetPower<CultivateFieldPower>()
+                ?? player.Character;
+
+            batch.PendingCount = 0;
+            batch.ChoiceContext = null;
+            batch.Source = null;
+
+            await PlantMultipleFromHand(ctx, player, source, count, extraTurns: 0);
+        }
+    }
+
+    /// <summary>仅关闭手牌栽培批次深度，避免在 Hook 结束后使用已完成的 HookPlayerChoiceContext。</summary>
+    public static void CloseHandCultivateBatch(Player? player)
+    {
+        if (player is null || !_handCultivateBatches.TryGetValue(player, out var batch))
+            return;
+
+        batch.Depth = Math.Max(0, batch.Depth - 1);
+        if (batch.Depth == 0)
+        {
+            batch.PendingCount = 0;
+            batch.ChoiceContext = null;
+            batch.Source = null;
+            _handCultivateBatches.Remove(player);
+        }
+    }
+
+    public static async Task EndAndFlushHandCultivateBatch(PlayerChoiceContext? preferredCtx, Player? player)
     {
         if (player is null || !_handCultivateBatches.TryGetValue(player, out var batch))
             return;
@@ -137,7 +188,7 @@ public static class CultivateSystem
         while (batch.PendingCount > 0)
         {
             int count = batch.PendingCount;
-            var ctx = batch.ChoiceContext ?? fallbackCtx ?? new BlockingPlayerChoiceContext();
+            var ctx = preferredCtx ?? batch.ChoiceContext ?? new BlockingPlayerChoiceContext();
             var source = batch.Source
                 ?? (AbstractModel?)player.Creature?.GetPower<CultivateFieldPower>()
                 ?? player.Character;
@@ -297,6 +348,8 @@ public static class CultivateSystem
         if (enchantment.CanEnchant(card))
         {
             CardCmd.Enchant(enchantment, card, spec.Amount);
+            if (enchantment is MegaCrit.Sts2.Core.Models.Enchantments.Inky && enchantment.DynamicVars.ContainsKey("WeakPower"))
+                enchantment.DynamicVars["WeakPower"].BaseValue = spec.Amount;
             return;
         }
 

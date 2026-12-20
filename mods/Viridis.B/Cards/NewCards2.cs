@@ -83,7 +83,8 @@ public sealed class FruitSmash : PlaceholderArtCard, IHypeCard
         var kaozi = HypeSystem.KaoziStacks(player);
         if (kaozi <= 0)
             return;
-        await Hit(ctx, play, play.Target!, kaozi * DynamicVars["Multiplier"].BaseValue);
+        if (play.Target is not null)
+            await Hit(ctx, play, play.Target, kaozi * DynamicVars["Multiplier"].BaseValue);
     }
 
     protected override void OnUpgrade() => DynamicVars["Multiplier"].UpgradeValueBy(1m);
@@ -120,9 +121,11 @@ public sealed class WowXiaolv : PlaceholderArtCard, IHypeCard
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
+        if (play.Target is null)
+            return;
         await DamageCmd.Attack(DynamicVars.CalculatedDamage)
             .FromCard(this, play)
-            .Targeting(play.Target!)
+            .Targeting(play.Target)
             .WithHitFx("vfx/vfx_attack_slash")
             .Execute(ctx);
     }

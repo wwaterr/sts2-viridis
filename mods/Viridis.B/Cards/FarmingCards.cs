@@ -72,10 +72,11 @@ public sealed class ScaleInsect : CultivateCard
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        if (await CultivateSystem.Wither(ctx, play.Player))
-            await Apply<VulnerablePower>(ctx, play, play.Target!, DynamicVars["VulnerablePower"].BaseValue);
+        if (await CultivateSystem.Wither(ctx, play.Player) && play.Target is not null)
+            await Apply<VulnerablePower>(ctx, play, play.Target, DynamicVars["VulnerablePower"].BaseValue);
 
-        await Hit(ctx, play, play.Target!, DynamicVars.Damage.BaseValue);
+        if (play.Target is not null)
+            await Hit(ctx, play, play.Target, DynamicVars.Damage.BaseValue);
     }
 
     protected override void OnUpgrade()
@@ -142,7 +143,8 @@ public sealed class CultivationMastery : CultivateCard
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        await Hit(ctx, play, play.Target!, DynamicVars.Damage.BaseValue);
+        if (play.Target is not null)
+            await Hit(ctx, play, play.Target, DynamicVars.Damage.BaseValue);
 
         var withered = await CultivateSystem.WitherExactAndReturn(
             ctx,

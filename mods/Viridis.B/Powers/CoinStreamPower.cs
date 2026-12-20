@@ -18,7 +18,7 @@ public sealed class CoinStreamPower : ModPowerTemplate
 
     public override PowerType Type => PowerType.None;
 
-    public override PowerStackType StackType => PowerStackType.Single;
+    public override PowerStackType StackType => PowerStackType.Counter;
 
     public override PowerAssetProfile AssetProfile =>
         new("res://Viridis/images/powers/coin_stream.ctex", "res://Viridis/images/powers/coin_stream.ctex");
@@ -29,7 +29,7 @@ public sealed class CoinStreamPower : ModPowerTemplate
         if (amount <= 0 || Owner.Player is null)
             return;
 
-        await PlayerCmd.GainGold(2m * amount, Owner.Player);
+        await PlayerCmd.GainGold(2m * Amount * amount, Owner.Player);
     }
 
     public override async Task AfterSideTurnEnd(

@@ -6,6 +6,7 @@
     "VIRIDIS_ENCHANTMENT_GRAFT_CHIMERA.description":  "When played, also play [gold]{Card}[/gold].",
     "VIRIDIS_ENCHANTMENT_GRAFT_CHIMERA.extraCardText":  "Also play [gold]{Card}[/gold].",
     "VIRIDIS_ENCHANTMENT_GRAFT_CHIMERA.defaultCard":  "the grafted card",
+    "VIRIDIS_ENCHANTMENT_GRAFT_CHIMERA.separator":  ", ",
     "VIRIDIS_ENCHANTMENT_BACKCROSS_HYBRID.title":  "Backcross Hybrid",
     "VIRIDIS_ENCHANTMENT_BACKCROSS_HYBRID.description":  "When played, also play [gold]{Card}[/gold].",
     "VIRIDIS_ENCHANTMENT_BACKCROSS_HYBRID.extraCardText":  "Also play [gold]{Card}[/gold].",

@@ -80,10 +80,13 @@ public sealed class HateYou : PlaceholderArtCard, IHypeCard
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        await Hit(ctx, play, play.Target!, DynamicVars.Damage.BaseValue);
-        await Apply<VulnerablePower>(ctx, play, play.Target!, DynamicVars["VulnerablePower"].BaseValue);
-        if (IsUpgraded)
-            await Apply<DebilitatePower>(ctx, play, play.Target!, DynamicVars["DebilitatePower"].BaseValue);
+        if (play.Target is not null)
+        {
+            await Hit(ctx, play, play.Target, DynamicVars.Damage.BaseValue);
+            await Apply<VulnerablePower>(ctx, play, play.Target, DynamicVars["VulnerablePower"].BaseValue);
+            if (IsUpgraded)
+                await Apply<DebilitatePower>(ctx, play, play.Target, DynamicVars["DebilitatePower"].BaseValue);
+        }
         await HypeSystem.GainKaozi(ctx, play.Player, (int)DynamicVars["KaoziPower"].BaseValue, this);
     }
 
@@ -206,7 +209,8 @@ public sealed class StreetTreeStream : PlaceholderArtCard, IHypeCard
     {
         var damage = HypeSystem.GetAmount(play.Player) + DynamicVars.Damage.BaseValue;
         var hits = 1 + CountAncientCards(play.Player);
-        await Hit(ctx, play, play.Target!, damage, hits);
+        if (play.Target is not null)
+            await Hit(ctx, play, play.Target, damage, hits);
     }
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(5m);
@@ -269,7 +273,9 @@ public sealed class Slg : PlaceholderArtCard, IHypeCard
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        var target = play.Target!;
+        var target = play.Target;
+        if (target is null)
+            return;
         await CreatureCmd.GainBlock(target, IsUpgraded ? 10m : 7m, BlockProps.card, play);
         await Block(ctx, play, target.Block * 2m);
     }

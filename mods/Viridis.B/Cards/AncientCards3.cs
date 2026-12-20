@@ -62,7 +62,8 @@ public sealed class Ginkgo : AncientPlaceholderArtCard
         var damage = onlyCard
             ? DynamicVars.Damage.BaseValue * DynamicVars["Multiplier"].BaseValue
             : DynamicVars.Damage.BaseValue;
-        await Hit(ctx, play, play.Target!, damage);
+        if (play.Target is not null)
+            await Hit(ctx, play, play.Target, damage);
     }
 
     protected override void OnUpgrade()

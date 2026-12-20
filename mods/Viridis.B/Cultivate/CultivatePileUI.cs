@@ -505,11 +505,12 @@ public static class CultivatePileUI
                 frame.AddChild(iconRect);
             }
 
-            if (preview.ShowAmount)
+            bool isInky = preview is MegaCrit.Sts2.Core.Models.Enchantments.Inky;
+            if (preview.ShowAmount || isInky)
             {
                 var amountLabel = new Label
                 {
-                    Text = preview.DisplayAmount.ToString(),
+                    Text = isInky ? ((int)spec.Amount).ToString() : preview.DisplayAmount.ToString(),
                     Position = new Vector2(0f, badge - 14f),
                     Size = new Vector2(badge - 2f, 14f),
                     HorizontalAlignment = HorizontalAlignment.Right,

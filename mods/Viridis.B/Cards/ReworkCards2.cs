@@ -91,7 +91,7 @@ public sealed class PteridophyteTears : PlaceholderArtCard
         HoverTipFactory.FromCard<LooksLikeCalathea>(IsUpgraded),
     ];
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<PteridophyteTearsPower>(1m)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<PteridophyteTearsPower>(2m)];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
         => await Apply<PteridophyteTearsPower>(ctx, play, play.Player.Creature, DynamicVars["PteridophyteTearsPower"].BaseValue);
@@ -395,11 +395,19 @@ public sealed class DegreeSnob : PlaceholderArtCard
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        var state = play.Player.Creature.CombatState;
-        if (state is null)
+        var state = play.Player.Creature?.CombatState;
+        var playerCreature = play.Player.Creature;
+        if (state is null || playerCreature is null)
             return;
 
         int hits = (int)DynamicVars["Hits"].BaseValue;
+        for (int i = 0; i < hits; i++)
+        {
+            await CreatureCmd.Damage(ctx, playerCreature, 1m, ValueProp.Unpowered, playerCreature);
+            if (!playerCreature.IsAlive)
+                return;
+        }
+
         await DamageCmd.Attack(DynamicVars.CalculatedDamage)
             .WithHitCount(hits)
             .FromCard(this, play)
@@ -539,13 +547,25 @@ public sealed class PermanentDemotion : PlaceholderArtCard
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips => [CultivateTips.Cultivate];
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(8m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new IntVar("SelfDamage", 2m),
+        new DamageVar(10m, ValueProp.Move),
+    ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
+        var playerCreature = play.Player.Creature;
+        if (playerCreature is null)
+            return;
+
+        await CreatureCmd.Damage(ctx, playerCreature, DynamicVars["SelfDamage"].BaseValue, ValueProp.Unpowered, playerCreature);
+        if (!playerCreature.IsAlive)
+            return;
+
         await HitAll(ctx, play, DynamicVars.Damage.BaseValue);
 
-        if (play.Player.Creature.CombatState?.HittableEnemies.Count == 0)
+        if (playerCreature.CombatState?.HittableEnemies.Count == 0)
             return;
 
         var planting = await CultivateSystem.SelectPlanting(ctx, play.Player, "VIRIDIS_CARD_DEMOTE_CULTIVATE_PROMPT");
@@ -556,7 +576,11 @@ public sealed class PermanentDemotion : PlaceholderArtCard
         }
     }
 
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);
+    protected override void OnUpgrade()
+    {
+        DynamicVars["SelfDamage"].UpgradeValueBy(-1m);
+        DynamicVars.Damage.UpgradeValueBy(3m);
+    }
 }
 
 /// <summary>人怎么这么坏：2费-罕见-技能。（栽培2。）选择栽培区中任意张牌，栽培它们的复制品，计时为原牌+1，并获得复制牌数点反踩和格挡。</summary>
