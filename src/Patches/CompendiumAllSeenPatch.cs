@@ -1,9 +1,12 @@
+using System;
+using System.Linq;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.UI;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
+using MegaCrit.Sts2.Core.Nodes.Screens.Bestiary;
 using MegaCrit.Sts2.Core.Nodes.Screens.CardLibrary;
 using MegaCrit.Sts2.Core.Nodes.Screens.PotionLab;
 using MegaCrit.Sts2.Core.Nodes.Screens.RelicCollection;
@@ -14,8 +17,18 @@ using ViridisCombat;
 namespace Viridis.Patches;
 
 /// <summary>
-/// B 版的「全遇见」只影响本程序集的卡牌、遗物及药水，避免覆盖主版调试开关。
+/// 百科大全调试显示：只作用于 solo 版本程序集内的模型。
+/// AllSeen 按已遇见展示，AllUnseen 按未遇见展示；两种模式都只影响本次进程的 UI 集合，不写真实存档。
 /// </summary>
+internal static class CompendiumScope
+{
+    public static bool IsViridis(CardModel card) => CombatVariant.OwnsModel(card);
+    public static bool IsViridis(RelicModel relic) => CombatVariant.OwnsModel(relic);
+    public static bool IsViridis(PotionModel potion) => CombatVariant.OwnsModel(potion);
+    public static bool IsViridis(MonsterModel monster) => CombatVariant.OwnsModel(monster);
+    public static bool IsViridis(EncounterModel encounter) => CombatVariant.OwnsModel(encounter);
+}
+
 [HarmonyPatch(typeof(NCardLibraryGrid))]
 public static class CompendiumCardLibraryAllSeenPatch
 {
@@ -25,29 +38,46 @@ public static class CompendiumCardLibraryAllSeenPatch
         List<CardModel>? ____allCards,
         HashSet<ModelId>? ____seenCards)
     {
-        if (!ViridisSettings.CompendiumAllSeen || ____seenCards is null)
+        if (____seenCards is null)
             return;
 
-        foreach (var card in ModelDb.AllCards.Where(CombatVariant.OwnsModel))
-            ____seenCards.Add(card.Id);
+        switch (ViridisSettings.CompendiumMode)
+        {
+            case CompendiumDebugMode.AllSeen:
+                foreach (var card in ModelDb.AllCards)
+                {
+                    if (CompendiumScope.IsViridis(card))
+                        ____seenCards.Add(card.Id);
+                }
+                break;
+            case CompendiumDebugMode.AllUnseen:
+                ____seenCards.RemoveWhere(id => ModelDb.AllCards.Any(card => card.Id == id && CompendiumScope.IsViridis(card)));
+                break;
+        }
     }
 
     [HarmonyPostfix]
     [HarmonyPatch("GetCardVisibility")]
     public static void AfterGetCardVisibility(CardModel card, ref ModelVisibility __result)
     {
-        if (!CombatVariant.OwnsModel(card) || !ViridisSettings.CompendiumAllSeen)
+        if (!CompendiumScope.IsViridis(card))
             return;
 
-        if (__result == ModelVisibility.NotSeen)
-            __result = ModelVisibility.Visible;
+        switch (ViridisSettings.CompendiumMode)
+        {
+            case CompendiumDebugMode.AllSeen when __result != ModelVisibility.Visible:
+                __result = ModelVisibility.Visible;
+                break;
+            case CompendiumDebugMode.AllUnseen:
+                __result = ModelVisibility.NotSeen;
+                break;
+        }
     }
 }
 
 /// <summary>
-/// NCardLibrary.ShowCardDetail 会直接检查 SaveManager.Instance.Progress.DiscoveredCards
-/// 并据此过滤放大检视列表，导致尚未在真实存档中遇见的牌在卡牌库里点击无反应。
-/// 开启「百科全遇见」时直接基于当前网格可见卡牌打开 NInspectCardScreen，不改写存档。
+/// NCardLibrary.ShowCardDetail 会直接检查 SaveManager 的已发现卡牌；
+/// 全遇见调试模式下改为基于当前可见卡牌列表打开放大检视。
 /// </summary>
 [HarmonyPatch(typeof(NCardLibrary), "ShowCardDetail")]
 public static class CompendiumCardLibraryShowDetailPatch
@@ -59,7 +89,13 @@ public static class CompendiumCardLibraryShowDetailPatch
         NLibraryStatTickbox? ____viewUpgrades,
         ref Control? ____lastHoveredControl)
     {
-        if (holder.CardModel is not { } card || !CombatVariant.OwnsModel(card) || !ViridisSettings.CompendiumAllSeen)
+        if (holder.CardModel is not { } card || !CompendiumScope.IsViridis(card))
+            return true;
+
+        if (ViridisSettings.CompendiumMode == CompendiumDebugMode.AllUnseen)
+            return false;
+
+        if (ViridisSettings.CompendiumMode != CompendiumDebugMode.AllSeen)
             return true;
 
         if (____grid is null)
@@ -67,10 +103,10 @@ public static class CompendiumCardLibraryShowDetailPatch
 
         ____lastHoveredControl = holder;
         List<CardModel> visible = ____grid.VisibleCards.ToList();
-        int idx = visible.IndexOf(holder.CardModel);
+        int idx = visible.IndexOf(card);
         if (idx < 0)
         {
-            visible.Add(holder.CardModel);
+            visible.Add(card);
             idx = visible.Count - 1;
         }
 
@@ -87,11 +123,18 @@ public static class CompendiumRelicCategoryAllSeenPatch
         HashSet<RelicModel>? seenRelics,
         HashSet<RelicModel>? allUnlockedRelics)
     {
-        if (!ViridisSettings.CompendiumAllSeen || seenRelics is null)
+        if (seenRelics is null)
             return;
 
-        if (allUnlockedRelics is not null)
-            seenRelics.UnionWith(allUnlockedRelics.Where(CombatVariant.OwnsModel));
+        switch (ViridisSettings.CompendiumMode)
+        {
+            case CompendiumDebugMode.AllSeen:
+                seenRelics.UnionWith(ModelDb.AllRelics.Where(CompendiumScope.IsViridis));
+                break;
+            case CompendiumDebugMode.AllUnseen:
+                seenRelics.RemoveWhere(CompendiumScope.IsViridis);
+                break;
+        }
     }
 }
 
@@ -101,11 +144,18 @@ public static class CompendiumRelicEntryAllSeenPatch
     [HarmonyPrefix]
     public static void Prefix(RelicModel relic, ref ModelVisibility visibility)
     {
-        if (!CombatVariant.OwnsModel(relic) || !ViridisSettings.CompendiumAllSeen)
+        if (!CompendiumScope.IsViridis(relic))
             return;
 
-        if (visibility == ModelVisibility.NotSeen)
-            visibility = ModelVisibility.Visible;
+        switch (ViridisSettings.CompendiumMode)
+        {
+            case CompendiumDebugMode.AllSeen when visibility != ModelVisibility.Visible:
+                visibility = ModelVisibility.Visible;
+                break;
+            case CompendiumDebugMode.AllUnseen:
+                visibility = ModelVisibility.NotSeen;
+                break;
+        }
     }
 }
 
@@ -115,8 +165,18 @@ public static class CompendiumRelicInspectSeenPatch
     [HarmonyPostfix]
     public static void Postfix(RelicModel relic, ref bool __result)
     {
-        if (CombatVariant.OwnsModel(relic) && ViridisSettings.CompendiumAllSeen)
-            __result = true;
+        if (!CompendiumScope.IsViridis(relic))
+            return;
+
+        switch (ViridisSettings.CompendiumMode)
+        {
+            case CompendiumDebugMode.AllSeen:
+                __result = true;
+                break;
+            case CompendiumDebugMode.AllUnseen:
+                __result = false;
+                break;
+        }
     }
 }
 
@@ -128,11 +188,18 @@ public static class CompendiumPotionCategoryAllSeenPatch
         HashSet<PotionModel>? seenPotions,
         HashSet<PotionModel>? allUnlockedPotions)
     {
-        if (!ViridisSettings.CompendiumAllSeen || seenPotions is null)
+        if (seenPotions is null)
             return;
 
-        if (allUnlockedPotions is not null)
-            seenPotions.UnionWith(allUnlockedPotions.Where(CombatVariant.OwnsModel));
+        switch (ViridisSettings.CompendiumMode)
+        {
+            case CompendiumDebugMode.AllSeen:
+                seenPotions.UnionWith(ModelDb.AllPotions.Where(CompendiumScope.IsViridis));
+                break;
+            case CompendiumDebugMode.AllUnseen:
+                seenPotions.RemoveWhere(CompendiumScope.IsViridis);
+                break;
+        }
     }
 }
 
@@ -142,10 +209,69 @@ public static class CompendiumPotionHolderAllSeenPatch
     [HarmonyPrefix]
     public static void Prefix(PotionModel potion, ref ModelVisibility visibility)
     {
-        if (!CombatVariant.OwnsModel(potion) || !ViridisSettings.CompendiumAllSeen)
+        if (!CompendiumScope.IsViridis(potion))
             return;
 
-        if (visibility == ModelVisibility.NotSeen)
-            visibility = ModelVisibility.Visible;
+        switch (ViridisSettings.CompendiumMode)
+        {
+            case CompendiumDebugMode.AllSeen when visibility != ModelVisibility.Visible:
+                visibility = ModelVisibility.Visible;
+                break;
+            case CompendiumDebugMode.AllUnseen:
+                visibility = ModelVisibility.NotSeen;
+                break;
+        }
+    }
+}
+
+[HarmonyPatch(typeof(NBestiary), "CreateEntries")]
+public static class CompendiumBestiaryAllSeenPatch
+{
+    [HarmonyPrefix]
+    public static void Prefix(
+        HashSet<ModelId>? ____discoveredMonsterIds,
+        HashSet<ModelId>? ____discoveredEncounterIds)
+    {
+        switch (ViridisSettings.CompendiumMode)
+        {
+            case CompendiumDebugMode.AllSeen:
+                if (____discoveredMonsterIds is not null)
+                {
+                    foreach (var monster in ModelDb.Monsters)
+                    {
+                        if (CompendiumScope.IsViridis(monster))
+                            ____discoveredMonsterIds.Add(monster.Id);
+                    }
+                }
+
+                if (____discoveredEncounterIds is not null)
+                {
+                    foreach (var encounter in ModelDb.AllEncounters)
+                    {
+                        if (CompendiumScope.IsViridis(encounter))
+                            ____discoveredEncounterIds.Add(encounter.Id);
+                    }
+                }
+                break;
+            case CompendiumDebugMode.AllUnseen:
+                if (____discoveredMonsterIds is not null)
+                {
+                    foreach (var monster in ModelDb.Monsters)
+                    {
+                        if (CompendiumScope.IsViridis(monster))
+                            ____discoveredMonsterIds.Remove(monster.Id);
+                    }
+                }
+
+                if (____discoveredEncounterIds is not null)
+                {
+                    foreach (var encounter in ModelDb.AllEncounters)
+                    {
+                        if (CompendiumScope.IsViridis(encounter))
+                            ____discoveredEncounterIds.Remove(encounter.Id);
+                    }
+                }
+                break;
+        }
     }
 }

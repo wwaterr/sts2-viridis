@@ -15,15 +15,24 @@ public enum CardArtSet
     Alternate = 1,
 }
 
+/// <summary>百科大全的调试显示模式。</summary>
+public enum CompendiumDebugMode
+{
+    /// <summary>按真实存档进度显示。</summary>
+    Default = 0,
+
+    /// <summary>全部按已遇见显示，但不改写存档。</summary>
+    AllSeen = 1,
+
+    /// <summary>全部按未遇见显示，用于调试。</summary>
+    AllUnseen = 2,
+}
+
 
 /// <summary>小松绿模组持久化配置数据。</summary>
 public sealed class ViridisConfigData
 {
     public CardArtSet CardArtSet { get; set; } = CardArtSet.Default;
-
-    /// <summary>百科大全是否默认全遇见（默认开启，不改写真实存档进度）。</summary>
-    public bool CompendiumAllSeen { get; set; } = true;
-
 
     /// <summary>是否允许通过栽培收获获得多人模式专属卡。</summary>
     public bool AllowMultiplayerCardsInCultivate { get; set; } = false;
@@ -43,6 +52,7 @@ public static class ViridisSettings
 
     private static bool _initialized;
     internal static bool IsInitialized => _initialized;
+    private static CompendiumDebugMode _compendiumMode = CompendiumDebugMode.Default;
 
     public static CardArtSet CurrentCardArtSet
     {
@@ -64,24 +74,14 @@ public static class ViridisSettings
 
     public static bool UseAlternateCardArt => CurrentCardArtSet == CardArtSet.Alternate;
 
-    public static bool CompendiumAllSeen
+    /// <summary>百科调试模式；只影响本次游戏进程，不写存档。</summary>
+    public static CompendiumDebugMode CompendiumMode => _compendiumMode;
+
+    public static void SetCompendiumMode(CompendiumDebugMode mode)
     {
-        get
-        {
-            if (!_initialized)
-                return true;
-
-            try
-            {
-                return ModDataStore.For(ModEntry.ModId).Get<ViridisConfigData>(DataKey).CompendiumAllSeen;
-            }
-            catch
-            {
-                return true;
-            }
-        }
+        _compendiumMode = mode;
+        Log.Info($"[{ModEntry.ModId}] Compendium debug mode = {mode}.");
     }
-
 
     public static bool AllowMultiplayerCardsInCultivate
     {
@@ -141,13 +141,6 @@ public static class ViridisSettings
                 DataKey,
                 data => data.CardArtSet,
                 (data, value) => data.CardArtSet = value);
-
-            var compendiumAllSeenBinding = ModSettingsBindings.Global<ViridisConfigData, bool>(
-                ModEntry.ModId,
-                DataKey,
-                data => data.CompendiumAllSeen,
-                (data, value) => data.CompendiumAllSeen = value);
-
 
             var allowMultiplayerCultivateBinding = ModSettingsBindings.Global<ViridisConfigData, bool>(
                 ModEntry.ModId,
@@ -235,23 +228,46 @@ public static class ViridisSettings
                     {
                         section.WithTitle(ModSettingsText.LocString(
                                 "card_keywords",
-                                "VIRIDIS_SETTINGS_FUSION_COMPENDIUM_SECTION.title",
-                                "百科大全"))
+                                "VIRIDIS_SETTINGS_COMPENDIUM_SECTION.title",
+                                "百科大全（调试）"))
                             .WithDescription(ModSettingsText.LocString(
                                 "card_keywords",
-                                "VIRIDIS_SETTINGS_FUSION_COMPENDIUM_SECTION.description",
-                                "控制百科大全中未遇见条目的展示方式。"))
-                            .AddToggle(
-                                "compendium_all_seen",
+                                "VIRIDIS_SETTINGS_COMPENDIUM_SECTION.description",
+                                "切换百科大全的遇见状态，便于调试；不会修改真实存档。"))
+                            .AddButton(
+                                "compendium_show_all",
                                 ModSettingsText.LocString(
                                     "card_keywords",
-                                    "VIRIDIS_SETTINGS_FUSION_COMPENDIUM_ALL_SEEN.label",
-                                    "小松绿条目全部显示为已遇见"),
-                                compendiumAllSeenBinding,
+                                    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_SEEN.label",
+                                    "显示小松绿全部内容"),
+                                ModSettingsText.LocString(
+                                    "card_keywords",
+                                    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_SEEN.button",
+                                    "全部显示"),
+                                (Action<IModSettingsUiActionHost>)(_ =>
+                                    SetCompendiumMode(CompendiumDebugMode.AllSeen)),
+                                ModSettingsButtonTone.Accent,
                                 description: ModSettingsText.LocString(
                                     "card_keywords",
-                                    "VIRIDIS_SETTINGS_FUSION_COMPENDIUM_ALL_SEEN.description",
-                                    "将小松绿的卡牌、遗物和药水显示为已遇见，不修改存档进度。"))
+                                    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_SEEN.description",
+                                    "只把小松绿模组的卡牌、遗物、药水与怪物图鉴按已遇见显示；其他角色不受影响。"))
+                            .AddButton(
+                                "compendium_show_none",
+                                ModSettingsText.LocString(
+                                    "card_keywords",
+                                    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_UNSEEN.label",
+                                    "小松绿全部未遇见"),
+                                ModSettingsText.LocString(
+                                    "card_keywords",
+                                    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_UNSEEN.button",
+                                    "全部未遇见"),
+                                (Action<IModSettingsUiActionHost>)(_ =>
+                                    SetCompendiumMode(CompendiumDebugMode.AllUnseen)),
+                                ModSettingsButtonTone.Danger,
+                                description: ModSettingsText.LocString(
+                                    "card_keywords",
+                                    "VIRIDIS_SETTINGS_COMPENDIUM_ALL_UNSEEN.description",
+                                    "只把小松绿模组的卡牌、遗物、药水与怪物图鉴恢复为未遇见；其他角色不受影响，重新打开百科后生效。"))
                             .AddToggle(
                                 "compendium_show_isolated_songs",
                                 ModSettingsText.LocString(
@@ -267,7 +283,7 @@ public static class ViridisSettings
             }, SettingsPageId);
 
             _initialized = true;
-            Log.Info($"[{ModEntry.ModId}] Mod settings registered (CardArtSet={CurrentCardArtSet}, AllowMpCultivate={AllowMultiplayerCardsInCultivate}, CompendiumAllSeen={CompendiumAllSeen}, ShowIsolatedSongs={ShowIsolatedSongCardsInLibrary}).");
+            Log.Info($"[{ModEntry.ModId}] Mod settings registered (CardArtSet={CurrentCardArtSet}, AllowMpCultivate={AllowMultiplayerCardsInCultivate}, CompendiumMode={CompendiumMode}, ShowIsolatedSongs={ShowIsolatedSongCardsInLibrary}).");
         }
         catch (Exception ex)
         {
