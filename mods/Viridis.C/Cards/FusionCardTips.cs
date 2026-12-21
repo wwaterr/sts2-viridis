@@ -11,8 +11,7 @@ internal static class FusionCardTips
     internal static IEnumerable<IHoverTip> For(CultivateCard card)
     {
         if (card is AerialRoot or ApicalDominance or ExtremeGrowth or Gymnosperm or
-            GymnospermAccelerateOption or GymnospermDelayOption or LandedRoot or
-            Mycorrhiza or Overwater or Pollen or PteridophyteTears or RootNetwork or
+            LandedRoot or Mycorrhiza or Overwater or Pollen or PteridophyteTears or RootNetwork or
             StreetTreeStream or TerminalBud or WaterDrawing or WowXiaolv or
             FruitSmash or MeltToWater or WitherBloom)
             yield return CultivateTips.Cultivate;

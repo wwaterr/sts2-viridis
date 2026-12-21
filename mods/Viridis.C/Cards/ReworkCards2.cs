@@ -145,7 +145,7 @@ public sealed class LooksLikeCalathea : AncientPlaceholderArtCard
     }
 }
 
-/// <summary>工作量不饱和：【2】（1）费-普通-技能。选择1张手牌，栽培其余全部手牌并栽培自身。消耗。</summary>
+/// <summary>工作量不饱和。栽培其余手牌和此牌的复制品，再抽2张。不能栽培时仍抽牌。升级后保留。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionUnderworked")]
 public sealed class Underworked : PlaceholderArtCard
 {
@@ -158,9 +158,14 @@ public sealed class Underworked : PlaceholderArtCard
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        if (!CultivateFlags.CanCultivate(play.Player))
-            return;
+        if (CultivateFlags.CanCultivate(play.Player))
+            await CultivateHandAndCopy(ctx, play);
 
+        await CardPileCmd.Draw(ctx, 2m, play.Player);
+    }
+
+    private async Task CultivateHandAndCopy(PlayerChoiceContext ctx, CardPlay play)
+    {
         var hand = play.Player.PlayerCombatState?.Hand;
         CardModel? kept = null;
 
@@ -189,10 +194,7 @@ public sealed class Underworked : PlaceholderArtCard
             }
         }
 
-        // 本卡自带消耗，此处将自身按正常规则种入栽培区
         await CultivateSystem.CultivateCopy(ctx, play.Player, this);
-        // Leave cards to spend the energy from Water Drawing. The source exhausts.
-        await CardPileCmd.Draw(ctx, 2m, play.Player);
     }
 
     protected override void OnUpgrade() => AddKeyword(CardKeyword.Retain);
@@ -353,7 +355,7 @@ public sealed class MaidCockroach : PlaceholderArtCard
     protected override void OnUpgrade() => DynamicVars["Discount"].UpgradeValueBy(1m);
 }
 
-/// <summary>雪梨骑士（“学历歧视”谐音）：2费-罕见-攻击。随机造成伤害【2】（3）次，每次伤害等于你的反踩层数与栽培库牌数之和。</summary>
+/// <summary>雪梨骑士（“学历歧视”谐音）。随机攻击2（3）次，每层反踩额外攻击1次。每次基础伤害为反踩层数与栽培区牌数之和。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionDegreeSnob")]
 public sealed class DegreeSnob : PlaceholderArtCard
 {
@@ -368,7 +370,9 @@ public sealed class DegreeSnob : PlaceholderArtCard
         new CalculationBaseVar(0m),
         new ExtraDamageVar(1m),
         new CalculatedDamageVar(ValueProp.Move)
-            .WithMultiplier((card, _) => HypeSystem.AntiStompStacks(card.Owner) + CultivateSystem.PileCount(card.Owner)),
+            .WithMultiplier((card, _) => card.Owner is { } player
+                ? HypeSystem.AntiStompStacks(player) + CultivateSystem.PileCount(player)
+                : 0),
         new IntVar("Hits", 2m)
     ];
 

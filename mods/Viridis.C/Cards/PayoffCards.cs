@@ -93,7 +93,7 @@ public sealed class WaterDrawing : CultivateCard
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(4m);
 }
 
-/// <summary>煎蛋！：本回合获得 3（5）点力量。</summary>
+/// <summary>煎蛋！本回合获得5（7）点力量。</summary>
 [RegisterCard(typeof(TokenCardPool), StableEntryStem = "FusionFriedEgg")]
 public sealed class FriedEgg : CultivateCard
 {
@@ -104,7 +104,7 @@ public sealed class FriedEgg : CultivateCard
 
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
     [
-        HoverTipFactory.FromPower<MegaCrit.Sts2.Core.Models.Powers.StrengthPower>(),
+        HoverTipFactory.FromPower<FusionTempStrengthPower>(),
     ];
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<FusionTempStrengthPower>(5m)];

@@ -24,6 +24,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: 校验 C 版注册、乐曲隔离和三版发布包
+        run: python -X utf8 tools/check_abc.py dist/Viridis
+
       - name: 校验共用清单、两版注册类和本地化
         run: python tools/check_loc.py
 

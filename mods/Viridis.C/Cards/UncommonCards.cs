@@ -6,7 +6,6 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Models.CardPools;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Interop.AutoRegistration;
@@ -44,22 +43,6 @@ public sealed class Gymnosperm : CultivateCard
         => await PowerCmd.Apply<FusionMuleDutyPower>(ctx, player.Creature, DynamicVars["FusionMuleDutyPower"].BaseValue, player.Creature, this);
 
     protected override void OnUpgrade() => DynamicVars["FusionMuleDutyPower"].UpgradeValueBy(1m);
-}
-
-[RegisterCard(typeof(TokenCardPool), StableEntryStem = "FusionGymnospermAccelerateOption")]
-public sealed class GymnospermAccelerateOption : PlaceholderArtCard
-{
-    public GymnospermAccelerateOption() : base(0, CardType.Skill, CardRarity.Token, TargetType.Self) { }
-
-    public override bool CanBeGeneratedInCombat => false;
-}
-
-[RegisterCard(typeof(TokenCardPool), StableEntryStem = "FusionGymnospermDelayOption")]
-public sealed class GymnospermDelayOption : PlaceholderArtCard
-{
-    public GymnospermDelayOption() : base(0, CardType.Skill, CardRarity.Token, TargetType.Self) { }
-
-    public override bool CanBeGeneratedInCombat => false;
 }
 
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionTransplant")]

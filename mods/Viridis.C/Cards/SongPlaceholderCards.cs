@@ -7,8 +7,8 @@ using Viridis.Pools;
 namespace Viridis.Cards;
 
 /// <summary>
-/// 「乐曲」卡包占位牌基类：0 费消耗技能牌，复用占位卡面。
-/// 通过不列入 card_pools.json，将其限定在「乐曲盲盒」事件中获取。
+/// C 版的 18 张乐曲占位牌仅供百科开关展示，隔离于普通卡池和随机生成。
+/// 「歌回124」是独立的衍生牌。
 /// </summary>
 public abstract class SongPlaceholderCard : PlaceholderArtCard
 {

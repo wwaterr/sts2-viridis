@@ -11,6 +11,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Scaffolding.Content;
+using STS2RitsuLib.Scaffolding.Content.Patches;
 using Viridis.Hype;
 using Viridis.Powers;
 
@@ -48,15 +49,25 @@ public abstract class CultivatePowerBase : ModPowerTemplate
 }
 
 /// <summary>本回合力量（回合结束时移除）。</summary>
-public sealed class FusionTempStrengthPower : TemporaryStrengthPower
+public sealed class FusionTempStrengthPower : TemporaryStrengthPower, IModPowerAssetOverrides
 {
     public override AbstractModel OriginModel => ModelDb.Card<Viridis.Cards.FriedEgg>();
+    public override LocString Title => new("powers", "VIRIDIS_POWER_FUSION_TEMP_STRENGTH_POWER.title");
+    public override LocString Description => new("powers", "VIRIDIS_POWER_FUSION_TEMP_STRENGTH_POWER.description");
+    public string CustomIconPath => InternallyAppliedPower.PackedIconPath;
+    public string CustomBigIconPath => InternallyAppliedPower.ResolvedBigIconPath;
+    public PowerAssetProfile AssetProfile => new(CustomIconPath, CustomBigIconPath);
 }
 
 /// <summary>本回合敏捷（回合结束时移除）。</summary>
-public sealed class FusionTempDexterityPower : TemporaryDexterityPower
+public sealed class FusionTempDexterityPower : TemporaryDexterityPower, IModPowerAssetOverrides
 {
     public override AbstractModel OriginModel => ModelDb.Card<Viridis.Cards.Weasel>();
+    public override LocString Title => new("powers", "VIRIDIS_POWER_FUSION_TEMP_DEXTERITY_POWER.title");
+    public override LocString Description => new("powers", "VIRIDIS_POWER_FUSION_TEMP_DEXTERITY_POWER.description");
+    public string CustomIconPath => InternallyAppliedPower.PackedIconPath;
+    public string CustomBigIconPath => InternallyAppliedPower.ResolvedBigIconPath;
+    public PowerAssetProfile AssetProfile => new(CustomIconPath, CustomBigIconPath);
 }
 
 /// <summary>共生：每次栽培成功后，对一个随机敌人造成等同于层数的伤害。</summary>

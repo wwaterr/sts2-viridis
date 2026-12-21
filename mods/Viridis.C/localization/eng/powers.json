@@ -1,4 +1,6 @@
 {
+  "VIRIDIS_POWER_FUSION_TEMP_STRENGTH_POWER.title": "Temporary Strength",
+  "VIRIDIS_POWER_FUSION_TEMP_STRENGTH_POWER.description": "At the end of your turn, lose the [gold]Strength[/gold] gained from this effect.",
   "VIRIDIS_POWER_FUSION_TEMP_DEXTERITY_POWER.title": "Temporary Dexterity",
   "VIRIDIS_POWER_FUSION_TEMP_DEXTERITY_POWER.description": "At the end of your turn, lose the [gold]Dexterity[/gold] gained from this effect.",
   "VIRIDIS_POWER_FUSION_SYMBIOSIS_POWER.title": "Symbiosis",
@@ -94,7 +96,7 @@
   "VIRIDIS_POWER_FUSION_PTERIDOPHYTE_TEARS_POWER.title": "Tearful Fern",
   "VIRIDIS_POWER_FUSION_PTERIDOPHYTE_TEARS_POWER.description": "At the start of your turn, gain {Amount} [gold]Anti-Stomp[/gold].",
   "VIRIDIS_POWER_FUSION_LOOKS_LIKE_CALATHEA_POWER.title": "Looks Like Some Calathea",
-  "VIRIDIS_POWER_FUSION_LOOKS_LIKE_CALATHEA_POWER.description": "While [gold]Lurking[/gold], your attacks deal double damage. Both [gold]Kaozi[/gold] and [gold]Hater[/gold] Stances apply as if you had 4 stacks each. Your actual stacks stay the same.",
+  "VIRIDIS_POWER_FUSION_LOOKS_LIKE_CALATHEA_POWER.description": "While in [gold]Lurking Stance[/gold], your attacks deal double damage.\nYou remain in [gold]Lurking Stance[/gold] and also count as being in both [gold]Kaozi Stance[/gold] and [gold]Hater Stance[/gold] at 4 stacks each. Your actual stacks stay the same.",
   "VIRIDIS_POWER_FUSION_PIPA_MELODY_POWER.title": "Pipa Melody",
   "VIRIDIS_POWER_FUSION_PIPA_MELODY_POWER.description": "Until your next turn, deal damage back to each attacker equal to the damage you [gold]Block[/gold].",
   "VIRIDIS_POWER_FUSION_SMUG_VILLAGER_POWER.title": "Smug Villager",

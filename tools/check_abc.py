@@ -20,6 +20,27 @@ CARD = re.compile(
 )
 
 
+def check_fusion_cards(text, names, pool, translations, assets, root):
+    songs = set(re.findall(r"public sealed class (\w+)\s*:\s*SongPlaceholderCard\b", text))
+    require(len(songs) == 18 and songs <= names and songs.isdisjoint(pool),
+            "Expected 18 isolated song cards outside the C pool")
+    stems = {re.sub(r"(?<!^)(?=[A-Z])", "_", name) for name in names}
+    prefix = root + "/images/cards/"
+    portraits = {key for key in assets if key.startswith(prefix) and key.endswith(".ctex")
+                 and "/" not in key[len(prefix):]}
+    expected = {prefix + stem.lower() + ".ctex" for stem in stems}
+    require(portraits == expected, f"Unexpected C portraits: {sorted(portraits ^ expected)}")
+    ids = {"VIRIDIS_CARD_FUSION_" + stem.upper() for stem in stems}
+    for lang, table in zip(("zhs", "eng"), translations):
+        for field in (".title", ".description", ".smartDescription"):
+            actual = {key.removesuffix(field) for key in table
+                      if key.startswith("VIRIDIS_CARD_FUSION_") and key.endswith(field)}
+            require(actual == ids, f"Unexpected C {lang} {field} keys: {sorted(actual ^ ids)}")
+        for key in sorted(ids):
+            require(table[key + ".description"] == table[key + ".smartDescription"],
+                    f"C {lang} description mismatch: {key}")
+
+
 def check_cards(assets):
     translations = [json.loads(assets[f"Viridis/localization/{lang}/cards.json"])
                     for lang in ("zhs", "eng")]
@@ -27,7 +48,7 @@ def check_cards(assets):
     for label, count, stem, root, pool_size in (
         ("Main", 113, "", "Viridis", None),
         ("B", 151, "Alt", "Viridis/B", 120),
-        ("C", 139, "Fusion", "Viridis/C", 113),
+        ("C", 137, "Fusion", "Viridis/C", 113),
     ):
         if label == "C":
             sources = [p for p in sorted(C.rglob("*.cs"))
@@ -47,6 +68,8 @@ def check_cards(assets):
             pool = json.loads(assets[root + "/data/card_pools.json"].decode("utf-8-sig"))["pool2"]
             require(len(pool) == len(set(pool)) == pool_size and not set(pool) - names,
                     f"Invalid card pool for {label}")
+        if label == "C":
+            check_fusion_cards(text, names, pool, translations, assets, root)
         for entry, name in registered:
             require(entry == (stem + name if stem else ""), f"Invalid stem: {entry} / {name}")
             snake = re.sub(r"(?<!^)(?=[A-Z])", "_", name)

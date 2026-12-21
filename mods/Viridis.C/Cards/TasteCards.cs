@@ -69,7 +69,7 @@ public sealed class Weasel : PlaceholderArtCard
 
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
     [
-        HoverTipFactory.FromPower<MegaCrit.Sts2.Core.Models.Powers.DexterityPower>(),
+        HoverTipFactory.FromPower<FusionTempDexterityPower>(),
     ];
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<FusionTempDexterityPower>(5m)];
