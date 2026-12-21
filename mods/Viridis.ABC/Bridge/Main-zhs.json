@@ -1,0 +1,12 @@
+{
+  "cards.json": {
+    "VIRIDIS_CARD_LEAF_WHIRL.description": "造成{Damage:diff()}点伤害。随机将弃牌堆中的1张牌加入手牌。若取回的不是《落叶回旋》，本回合下次打出它时免费。",
+    "VIRIDIS_CARD_LEAF_WHIRL.smartDescription": "造成{Damage:diff()}点伤害。随机将弃牌堆中的1张牌加入手牌。若取回的不是《落叶回旋》，本回合下次打出它时免费。"
+  },
+  "characters.json": {
+    "VIRIDIS_CHARACTER_VIRIDIS_CHARACTER.title": "小松绿 · A",
+    "VIRIDIS_CHARACTER_VIRIDIS_CHARACTER.description": "将手牌栽培，收获更高稀有度的卡牌。用生长加速收获，或让作物枯萎来换取收益。",
+    "VIRIDIS_CHARACTER_VIRIDIS_CHARACTER.cardsModifierTitle": "小松绿 A",
+    "VIRIDIS_CHARACTER_VIRIDIS_CHARACTER.cardsModifierDescription": "以 11 张牌开始。"
+  }
+}

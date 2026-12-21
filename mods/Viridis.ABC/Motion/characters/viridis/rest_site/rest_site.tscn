@@ -1,0 +1,48 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/Core/Nodes/RestSite/NRestSiteCharacter.cs" id="1"]
+[ext_resource type="SpineSkeletonDataResource" path="res://Viridis/characters/viridis/rest_site/rest_site.tres" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/ui/selection_reticle.tscn" id="3"]
+
+[node name="ViridisRestSite" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Camper" type="SpineSprite" parent="."]
+position = Vector2(8, 225)
+scale = Vector2(1.02, 1.02)
+skeleton_data_res = ExtResource("2")
+
+[node name="ControlRoot" type="Control" parent="."]
+
+[node name="SelectionReticle" parent="ControlRoot" instance=ExtResource("3")]
+unique_name_in_owner = true
+offset_left = -186.0
+offset_top = -252.0
+offset_right = 220.0
+offset_bottom = 232.0
+mouse_filter = 2
+
+[node name="Hitbox" type="Control" parent="ControlRoot"]
+unique_name_in_owner = true
+offset_left = -167.0
+offset_top = -243.0
+offset_right = 198.0
+offset_bottom = 228.0
+mouse_filter = 0
+focus_mode = 2
+
+[node name="ThoughtBubbleRight" type="Control" parent="ControlRoot"]
+unique_name_in_owner = true
+offset_left = 129.0
+offset_top = -230.0
+offset_right = 129.0
+offset_bottom = -230.0
+mouse_filter = 2
+
+[node name="ThoughtBubbleLeft" type="Control" parent="ControlRoot"]
+unique_name_in_owner = true
+offset_left = -100.0
+offset_top = -234.0
+offset_right = -100.0
+offset_bottom = -234.0
+mouse_filter = 2

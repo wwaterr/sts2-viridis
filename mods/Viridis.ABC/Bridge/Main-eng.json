@@ -1,0 +1,12 @@
+{
+  "cards.json": {
+    "VIRIDIS_CARD_LEAF_WHIRL.description": "Deal {Damage:diff()} damage. Return a random card from your discard pile to your hand. Unless it is Leaf Whirl, its next play this turn is free.",
+    "VIRIDIS_CARD_LEAF_WHIRL.smartDescription": "Deal {Damage:diff()} damage. Return a random card from your discard pile to your hand. Unless it is Leaf Whirl, its next play this turn is free."
+  },
+  "characters.json": {
+    "VIRIDIS_CHARACTER_VIRIDIS_CHARACTER.title": "Viridis · A",
+    "VIRIDIS_CHARACTER_VIRIDIS_CHARACTER.description": "Cultivate cards to harvest higher rarities. Speed up a harvest with Grow or Wither crops for immediate benefits.",
+    "VIRIDIS_CHARACTER_VIRIDIS_CHARACTER.cardsModifierTitle": "Viridis A",
+    "VIRIDIS_CHARACTER_VIRIDIS_CHARACTER.cardsModifierDescription": "Start with 11 cards."
+  }
+}

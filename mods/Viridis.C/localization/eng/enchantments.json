@@ -1,0 +1,5 @@
+{
+  "VIRIDIS_ENCHANTMENT_FUSION_STICKY.title": "Sticky",
+  "VIRIDIS_ENCHANTMENT_FUSION_STICKY.description": "After each play, this card has a {Amount}% chance to return to your [gold]Hand[/gold]. The chance falls by 15 percentage points per play.",
+  "VIRIDIS_ENCHANTMENT_FUSION_STICKY.extraCardText": "{Amount}% chance to return to your [gold]Hand[/gold] after play."
+}

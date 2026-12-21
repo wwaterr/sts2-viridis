@@ -1,17 +1,17 @@
 {
-    "id": "Viridis",
-    "name": "小松绿 Viridis",
-    "author": "you",
-    "description": "栽培（Cultivate）机制角色：把卡牌种下，数回合后收获稀有度更高的牌。含 111 张卡牌（其中 71 张带专属插画）、园艺工具起始遗物与独立栽培牌堆 UI。",
-    "version": "0.3.1",
-    "has_pck": false,
-    "has_dll": true,
-    "affects_gameplay": true,
-    "min_game_version": "0.113.0",
-    "dependencies": [
-        {
-            "id": "STS2-RitsuLib",
-            "min_version": "0.6.14"
-        }
-    ]
+  "id": "Viridis",
+  "name": "小松绿 Viridis",
+  "author": "you",
+  "description": "小松绿 · A 栽培 / B 姿态 / C 融合。标准单人选人界面共用一个头像，开局前切换牌组。含角色全套动画、叶绿素和姿态特效。",
+  "version": "0.6.1",
+  "has_pck": false,
+  "has_dll": true,
+  "affects_gameplay": true,
+  "min_game_version": "0.113.0",
+  "dependencies": [
+    {
+      "id": "STS2-RitsuLib",
+      "min_version": "0.6.16"
+    }
+  ]
 }

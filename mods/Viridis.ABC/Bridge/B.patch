@@ -1,0 +1,1011 @@
+--- a/Cards/CultivateCard.cs
++++ b/Cards/CultivateCard.cs
+@@ -1,4 +1,5 @@
++using MegaCrit.Sts2.Core.Animation;
+ using MegaCrit.Sts2.Core.Commands;
+ using MegaCrit.Sts2.Core.Entities.Cards;
+ using MegaCrit.Sts2.Core.Entities.Creatures;
+ using MegaCrit.Sts2.Core.Entities.Players;
+@@ -7,16 +8,26 @@
+ using MegaCrit.Sts2.Core.Models;
+ using STS2RitsuLib.Scaffolding.Content;
+ using MegaCrit.Sts2.Core.ValueProps;
+ using STS2RitsuLib.Interop.AutoRegistration;
++using Viridis.Characters;
+ using Viridis.Pools;
+ using Viridis.Cultivate;
+
+ namespace Viridis.Cards;
+
+ /// <summary>小松绿卡牌基类：封装伤害 / 格挡 / 库数。</summary>
+ public abstract class CultivateCard : ModCardTemplate
+ {
++    // 手动打出能力牌时使用游戏提供的表现入口。山绿篱已有 PowerUp。
++    public override Task OnEnqueuePlayVfx(Creature? target)
++    {
++        if (Type == CardType.Power && this is not MountainHedge)
++            ViridisMotion.Play(Owner, CreatureAnimator.castTrigger);
++
++        return base.OnEnqueuePlayVfx(target);
++    }
++
+     public override CardAssetProfile AssetProfile =>
+         new(PortraitPath: $"{ModEntry.ResPath}/images/cards/{System.Text.Json.JsonNamingPolicy.SnakeCaseLower.ConvertName(GetType().Name)}.ctex");
+
+     protected CultivateCard(int cost, CardType type, CardRarity rarity, TargetType target)
+@@ -78,8 +89,9 @@
+
+     /// <summary>当前栽培区中的牌数。</summary>
+     protected new static int Pile(CardPlay play) => CultivateSystem.PileCount(play.Player);
+
++
+     protected async Task Hit(PlayerChoiceContext ctx, CardPlay play, Creature target, decimal amount, int hits = 1)
+     {
+         await DamageCmd.Attack(amount).WithHitCount(hits)
+             .FromCard(this, play).Targeting(target).Execute(ctx);
+--- a/Cards/NewCards2.cs
++++ b/Cards/NewCards2.cs
+@@ -172,9 +172,10 @@
+         base.CanonicalKeywords.Append(CardKeyword.Exhaust);
+
+     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
+     {
+-        var candidates = ModelDb.AllCards
++        var candidates = ModelDb.CardPool<ViridisCardPool>().AllCards
++            .Where(Viridis.Patches.ViridisCardPoolConfig.IsInActivePool)
+             .Where(c => c.Keywords.Contains(GymnospermKeyword.Value))
+             .Where(c => c.Rarity != CardRarity.Token)
+             .ToList();
+         if (candidates.Count == 0)
+--- a/Cards/PayoffCards.cs
++++ b/Cards/PayoffCards.cs
+@@ -177,25 +177,25 @@
+     protected override IEnumerable<DynamicVar> CanonicalVars =>
+     [
+         new DamageVar(3m, ValueProp.Move),
+         new IntVar("Hits", 3m),
+-        new IntVar("DormantThorns", 3m),
++        new IntVar("Thorns", 3m),
+     ];
+
+     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
+     {
+         if (play.Target is null)
+             return;
+
+         await Hit(ctx, play, play.Target, DynamicVars.Damage.BaseValue, hits: (int)DynamicVars["Hits"].BaseValue);
+-        await Apply<AltViridisTempThornsPower>(ctx, play, play.Player.Creature, DynamicVars["DormantThorns"].BaseValue);
++        await Apply<AltViridisTempThornsPower>(ctx, play, play.Player.Creature, DynamicVars["Thorns"].BaseValue);
+     }
+
+     protected override void OnUpgrade()
+     {
+         DynamicVars.Damage.UpgradeValueBy(1m);
+         DynamicVars["Hits"].UpgradeValueBy(1m);
+-        DynamicVars["DormantThorns"].UpgradeValueBy(1m);
++        DynamicVars["Thorns"].UpgradeValueBy(1m);
+     }
+ }
+
+ /// <summary>树脂！！！：造成 28（34）点伤害，给予目标 4 点活力。</summary>
+--- a/Cards/StarterCards.cs
++++ b/Cards/StarterCards.cs
+@@ -49,9 +49,12 @@
+     protected override IEnumerable<DynamicVar> CanonicalVars =>
+         new[] { new BlockVar(5m, ValueProp.Move) };
+
+     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
+-        => await Block(ctx, play, DynamicVars.Block.BaseValue);
++    {
++        ViridisMotion.Play(play.Player, ViridisMotion.Defend);
++        await Block(ctx, play, DynamicVars.Block.BaseValue);
++    }
+
+     protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3m);
+ }
+
+@@ -170,10 +173,21 @@
+         HoverTipFactory.FromCard<ToiletPaper>(),
+         HoverTipFactory.FromCard<GoodEvening>(),
+     ];
+
+-    protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
+-    {
++    // The engine chooses the destination before OnPlay decrements the counter.
++    protected override CardLocation GetResultLocationForCardPlay()
++    {
++        if (DynamicVars["Consumable"].BaseValue <= 1)
++            ExhaustOnNextPlay = true;
++        return base.GetResultLocationForCardPlay();
++    }
++
++    protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
++    {
++        if (DynamicVars["Consumable"].BaseValue <= 0)
++            return;
++
+         var combat = play.Player.Creature.CombatState;
+         if (combat is not null)
+         {
+             var options = new MegaCrit.Sts2.Core.Models.CardModel[]
+@@ -188,10 +202,12 @@
+         }
+
+         int remaining = Math.Max(0, (int)DynamicVars["Consumable"].BaseValue - 1);
+         DynamicVars["Consumable"].BaseValue = remaining;
+-        if (remaining <= 0)
+-            AddKeyword(CardKeyword.Exhaust);
++        // A replay can spend the last use after the original destination was chosen.
++        if (remaining == 0 && play.PlayIndex > 0 && play.ResultPile == PileType.Discard
++            && play.Card.Pile?.Type == PileType.Play)
++            await CardCmd.Exhaust(ctx, this);
+     }
+
+     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
+ }
+--- a/Characters/ViridisCharacter.cs
++++ b/Characters/ViridisCharacter.cs
+@@ -36,22 +36,28 @@
+
+     // ---------- 角色展示用美术 ----------
+     // 文件放在 mods/Viridis/assets/characters/viridis/，
+     // 打包后资源路径是 res://<modId>/<相对路径>。
+-    private const string ArtRoot = "res://Viridis/B/characters/viridis";
++    private const string ArtRoot = "res://Viridis/characters/viridis";
+
+     public override string? CustomVisualsPath => $"{ArtRoot}/combat/viridis.tscn";
+
++    public override string? CustomMerchantAnimPath => $"{ArtRoot}/merchant/merchant.tscn";
++
++    public override string? CustomRestSiteAnimPath => $"{ArtRoot}/rest_site/rest_site.tscn";
++
++    protected override List<(AnimState, string)> AnimationStates =>
++    [
++        ..base.AnimationStates,
++        (new AnimState(ViridisMotion.Defend), ViridisMotion.Defend),
++        (new AnimState(ViridisMotion.Cultivate), ViridisMotion.Cultivate),
++        (new AnimState(ViridisMotion.Harvest), ViridisMotion.Harvest)
++    ];
++
+     public override CreatureAnimator GenerateAnimator(MegaSprite controller, Creature creature)
+     {
+-        var idle = new AnimState("idle_loop", isLooping: true);
+-        var attack = new AnimState("attack");
+-        attack.AddNextState(idle);
+-
+-        var animator = new CreatureAnimator(idle, controller);
+-        animator.AddAnyState(CreatureAnimator.idleTrigger, idle);
+-        animator.AddAnyState(CreatureAnimator.attackTrigger, attack);
+-        return animator;
++        ViridisMotion.Connect(controller, creature);
++        return base.GenerateAnimator(controller, creature);
+     }
+
+     /// <summary>选人界面的角色肖像（未解锁用这张）。换卡面外的"角色展示图"就换它。</summary>
+     public override string? CustomCharacterSelectIconPath => $"{ArtRoot}/character_select_icon.ctex";
+@@ -59,9 +65,9 @@
+     /// <summary>选人界面未解锁时的肖像（灰版）。</summary>
+     public override string? CustomCharacterSelectLockedIconPath => $"{ArtRoot}/character_select_icon_locked.ctex";
+
+     /// <summary>选人界面背景。</summary>
+-    public override string? CustomCharacterSelectBgPath => $"{ArtRoot}/character_select_bg.ctex";
++    public override string? CustomCharacterSelectBgPath => $"{ArtRoot}/selection/selection.tscn";
+
+     /// <summary>存档/顶栏用的小头像。</summary>
+     public override string? CustomIconTexturePath => $"{ArtRoot}/character_icon.ctex";
+
+@@ -83,10 +89,12 @@
+     /// 框架阶段直接关掉，角色即时可选。
+     /// </summary>
+     public override bool RequiresEpochAndTimeline => false;
+
+-    /// <summary>确保出现在原版选人界面（而不是只出现在 MOD 专属入口）。</summary>
+-    public override bool HideFromVanillaCharacterSelect => false;
++    /// <summary>标准单人入口复用主版头像，B 不额外占用随机角色权重。</summary>
++    public override bool HideFromVanillaCharacterSelect => true;
++    public override bool AllowInVanillaRandomCharacterSelect => false;
++    public override bool HideInCardLibraryCompendium => false;
+
+     /// <summary>沿用原有模型解析方式，选人预览和开局均提供一件园丁手套。</summary>
+     protected override IEnumerable<MegaCrit.Sts2.Core.Models.RelicModel> LocalStartingRelics
+         => ResolveModels<MegaCrit.Sts2.Core.Models.RelicModel>(new[] { typeof(Viridis.Relics.AltGardeningTools) });
+--- a/Config/ViridisSettings.cs
++++ b/Config/ViridisSettings.cs
+@@ -37,10 +37,10 @@
+ /// 支持在游戏内「模组设置」中随时切换第一套 / 第二套卡绘与百科大全全遇见显示。
+ /// </summary>
+ public static class ViridisSettings
+ {
+-    private const string DataKey = "viridis_config";
+-    private const string SettingsPageId = "viridis_main";
++    private const string DataKey = "viridis_b_config";
++    private const string SettingsPageId = "viridis_b";
+
+     private static bool _initialized;
+     internal static bool IsInitialized => _initialized;
+
+@@ -128,9 +128,9 @@
+         {
+             var store = ModDataStore.For(ModEntry.ModId);
+             store.Register(
+                 DataKey,
+-                "settings.json",
++                "settings_b.json",
+                 SaveScope.Global,
+                 () => new ViridisConfigData());
+
+             if (!store.IsGlobalInitialized)
+@@ -169,9 +169,9 @@
+                         "小松绿 Viridis"))
+                     .WithTitle(ModSettingsText.LocString(
+                         "card_keywords",
+                         "VIRIDIS_SETTINGS_ALT_PAGE_TITLE",
+-                        "小松绿设置"))
++                        "小松绿 B · 姿态"))
+                     .WithDescription(ModSettingsText.LocString(
+                         "card_keywords",
+                         "VIRIDIS_SETTINGS_ALT_PAGE_DESC",
+                         "调整小松绿模组的外观与显示偏好。"))
+@@ -250,9 +250,9 @@
+                                 compendiumAllSeenBinding,
+                                 description: ModSettingsText.LocString(
+                                     "card_keywords",
+                                     "VIRIDIS_SETTINGS_ALT_COMPENDIUM_ALL_SEEN.description",
+-                                    "开启后，百科大全中的卡牌库、遗物图鉴、药水实验室与怪物图鉴默认按已遇见状态完整展示（不修改真实存档进度）。"))
++                                    "将 B 版的卡牌、遗物和药水显示为已遇见，不修改存档进度。"))
+                             .AddToggle(
+                                 "compendium_show_isolated_songs",
+                                 ModSettingsText.LocString(
+                                     "card_keywords",
+--- a/Cultivate/CultivatePileUI.cs
++++ b/Cultivate/CultivatePileUI.cs
+@@ -89,15 +89,12 @@
+             Log.Error($"[Cultivate] CultivatePileUI.Attach failed: {e}");
+         }
+     }
+
+-    public static void EnsureAttached(Player? player = null)
++    private static void EnsureAttached()
+     {
+         try
+         {
+-            if (player is not null)
+-                _player = player;
+-
+             if (_root is not null && GodotObject.IsInstanceValid(_root))
+                 return;
+
+             var hand = NPlayerHand.Instance;
+@@ -301,11 +298,15 @@
+     }
+
+     public static void Refresh(Player? player)
+     {
++        // 只有 Activate 可绑定本地玩家，远端栽培和战斗结束后的回调不能重新创建抽屉。
++        if (_player is null || (player is not null && !ReferenceEquals(player, _player)))
++            return;
++
+         try
+         {
+-            EnsureAttached(player);
++            EnsureAttached();
+
+             if (_root is null || !GodotObject.IsInstanceValid(_root))
+                 return;
+
+--- a/Cultivate/CultivatePowers.cs
++++ b/Cultivate/CultivatePowers.cs
+@@ -18,11 +18,11 @@
+
+ /// <summary>栽培相关能力的基类：提供"栽培 / 收获 / 清库"三个事件钩子。</summary>
+ public abstract class CultivatePowerBase : ModPowerTemplate
+ {
+-    public override LocString Title => new("powers", $"VIRIDIS_POWER_ALT_{Id.Entry}.title");
+-
+-    public override LocString Description => new("powers", $"VIRIDIS_POWER_ALT_{Id.Entry}.description");
++    public override LocString Title => new("powers", $"VIRIDIS_POWER_{Id.Entry}.title");
++
++    public override LocString Description => new("powers", $"VIRIDIS_POWER_{Id.Entry}.description");
+
+     public override PowerAssetProfile AssetProfile =>
+         new(ViridisPowerIcons.For(GetType().Name), ViridisPowerIcons.For(GetType().Name));
+
+--- a/Cultivate/CultivateSystem.cs
++++ b/Cultivate/CultivateSystem.cs
+@@ -8,8 +8,9 @@
+ using MegaCrit.Sts2.Core.Models;
+ using MegaCrit.Sts2.Core.Models.CardPools;
+ using MegaCrit.Sts2.Core.ValueProps;
+ using Viridis.Cards;
++using Viridis.Characters;
+ using Viridis.Config;
+ using Viridis.Hype;
+ using Viridis.Patches;
+ using Viridis.Pools;
+@@ -78,8 +79,11 @@
+
+ /// <summary>栽培机制核心逻辑（原型版）。</summary>
+ public static class CultivateSystem
+ {
++    private static string PlantingTitle(CardModel target) =>
++        target.Title + (target.IsUpgraded ? "+" : "");
++
+     public static int XOf(CardModel card) =>
+         card.EnergyCost.CostsX ? 1 : Math.Clamp(card.EnergyCost.Canonical, 1, 3);
+
+     public static CardRarity? TargetRarity(CardRarity r) => r switch
+@@ -269,8 +273,9 @@
+     // ---------- 事件通知 ----------
+
+     private static async Task NotifyCultivated(PlayerChoiceContext ctx, Player player)
+     {
++        ViridisMotion.Play(player, ViridisMotion.Cultivate);
+         foreach (var p in player.Creature.Powers.OfType<CultivatePowerBase>().ToList())
+         {
+             try
+             {
+@@ -284,8 +289,9 @@
+     }
+
+     private static async Task NotifyHarvested(PlayerChoiceContext ctx, Player player, CardModel card)
+     {
++        ViridisMotion.Play(player, ViridisMotion.Harvest);
+         var fieldPower = player.Creature.GetPower<AltCultivateFieldPower>();
+         fieldPower?.RegisterHarvest();
+         fieldPower?.RegisterHarvestedThisTurn(card);
+
+@@ -875,9 +881,9 @@
+         var pile = player.PlayerCombatState?.DrawPile;
+         if (pile is null || pile.Cards.Count == 0)
+             return false;
+
+-        var prefs = new CardSelectorPrefs(new LocString("cards", "CULTIVATE_TEST.select_prompt"), 1)
++        var prefs = new CardSelectorPrefs(new LocString("cards", "VIRIDIS_CARD_ALT_CULTIVATE_TEST.select_prompt"), 1)
+         {
+             Cancelable = false,
+             RequireManualConfirmation = false
+         };
+@@ -908,9 +914,9 @@
+             x,
+             isAncient ? 2 : 1,
+             target.Rarity,
+             target.IsUpgraded,
+-            target.Title + (target.IsUpgraded ? "+" : ""))
++            PlantingTitle(target))
+         {
+             CultivatedOnTurn = player.PlayerCombatState?.TurnNumber,
+             TargetedHarvestId = (target as CultivateCard)?.TargetedHarvestCardId
+         };
+@@ -1088,15 +1094,16 @@
+
+             // 永久栽培：不进收获倒计时，而是留在栽培区里
+             if (target is CultivateCard { CultivatesPermanently: true } permanent)
+             {
+-                return await CultivatePermanent(
++                var planted = await CultivatePermanent(
+                     ctx,
+                     player,
+                     target,
+                     sourcePile,
+                     permanent.PermanentBlockValue,
+                     permanent.PermanentDamageValue);
++                return planted;
+             }
+
+             int x = XOf(target);
+             bool isAncient = target.Rarity == CardRarity.Ancient;
+@@ -1107,9 +1114,9 @@
+                 x,
+                 isAncient ? 2 : 1,
+                 target.Rarity,
+                 target.IsUpgraded,
+-                target.Title + (target.IsUpgraded ? "+" : ""))
++                PlantingTitle(target))
+             {
+                 CultivatedOnTurn = player.PlayerCombatState?.TurnNumber,
+                 TargetedHarvestId = (target as CultivateCard)?.TargetedHarvestCardId
+             };
+@@ -1148,9 +1155,9 @@
+                     x,
+                     isAncient ? 2 : 1,
+                     target.Rarity,
+                     target.IsUpgraded,
+-                    target.Title + (target.IsUpgraded ? "+" : ""))
++                    PlantingTitle(target))
+                 {
+                     CultivatedOnTurn = planting.CultivatedOnTurn,
+                     TargetedHarvestId = planting.TargetedHarvestId
+                 };
+@@ -1220,9 +1227,9 @@
+                 1,
+                 1,
+                 target.Rarity,
+                 target.IsUpgraded,
+-                target.Title + (target.IsUpgraded ? "+" : ""))
++                PlantingTitle(target))
+             {
+                 Permanent = true,
+                 CultivatedOnTurn = player.PlayerCombatState?.TurnNumber,
+                 TurnsLeft = int.MaxValue,
+--- a/Hype/AntiStompPower.cs
++++ b/Hype/AntiStompPower.cs
+@@ -1,4 +1,5 @@
++using Viridis.Characters;
+ using MegaCrit.Sts2.Core.Commands;
+ using MegaCrit.Sts2.Core.Entities.Creatures;
+ using MegaCrit.Sts2.Core.Entities.Players;
+ using MegaCrit.Sts2.Core.Entities.Powers;
+@@ -42,9 +43,12 @@
+         if (target != Owner || Owner.Player is not { } player)
+             return Task.CompletedTask;
+
+         if (Amount > HypeSystem.StanceThreshold && HypeSystem.IsHaterHitDamage(result, props))
+-            HypeSystem.Add(player, Amount * HypeSystem.HaterStanceHitViewerPerStack);
++        {
++                HypeSystem.Add(player, Amount * HypeSystem.HaterStanceHitViewerPerStack);
++            LeafCompanion.Dive(player);
++        }
+
+         return Task.CompletedTask;
+     }
+
+--- a/Hype/HypeCounterUI.cs
++++ b/Hype/HypeCounterUI.cs
+@@ -88,9 +88,9 @@
+     }
+
+     public static void Refresh(Player? player)
+     {
+-        if (_panel is null || !GodotObject.IsInstanceValid(_panel))
++        if (!ReferenceEquals(player, _player) || _panel is null || !GodotObject.IsInstanceValid(_panel))
+             return;
+
+         _panel.Visible = HypeSystem.ShouldShow(player);
+         if (!_panel.Visible || _label is null)
+--- a/Hype/HypeSystem.cs
++++ b/Hype/HypeSystem.cs
+@@ -93,8 +93,17 @@
+             return PolarityStance.Hater;
+         return PolarityStance.Lurking;
+     }
+
++    // 姿态栏按净值显示。竹芋在黑听时同时生效，不能由两个有效姿态的判断顺序决定表情。
++    internal static string LeafMood(Player? player) => GetStance(player) switch
++    {
++        PolarityStance.Hater => "angry",
++        PolarityStance.Kaozi => "happy",
++        _ when HasCalathea(player) => "dual",
++        _ => "calm",
++    };
++
+     public static bool HasCalathea(Player? player)
+         => player?.Creature?.GetPower<AltLooksLikeCalatheaPower>() is not null;
+
+     public static bool IsInLurkingStance(Player? player)
+@@ -246,8 +255,9 @@
+         if (player is null)
+             return;
+
+         PolarityBarUI.Refresh(player);
++        LeafCompanion.Refresh(player);
+
+         var hand = player.PlayerCombatState?.Hand;
+         if (hand is null)
+             return;
+@@ -266,8 +276,10 @@
+
+         var afterStance = GetStance(player);
+         if (beforeStance == afterStance)
+             return;
++
++        LeafCompanion.Refresh(player);
+
+         var smug = player.Creature.GetPower<AltSmugVillagerPower>();
+         if (smug is not null)
+             await smug.OnStanceChanged(ctx, player);
+--- a/Hype/KaoziPower.cs
++++ b/Hype/KaoziPower.cs
+@@ -5,8 +5,9 @@
+ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+ using MegaCrit.Sts2.Core.Localization;
+ using MegaCrit.Sts2.Core.Models;
+ using STS2RitsuLib.Scaffolding.Content;
++using Viridis.Characters;
+ using Viridis.Cultivate;
+
+ namespace Viridis.Hype;
+
+@@ -58,9 +59,10 @@
+
+         if (!HypeSystem.TryClaimKaoziStanceTrigger(player))
+             return;
+
+-        await CultivateSystem.CultivateFromHand(choiceContext, player, this);
++        if (await CultivateSystem.CultivateFromHand(choiceContext, player, this))
++            LeafCompanion.Nod(player);
+     }
+
+     public override async Task AfterPowerAmountChanged(
+         PlayerChoiceContext choiceContext,
+--- a/Hype/PolarityBarUI.cs
++++ b/Hype/PolarityBarUI.cs
+@@ -209,12 +209,9 @@
+         _holdersByDisplay.Clear();
+         _holdersByHealthBar.Clear();
+     }
+
+-    public static bool ShouldShow(Player player)
+-        => player.Character is ViridisCharacter
+-            || HypeSystem.KaoziStacks(player) > 0
+-            || HypeSystem.AntiStompStacks(player) > 0;
++    public static bool ShouldShow(Player player) => player.Character is ViridisCharacter;
+
+     /// <summary>生成当前姿态与考子/反踩层数的原生悬浮提示，供 Creature.HoverTips 与角色 Buff 一同展示。</summary>
+     public static IEnumerable<IHoverTip> BuildHoverTips(Player player)
+     {
+--- a/ModEntry.cs
++++ b/ModEntry.cs
+@@ -1,18 +1,15 @@
+ using HarmonyLib;
+ using MegaCrit.Sts2.Core.Logging;
+-using MegaCrit.Sts2.Core.Modding;
+ using Viridis.Config;
+
+ namespace Viridis;
+
+-/// <summary>MOD 鍏ュ彛锛氬唴瀹规敞鍐岀敱 RitsuLib 鐨勭壒鎬ф壂鎻忓畬鎴愶紝杩欓噷鍒濆鍖栨ā缁勯厤缃笌 Harmony 琛ヤ竵銆?/summary>
+ public class ModEntry
+ {
+     public const string ModId = "Viridis";
+
+-    /// <summary>妯＄粍 PCK 鍐呯殑璧勬簮鏍硅矾寰勩€?/summary>
+-    public const string ResPath = $"res://{ModId}";
++    public const string ResPath = $"res://{ModId}/B";
+
+     private static Harmony? _harmony;
+
+     public static void Initialize()
+@@ -20,9 +17,9 @@
+         ViridisSettings.Initialize();
+
+         try
+         {
+-            _harmony = new Harmony($"{ModId}.DustyTomeFallback");
++            _harmony = new Harmony($"{ModId}.B");
+             _harmony.PatchAll(typeof(ModEntry).Assembly);
+         }
+         catch (Exception ex)
+         {
+@@ -32,7 +29,7 @@
+
+         if (!ViridisSettings.IsInitialized)
+             throw new InvalidOperationException("Viridis settings initialization failed.");
+
+-        Log.Info($"[{ModId}] Initialize() called - character scaffold loaded.");
++        Log.Info($"[{ModId}] B content initialized.");
+     }
+ }
+--- a/Patches/CardAnnotationPatch.cs
++++ b/Patches/CardAnnotationPatch.cs
+@@ -6,8 +6,9 @@
+ using MegaCrit.Sts2.Core.Localization;
+ using MegaCrit.Sts2.Core.Logging;
+ using MegaCrit.Sts2.Core.Models;
+ using MegaCrit.Sts2.Core.Nodes.HoverTips;
++using Viridis.Cards;
+
+ namespace Viridis.Patches;
+
+ /// <summary>
+@@ -92,8 +93,12 @@
+     }
+
+     public static string? GetText(Type cardType)
+     {
++        // 两套牌的类短名可以相同。只查 B 版真正的牌，避免给 A 版同名牌加注释。
++        if (!typeof(CultivateCard).IsAssignableFrom(cardType))
++            return null;
++
+         EnsureLoaded();
+         return _byClass.TryGetValue(cardType.Name, out string? text) && !string.IsNullOrWhiteSpace(text)
+             ? text
+             : null;
+@@ -143,9 +148,11 @@
+         string? annotation = ViridisCardAnnotations.GetText(__instance);
+         if (string.IsNullOrWhiteSpace(annotation) || __result is null)
+             return;
+
+-        var list = __result as List<IHoverTip> ?? __result.ToList();
++        var list = __result.ToList();
++        if (list.Any(t => t.Id == ViridisCardAnnotations.AnnotationTipId))
++            return;
+         list.Insert(0, ViridisCardAnnotations.BuildHoverTip(annotation));
+         __result = list;
+     }
+ }
+--- a/Patches/CardPoolFilterPatch.cs
++++ b/Patches/CardPoolFilterPatch.cs
+@@ -5,12 +5,9 @@
+ using Viridis.Pools;
+
+ namespace Viridis.Patches;
+
+-/// <summary>
+-/// 浠?res://Viridis/B/data/card_pools.json 鍔犺浇鍥哄畾鐗屾睜锛堢墝姹?2锛夛紝
+-/// 杩囨护濂栧姳銆佸晢搴椼€佸彉鍖栥€佷簨浠朵笌鎴樻枟闅忔満鐢熸垚绛夊彲鑾峰緱鍗＄墝銆?
+-/// </summary>
++/// <summary>Only B reads this allowlist. It also applies to random harvests.</summary>
+ public static class ViridisCardPoolConfig
+ {
+     private const string PoolsPath = $"{ModEntry.ResPath}/data/card_pools.json";
+
+@@ -67,11 +64,9 @@
+         return _pool.Contains(card.GetType().Name);
+     }
+ }
+
+-/// <summary>
+-/// 杩囨护 ViridisCardPool.GetUnlockedCards锛屼娇濂栧姳銆佸晢搴椼€佸彉鍖栥€佷簨浠朵笌鎴樻枟闅忔満鐢熸垚閬靛惊鍥哄畾鐗屾睜銆?
+-/// </summary>
++/// <summary>Filter the B pool returned for rewards, shops and transformations.</summary>
+ [HarmonyPatch(typeof(CardPoolModel), nameof(CardPoolModel.GetUnlockedCards))]
+ public static class ViridisCardPoolGetUnlockedCardsPatch
+ {
+     [HarmonyPostfix]
+--- a/Patches/CompendiumAllSeenPatch.cs
++++ b/Patches/CompendiumAllSeenPatch.cs
+@@ -3,21 +3,19 @@
+ using MegaCrit.Sts2.Core.Entities.UI;
+ using MegaCrit.Sts2.Core.Models;
+ using MegaCrit.Sts2.Core.Nodes;
+ using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
+-using MegaCrit.Sts2.Core.Nodes.Screens.Bestiary;
+ using MegaCrit.Sts2.Core.Nodes.Screens.CardLibrary;
+ using MegaCrit.Sts2.Core.Nodes.Screens.PotionLab;
+ using MegaCrit.Sts2.Core.Nodes.Screens.RelicCollection;
+ using MegaCrit.Sts2.Core.Saves;
+ using Viridis.Config;
++using ViridisCombat;
+
+ namespace Viridis.Patches;
+
+ /// <summary>
+-/// 百科大全默认全遇见状态：在不改写玩家真实存档进度的前提下，
+-/// 将卡牌库、遗物图鉴、药水实验室与怪物图鉴的未遇见条目统一按已遇见（Visible）展示。
+-/// 可在模组设置中随时开关（默认开启）。
++/// B 版的「全遇见」只影响本程序集的卡牌、遗物及药水，避免覆盖主版调试开关。
+ /// </summary>
+ [HarmonyPatch(typeof(NCardLibraryGrid))]
+ public static class CompendiumCardLibraryAllSeenPatch
+ {
+@@ -29,23 +27,17 @@
+     {
+         if (!ViridisSettings.CompendiumAllSeen || ____seenCards is null)
+             return;
+
+-        if (____allCards is not null)
+-        {
+-            foreach (var card in ____allCards)
+-                ____seenCards.Add(card.Id);
+-        }
+-
+-        foreach (var card in ModelDb.AllCards)
++        foreach (var card in ModelDb.AllCards.Where(CombatVariant.OwnsModel))
+             ____seenCards.Add(card.Id);
+     }
+
+     [HarmonyPostfix]
+     [HarmonyPatch("GetCardVisibility")]
+-    public static void AfterGetCardVisibility(ref ModelVisibility __result)
++    public static void AfterGetCardVisibility(CardModel card, ref ModelVisibility __result)
+     {
+-        if (!ViridisSettings.CompendiumAllSeen)
++        if (!CombatVariant.OwnsModel(card) || !ViridisSettings.CompendiumAllSeen)
+             return;
+
+         if (__result == ModelVisibility.NotSeen)
+             __result = ModelVisibility.Visible;
+@@ -66,12 +58,12 @@
+         NCardLibraryGrid? ____grid,
+         NLibraryStatTickbox? ____viewUpgrades,
+         ref Control? ____lastHoveredControl)
+     {
+-        if (!ViridisSettings.CompendiumAllSeen)
++        if (holder.CardModel is not { } card || !CombatVariant.OwnsModel(card) || !ViridisSettings.CompendiumAllSeen)
+             return true;
+
+-        if (holder.CardModel is null || ____grid is null)
++        if (____grid is null)
+             return false;
+
+         ____lastHoveredControl = holder;
+         List<CardModel> visible = ____grid.VisibleCards.ToList();
+@@ -98,19 +90,19 @@
+         if (!ViridisSettings.CompendiumAllSeen || seenRelics is null)
+             return;
+
+         if (allUnlockedRelics is not null)
+-            seenRelics.UnionWith(allUnlockedRelics);
++            seenRelics.UnionWith(allUnlockedRelics.Where(CombatVariant.OwnsModel));
+     }
+ }
+
+ [HarmonyPatch(typeof(NRelicCollectionEntry), nameof(NRelicCollectionEntry.Create))]
+ public static class CompendiumRelicEntryAllSeenPatch
+ {
+     [HarmonyPrefix]
+-    public static void Prefix(ref ModelVisibility visibility)
++    public static void Prefix(RelicModel relic, ref ModelVisibility visibility)
+     {
+-        if (!ViridisSettings.CompendiumAllSeen)
++        if (!CombatVariant.OwnsModel(relic) || !ViridisSettings.CompendiumAllSeen)
+             return;
+
+         if (visibility == ModelVisibility.NotSeen)
+             visibility = ModelVisibility.Visible;
+@@ -120,11 +112,11 @@
+ [HarmonyPatch(typeof(SaveManager), nameof(SaveManager.IsRelicSeen))]
+ public static class CompendiumRelicInspectSeenPatch
+ {
+     [HarmonyPostfix]
+-    public static void Postfix(ref bool __result)
++    public static void Postfix(RelicModel relic, ref bool __result)
+     {
+-        if (ViridisSettings.CompendiumAllSeen)
++        if (CombatVariant.OwnsModel(relic) && ViridisSettings.CompendiumAllSeen)
+             __result = true;
+     }
+ }
+
+@@ -139,46 +131,21 @@
+         if (!ViridisSettings.CompendiumAllSeen || seenPotions is null)
+             return;
+
+         if (allUnlockedPotions is not null)
+-            seenPotions.UnionWith(allUnlockedPotions);
++            seenPotions.UnionWith(allUnlockedPotions.Where(CombatVariant.OwnsModel));
+     }
+ }
+
+ [HarmonyPatch(typeof(NLabPotionHolder), nameof(NLabPotionHolder.Create))]
+ public static class CompendiumPotionHolderAllSeenPatch
+ {
+     [HarmonyPrefix]
+-    public static void Prefix(ref ModelVisibility visibility)
++    public static void Prefix(PotionModel potion, ref ModelVisibility visibility)
+     {
+-        if (!ViridisSettings.CompendiumAllSeen)
++        if (!CombatVariant.OwnsModel(potion) || !ViridisSettings.CompendiumAllSeen)
+             return;
+
+         if (visibility == ModelVisibility.NotSeen)
+             visibility = ModelVisibility.Visible;
+     }
+ }
+-
+-[HarmonyPatch(typeof(NBestiary), "CreateEntries")]
+-public static class CompendiumBestiaryAllSeenPatch
+-{
+-    [HarmonyPrefix]
+-    public static void Prefix(
+-        HashSet<ModelId>? ____discoveredMonsterIds,
+-        HashSet<ModelId>? ____discoveredEncounterIds)
+-    {
+-        if (!ViridisSettings.CompendiumAllSeen)
+-            return;
+-
+-        if (____discoveredMonsterIds is not null)
+-        {
+-            foreach (var monster in ModelDb.Monsters)
+-                ____discoveredMonsterIds.Add(monster.Id);
+-        }
+-
+-        if (____discoveredEncounterIds is not null)
+-        {
+-            foreach (var encounter in ModelDb.AllEncounters)
+-                ____discoveredEncounterIds.Add(encounter.Id);
+-        }
+-    }
+-}
+--- a/Patches/CultivateBatchPatch.cs
++++ b/Patches/CultivateBatchPatch.cs
+@@ -1,4 +1,5 @@
++using ViridisCombat;
+ using HarmonyLib;
+ using MegaCrit.Sts2.Core.Combat;
+ using MegaCrit.Sts2.Core.Entities.Creatures;
+ using MegaCrit.Sts2.Core.Entities.Players;
+@@ -15,13 +16,19 @@
+ public static class CultivateTurnStartBatchPatch
+ {
+     [HarmonyPrefix]
+     public static void Prefix(Player player)
+-        => CultivateSystem.BeginHandCultivateBatch(player);
++    {
++        if (CombatVariant.Owns(player))
++            CultivateSystem.BeginHandCultivateBatch(player);
++    }
+
+     [HarmonyPostfix]
+     public static void Postfix(PlayerChoiceContext choiceContext, Player player, ref Task __result)
+-        => __result = WrapAsync(__result, choiceContext, player);
++    {
++        if (CombatVariant.Owns(player))
++            __result = WrapAsync(__result, choiceContext, player);
++    }
+
+     private static async Task WrapAsync(Task original, PlayerChoiceContext choiceContext, Player player)
+     {
+         try
+@@ -52,8 +59,9 @@
+
+         var players = participants
+             .Select(c => c.Player)
+             .OfType<Player>()
++            .Where(CombatVariant.Owns)
+             .Distinct()
+             .ToList();
+
+         foreach (var p in players)
+@@ -62,20 +70,19 @@
+         __state = players;
+     }
+
+     [HarmonyPostfix]
+-    public static void Postfix(Action? beforeWaitingForChoices, List<Player>? __state, ref Task __result)
++    public static void Postfix(List<Player>? __state, ref Task __result)
+     {
+         if (__state is null || __state.Count == 0)
+             return;
+
+-        __result = WrapAsync(__result, __state, beforeWaitingForChoices);
++        __result = WrapAsync(__result, __state);
+     }
+
+     private static async Task WrapAsync(
+         Task original,
+-        List<Player> players,
+-        Action? beforeWaitingForChoices)
++        List<Player> players)
+     {
+         try
+         {
+             await original;
+--- a/Patches/DustyTomeFallbackPatch.cs
++++ b/Patches/DustyTomeFallbackPatch.cs
+@@ -15,15 +15,15 @@
+ internal static class DustyTomeFallbackPatch
+ {
+     private static void Prefix(DustyTome __instance)
+     {
+-        if (__instance.AncientCard != null || __instance.Owner == null)
++        if (__instance.AncientCard != null || __instance.Owner?.Character is not ViridisCharacter)
+         {
+             return;
+         }
+
+         __instance.SetupForPlayer(__instance.Owner);
+-        if (__instance.AncientCard == null && __instance.Owner.Character is ViridisCharacter)
++        if (__instance.AncientCard == null)
+         {
+             __instance.AncientCard = ModelDb.GetId<MountainHedge>();
+         }
+     }
+--- a/Patches/HypePatches.cs
++++ b/Patches/HypePatches.cs
+@@ -10,8 +10,9 @@
+ using MegaCrit.Sts2.Core.Nodes.HoverTips;
+ using MegaCrit.Sts2.Core.Nodes.Screens.InspectScreens;
+ using Viridis.Cultivate;
+ using Viridis.Relics;
++using ViridisCombat;
+
+ namespace Viridis.Hype;
+
+ /// <summary>战斗建立时给所有需要的玩家挂上隐藏的同接计数器。</summary>
+@@ -23,24 +24,24 @@
+     {
+         HypeSystem.ResetTurnTriggers();
+         CultivateSystem.ResetHandCultivateBatches();
+         foreach (var player in state.Players)
+-            HypeSystem.Ensure(player);
+-    }
+-}
+-
+-/// <summary>本地玩家战斗 UI 建立后创建同接面板；这里再兜底一次计数器。</summary>
++            if (CombatVariant.Owns(player))
++                HypeSystem.Ensure(player);
++    }
++}
++
++/// <summary>只为本地玩家所属的版本挂载面板。计数器只在 SetUpCombat 创建。</summary>
+ [HarmonyPatch(typeof(NCombatUi), nameof(NCombatUi.Activate))]
+ public static class HypeCombatUiPatch
+ {
+     [HarmonyPostfix]
+     public static void Postfix(NCombatUi __instance, CombatState state)
+     {
+         var me = LocalContext.GetMe(state);
+-        if (me is null)
+-            return;
+-
+-        HypeSystem.Ensure(me);
++        if (me is null || !CombatVariant.Owns(me))
++            return;
++
+         HypeCounterUI.Attach(__instance, me);
+         CultivatePileUI.Attach(__instance, me);
+     }
+ }
+@@ -55,8 +56,15 @@
+         PolarityBarUI.Reset();
+         CultivatePileUI.Reset();
+         CultivateSystem.ResetHandCultivateBatches();
+     }
++}
++
++[HarmonyPatch(typeof(NCombatUi), "OnCombatEnded")]
++public static class HypeCombatEndedResetPatch
++{
++    [HarmonyPrefix]
++    public static void Prefix() => CultivatePileUI.Reset();
+ }
+
+ /// <summary>人物 HP 条正下方挂载并同步定位「反踩 / 黑听 / 考子」四区段姿态进度条。</summary>
+ [HarmonyPatch(typeof(NCreatureStateDisplay))]
+--- a/Pools/ViridisPools.cs
++++ b/Pools/ViridisPools.cs
+@@ -5,9 +5,9 @@
+
+ /// <summary>卡池：卡牌通过 [RegisterCard(typeof(ViridisCardPool))] 自动归入。</summary>
+ public sealed class AltViridisCardPool : TypeListCardPoolModel
+ {
+-    public override string Title => "Viridis";
++    public override string Title => "Viridis B";
+
+     // 自定义能量配色；大图标与富文本小图标由 RitsuLib 的池覆盖接口提供。
+     public override string EnergyColorName => "viridis";
+
+--- a/Powers/ReworkPowers.cs
++++ b/Powers/ReworkPowers.cs
+@@ -1,4 +1,5 @@
++using Viridis.Characters;
+ using MegaCrit.Sts2.Core.Combat;
+ using MegaCrit.Sts2.Core.Commands;
+ using MegaCrit.Sts2.Core.Entities.Cards;
+ using MegaCrit.Sts2.Core.Entities.Creatures;
+@@ -118,9 +119,10 @@
+         if (!HypeSystem.IsInLurkingStance(player) || !HypeSystem.TryClaimKaoziStanceTrigger(player))
+             return;
+
+         Flash();
+-        await CultivateSystem.CultivateFromHand(ctx, player, this);
++        if (await CultivateSystem.CultivateFromHand(ctx, player, this))
++            LeafCompanion.Nod(player);
+     }
+
+     public override Task AfterDamageReceived(
+         PlayerChoiceContext ctx,
+@@ -140,8 +142,9 @@
+         {
+             int viewerGain = HypeSystem.EffectiveAntiStompLevel(player) * HypeSystem.HaterStanceHitViewerPerStack;
+             Flash();
+             HypeSystem.Add(player, viewerGain);
++            LeafCompanion.Dive(player);
+         }
+
+         return Task.CompletedTask;
+     }
+--- a/Powers/ViridisTemporaryPowers.cs
++++ b/Powers/ViridisTemporaryPowers.cs
+@@ -11,9 +11,9 @@
+
+     protected override bool IsPositive => false;
+ }
+
+-/// <summary>DormantThorns' temporary DormantThorns, removed after the owner's next turn.</summary>
++/// <summary>Thorns' temporary Thorns, removed after the owner's next turn.</summary>
+ public sealed class AltViridisTempThornsPower : TemporaryThornsPower
+ {
+     public override AbstractModel OriginModel => ModelDb.Card<DormantThorns>();
+ }
