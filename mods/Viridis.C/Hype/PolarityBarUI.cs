@@ -219,39 +219,27 @@ public static class PolarityBarUI
         int anti = HypeSystem.AntiStompStacks(player);
         int net = HypeSystem.NetPolarity(player);
         var stance = HypeSystem.GetStance(player);
-        bool calatheaLurking = stance == PolarityStance.Lurking && HypeSystem.HasCalathea(player);
 
         var tips = new List<IHoverTip>();
 
-        if (net == 0)
+        if (stance == PolarityStance.Lurking)
         {
-            tips.Add(new HoverTip(
-                TipLoc("VIRIDIS_POLARITY_FUSION_BAR_LURKING_CALM.title"),
-                TipLoc("VIRIDIS_POLARITY_FUSION_BAR_LURKING_CALM.description"),
-                null!));
+            var key = net == 0
+                ? "VIRIDIS_POLARITY_FUSION_BAR_LURKING_CALM"
+                : "VIRIDIS_POLARITY_FUSION_BAR_LURKING_STANCE";
+            tips.Add(new HoverTip(TipLoc(key + ".title"), TipLoc(key + ".description"), null!));
         }
-        else if (stance == PolarityStance.Kaozi)
-        {
-            tips.Add(new HoverTip(
-                TipLoc("VIRIDIS_POLARITY_FUSION_BAR_KAOZI_STANCE.title"),
-                TipLoc("VIRIDIS_POLARITY_FUSION_BAR_KAOZI_STANCE.description"),
-                null!));
 
+        if (kaozi > 0)
+        {
             var kaoziTitle = TipLoc("VIRIDIS_POLARITY_FUSION_BAR_KAOZI_LEVEL.title");
             kaoziTitle.Add("Amount", kaozi);
             var kaoziDesc = TipLoc("VIRIDIS_POLARITY_FUSION_BAR_KAOZI_LEVEL.description");
             kaoziDesc.Add("Amount", kaozi);
             tips.Add(new HoverTip(kaoziTitle, kaoziDesc, null!));
         }
-        else if (stance == PolarityStance.Hater)
+        else if (anti > 0)
         {
-            var haterDesc = TipLoc("VIRIDIS_POLARITY_FUSION_BAR_HATER_STANCE.description");
-            haterDesc.Add("Amount", anti);
-            tips.Add(new HoverTip(
-                TipLoc("VIRIDIS_POLARITY_FUSION_BAR_HATER_STANCE.title"),
-                haterDesc,
-                null!));
-
             var antiTitle = TipLoc("VIRIDIS_POLARITY_FUSION_BAR_ANTI_STOMP_LEVEL.title");
             antiTitle.Add("Amount", anti);
             tips.Add(new HoverTip(
@@ -259,46 +247,22 @@ public static class PolarityBarUI
                 TipLoc("VIRIDIS_POLARITY_FUSION_BAR_ANTI_STOMP_LEVEL.description"),
                 null!));
         }
-        else if (net > 0)
-        {
-            tips.Add(new HoverTip(
-                TipLoc("VIRIDIS_POLARITY_FUSION_BAR_LURKING_STANCE.title"),
-                TipLoc("VIRIDIS_POLARITY_FUSION_BAR_LURKING_STANCE.description"),
-                null!));
 
-            int shownKaozi = calatheaLurking ? Math.Max(4, kaozi) : kaozi;
-            var kaoziTitle = TipLoc("VIRIDIS_POLARITY_FUSION_BAR_KAOZI_LEVEL.title");
-            kaoziTitle.Add("Amount", shownKaozi);
-            var kaoziDesc = TipLoc("VIRIDIS_POLARITY_FUSION_BAR_KAOZI_LEVEL.description");
-            kaoziDesc.Add("Amount", shownKaozi);
-            tips.Add(new HoverTip(kaoziTitle, kaoziDesc, null!));
-        }
-        else
+        // 竹芋生效时，姿态收益按有效层数显示，层数栏和回合开始收益仍按实际层数显示。
+        if (HypeSystem.IsInKaoziStance(player))
         {
-            tips.Add(new HoverTip(
-                TipLoc("VIRIDIS_POLARITY_FUSION_BAR_LURKING_STANCE.title"),
-                TipLoc("VIRIDIS_POLARITY_FUSION_BAR_LURKING_STANCE.description"),
-                null!));
-
-            int shownAnti = calatheaLurking ? Math.Max(4, anti) : anti;
-            var antiTitle = TipLoc("VIRIDIS_POLARITY_FUSION_BAR_ANTI_STOMP_LEVEL.title");
-            antiTitle.Add("Amount", shownAnti);
-            tips.Add(new HoverTip(
-                antiTitle,
-                TipLoc("VIRIDIS_POLARITY_FUSION_BAR_ANTI_STOMP_LEVEL.description"),
-                null!));
-        }
-
-        // 看着像某种竹芋：处于黑听姿态时，视为同时处于飞行、lv4考子姿态和lv4黑子姿态
-        if (calatheaLurking)
-        {
+            var kaoziDesc = TipLoc("VIRIDIS_POLARITY_FUSION_BAR_KAOZI_STANCE.description");
+            kaoziDesc.Add("Amount", HypeSystem.EffectiveKaoziLevel(player));
             tips.Add(new HoverTip(
                 TipLoc("VIRIDIS_POLARITY_FUSION_BAR_KAOZI_STANCE.title"),
-                TipLoc("VIRIDIS_POLARITY_FUSION_BAR_KAOZI_STANCE.description"),
+                kaoziDesc,
                 null!));
+        }
 
+        if (HypeSystem.IsInHaterStance(player))
+        {
             var haterDesc = TipLoc("VIRIDIS_POLARITY_FUSION_BAR_HATER_STANCE.description");
-            haterDesc.Add("Amount", Math.Max(4, anti));
+            haterDesc.Add("Amount", HypeSystem.EffectiveAntiStompLevel(player));
             tips.Add(new HoverTip(
                 TipLoc("VIRIDIS_POLARITY_FUSION_BAR_HATER_STANCE.title"),
                 haterDesc,
