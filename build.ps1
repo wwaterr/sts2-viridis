@@ -17,4 +17,6 @@ try {
     python -B -X utf8 tools/pck_verify.py "$out/Viridis.pck"
     if ($LASTEXITCODE) { throw 'Verification failed' }
     Copy-Item -LiteralPath 'bin/Release/net9.0/Viridis.dll','Viridis.json','README.txt' -Destination $out -Force
+    python -B -X utf8 tools/verify_solo.py
+    if ($LASTEXITCODE) { throw 'Solo validation failed' }
 } finally { Pop-Location }

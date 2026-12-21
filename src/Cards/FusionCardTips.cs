@@ -23,10 +23,6 @@ internal static class FusionCardTips
             yield return CultivateTips.Wither;
         if (card is FruitSmash)
             yield return CultivateTips.WitherXTo;
-        if (card is GoLive)
-            yield return HoverTipFactory.FromKeyword(KaoziStanceKeyword.Value);
-        if (card is Confrontation)
-            yield return HoverTipFactory.FromKeyword(HaterStanceKeyword.Value);
         if (card is CoinStream or FullGreen or KitaBlessing or VtuberAppreciationStream)
             yield return HoverTipFactory.FromKeyword(ViewerCountKeyword.Value);
         if (card is FruitSmash or FullGreen or Mabaoer)
@@ -53,7 +49,7 @@ internal static class FusionCardTips
             yield return HoverTipFactory.FromPower<VulnerablePower>();
         if (card is Mabaoer or MountainHedge)
             yield return HoverTipFactory.FromPower<PoisonPower>();
-        if (card is Mabaoer || (card is LooksLikeCalathea && card.IsUpgraded))
+        if (card is Mabaoer)
             yield return HoverTipFactory.FromPower<RegenPower>();
         if (card is MountainHedge)
             yield return HoverTipFactory.FromPower<IntangiblePower>();

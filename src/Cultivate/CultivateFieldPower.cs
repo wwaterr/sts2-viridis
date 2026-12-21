@@ -26,7 +26,7 @@ public sealed class FusionCultivateFieldPower : PowerModel
     /// <summary>内部计数器，不显示在角色能力栏。</summary>
     protected override bool IsVisibleInternal => false;
 
-    /// <summary>回合结束时先于考子姿态栽培更新倒计时，不在此刻收获。</summary>
+    /// <summary>回合结束时更新倒计时，不在此刻收获。</summary>
     public override Task BeforeSideTurnEndVeryEarly(
         PlayerChoiceContext choiceContext,
         CombatSide side,

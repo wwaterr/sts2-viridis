@@ -102,47 +102,40 @@ public sealed class PteridophyteTears : PlaceholderArtCard
     protected override void OnUpgrade() => DynamicVars["FusionPteridophyteTearsPower"].UpgradeValueBy(1m);
 }
 
-/// <summary>看着像某种竹芋：1费-先古-能力。处于黑听姿态时，攻击伤害翻倍，视为同时处于lv4考子姿态和lv4黑子姿态。打出与栽入：失去所有考子和反踩，【并回复等量生命】（并获得等量再生）。</summary>
+/// <summary>打出或栽培清层回血。只有打出时才获得持续奖励。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionLooksLikeCalathea")]
 public sealed class LooksLikeCalathea : AncientPlaceholderArtCard
 {
     public LooksLikeCalathea() : base(1, CardType.Power, CardRarity.Ancient, TargetType.Self) { }
-
-    protected override IEnumerable<IHoverTip> CardSpecificHoverTips => IsUpgraded
-        ?
-        [
-            HoverTipFactory.FromPower<RegenPower>(),
-            HoverTipFactory.FromKeyword(LurkingStanceKeyword.Value),
-            HoverTipFactory.FromKeyword(KaoziStanceKeyword.Value),
-            HoverTipFactory.FromKeyword(HaterStanceKeyword.Value),
-        ]
-        :
-        [
-            HoverTipFactory.FromKeyword(LurkingStanceKeyword.Value),
-            HoverTipFactory.FromKeyword(KaoziStanceKeyword.Value),
-            HoverTipFactory.FromKeyword(HaterStanceKeyword.Value),
-        ];
+    protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
+    [
+        CultivateTips.Harvest, CultivateTips.Wither,
+        HoverTipFactory.FromPower<FusionTempStrengthPower>(),
+        HoverTipFactory.FromKeyword(ViewerCountKeyword.Value),
+        HoverTipFactory.FromKeyword(KaoziKeyword.Value),
+        HoverTipFactory.FromKeyword(AntiStompKeyword.Value)
+    ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        await Apply<FusionLooksLikeCalatheaPower>(ctx, play, play.Player.Creature, 1m);
+        var creature = play.Player.Creature;
+        if (creature.GetPower<FusionLooksLikeCalatheaPower>() is null)
+            await Apply<FusionLooksLikeCalatheaPower>(ctx, play, creature, 1m);
+        if (IsUpgraded && creature.GetPower<FusionLooksLikeCalatheaPower>() is { } power)
+            power.Enhanced = true;
         await ClearAndReward(ctx, play.Player);
     }
 
-    public override async Task OnCultivated(PlayerChoiceContext ctx, Player player)
-        => await ClearAndReward(ctx, player);
+    public override Task OnCultivated(PlayerChoiceContext ctx, Player player) => ClearAndReward(ctx, player);
 
-    private async Task ClearAndReward(PlayerChoiceContext ctx, Player player)
+    private static async Task ClearAndReward(PlayerChoiceContext ctx, Player player)
     {
         int removed = await HypeSystem.ClearPolarity(ctx, player);
-        if (removed <= 0)
-            return;
-
-        if (IsUpgraded)
-            await PowerCmd.Apply<RegenPower>(ctx, player.Creature, removed, player.Creature, this);
-        else
+        if (removed > 0)
             await CreatureCmd.Heal(player.Creature, removed);
     }
+
+    protected override void OnUpgrade() { }
 }
 
 /// <summary>工作量不饱和。栽培其余手牌和此牌的复制品，再抽2张。不能栽培时仍抽牌。升级后保留。</summary>
@@ -395,7 +388,7 @@ public sealed class DegreeSnob : PlaceholderArtCard
     protected override void OnUpgrade() => DynamicVars["Hits"].UpgradeValueBy(1m);
 }
 
-/// <summary>得意的农村入：【1】（0）费-稀有-能力。每当你切换姿态，栽培1。</summary>
+/// <summary>得意的农村入：【1】（0）费-稀有-能力。每回合首次收获后栽培一张手牌。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionSmugVillager")]
 public sealed class SmugVillager : PlaceholderArtCard
 {
@@ -406,9 +399,6 @@ public sealed class SmugVillager : PlaceholderArtCard
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
     [
         CultivateTips.Harvest,
-        HoverTipFactory.FromKeyword(KaoziStanceKeyword.Value),
-        HoverTipFactory.FromKeyword(HaterStanceKeyword.Value),
-        HoverTipFactory.FromKeyword(LurkingStanceKeyword.Value),
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)

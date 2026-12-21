@@ -106,9 +106,6 @@ public static class CultivateSystem
     {
         ViridisMotion.Play(player, ViridisMotion.Harvest);
         player.Creature.GetPower<FusionCultivateFieldPower>()?.RegisterHarvest();
-        if (HypeSystem.IsInKaoziStance(player))
-            HypeSystem.Add(player, HypeSystem.EffectiveKaoziLevel(player));
-
         foreach (var p in player.Creature.Powers.OfType<CultivatePowerBase>().ToList())
         {
             try
@@ -209,12 +206,6 @@ public static class CultivateSystem
 
     private static async Task NotifyWithered(PlayerChoiceContext ctx, Player player, Planting planting)
     {
-        if (HypeSystem.IsInHaterStance(player))
-        {
-            int stacks = HypeSystem.EffectiveAntiStompLevel(player);
-            if (await PowerCmd.Apply<FusionTempStrengthPower>(ctx, player.Creature, stacks, player.Creature, null) is not null)
-                LeafCompanion.Dive(player);
-        }
         foreach (var p in player.Creature.Powers.OfType<CultivatePowerBase>().ToList())
         {
             try

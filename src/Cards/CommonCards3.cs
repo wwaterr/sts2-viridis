@@ -164,7 +164,7 @@ public sealed class Confrontation : PlaceholderArtCard
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { AntiStompKeyword.Value };
 
-    protected override IEnumerable<IHoverTip> CardSpecificHoverTips => [HoverTipFactory.FromPower<StrengthPower>()];
+    protected override IEnumerable<IHoverTip> CardSpecificHoverTips => [HoverTipFactory.FromPower<FusionTempStrengthPower>()];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
@@ -182,10 +182,7 @@ public sealed class Confrontation : PlaceholderArtCard
         int stacks = HypeSystem.AntiStompStacks(play.Player);
         if (stacks > 0)
         {
-            if (HypeSystem.IsInHaterStance(play.Player))
-                await Apply<StrengthPower>(ctx, play, play.Player.Creature, stacks);
-            else
-                await Apply<FusionTempStrengthPower>(ctx, play, play.Player.Creature, stacks);
+            await Apply<FusionTempStrengthPower>(ctx, play, play.Player.Creature, stacks);
         }
     }
 

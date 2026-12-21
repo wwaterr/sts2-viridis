@@ -1,10 +1,14 @@
 {
   "VIRIDIS_CHARACTER_FUSION_VIRIDIS_CHARACTER.title": "小松绿",
-  "VIRIDIS_CHARACTER_FUSION_VIRIDIS_CHARACTER.description": "栽培手牌，收获更稀有的牌。考子姿态让你在收获时获得同接，黑子姿态让你在牌枯萎时获得临时力量。",
+  "VIRIDIS_CHARACTER_FUSION_VIRIDIS_CHARACTER.description": "栽培手牌，收获更稀有的牌，或让它们枯萎换取即时收益。通过出牌、考子和受击积累同接。",
   "VIRIDIS_CHARACTER_FUSION_VIRIDIS_CHARACTER.flavor": "虚拟艺人团体VirtuaReal成员，想要成为大家的互联网盆栽。",
   "VIRIDIS_CHARACTER_FUSION_VIRIDIS_CHARACTER.possessiveAdjective": "小松绿的",
   "VIRIDIS_CHARACTER_FUSION_VIRIDIS_CHARACTER.defeatMessage": "……下次会更好。",
   "VIRIDIS_CHARACTER_FUSION_VIRIDIS_CHARACTER.goldMonologue": "钱？不嫌多。",
   "VIRIDIS_CHARACTER_FUSION_VIRIDIS_CHARACTER.cardsModifierTitle": "小松绿",
-  "VIRIDIS_CHARACTER_FUSION_VIRIDIS_CHARACTER.cardsModifierDescription": "以含有周表的 12 张牌开始。"
+  "VIRIDIS_CHARACTER_FUSION_VIRIDIS_CHARACTER.cardsModifierDescription": "以含有周表的 12 张牌开始。",
+  "VIRIDIS_CHARACTER_FUSION_VIRIDIS_CHARACTER.titleObject": "小松绿",
+  "VIRIDIS_CHARACTER_FUSION_VIRIDIS_CHARACTER.pronounSubject": "她",
+  "VIRIDIS_CHARACTER_FUSION_VIRIDIS_CHARACTER.pronounObject": "她",
+  "VIRIDIS_CHARACTER_FUSION_VIRIDIS_CHARACTER.pronounPossessive": "她的"
 }

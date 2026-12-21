@@ -10,30 +10,16 @@ using Viridis.Powers;
 
 namespace Viridis.Hype;
 
-public enum PolarityStance
-{
-    Hater,
-    Lurking,
-    Kaozi
-}
-
-/// <summary>同接与双极姿态体系的共用入口：计数读写、互抵与上限控制、战斗初始化。</summary>
+/// <summary>同接、考子与反踩。两种层数互相抵消，量值由游戏原生能力系统保存。</summary>
 public static class HypeSystem
 {
-    public const int MaxPolarityStacks = 7;
-    public const int StanceThreshold = 3;
-
     private static bool _mutatingPolarity;
-    private static readonly Dictionary<Player, int> _kaoziStanceTriggeredTurn = new();
-    private static readonly Dictionary<Player, int> _haterStanceTriggeredTurn = new();
     private static readonly Dictionary<Player, int> _kaoziTurnStartViewerTurn = new();
 
     internal static bool IsMutatingPolarity => _mutatingPolarity;
 
     internal static void ResetTurnTriggers()
     {
-        _kaoziStanceTriggeredTurn.Clear();
-        _haterStanceTriggeredTurn.Clear();
         _kaoziTurnStartViewerTurn.Clear();
     }
 
@@ -46,24 +32,6 @@ public static class HypeSystem
         return true;
     }
 
-    internal static bool TryClaimKaoziStanceTrigger(Player player)
-    {
-        int turn = player.PlayerCombatState?.TurnNumber ?? -1;
-        if (_kaoziStanceTriggeredTurn.TryGetValue(player, out int prev) && prev == turn)
-            return false;
-        _kaoziStanceTriggeredTurn[player] = turn;
-        return true;
-    }
-
-    internal static bool TryClaimHaterStanceTrigger(Player player)
-    {
-        int turn = player.PlayerCombatState?.TurnNumber ?? -1;
-        if (_haterStanceTriggeredTurn.TryGetValue(player, out int prev) && prev == turn)
-            return false;
-        _haterStanceTriggeredTurn[player] = turn;
-        return true;
-    }
-
     public static int GetAmount(Player? player)
         => player?.Creature?.GetPower<FusionHypeCounterPower>()?.Amount ?? 0;
 
@@ -73,55 +41,8 @@ public static class HypeSystem
     public static int AntiStompStacks(Player? player)
         => player?.Creature?.GetPower<FusionAntiStompPower>()?.Amount ?? 0;
 
-    public static int NetPolarity(Player? player)
-        => Math.Clamp(KaoziStacks(player) - AntiStompStacks(player), -MaxPolarityStacks, MaxPolarityStacks);
-
-    public static PolarityStance GetStance(Player? player)
-    {
-        int net = NetPolarity(player);
-        if (net > StanceThreshold)
-            return PolarityStance.Kaozi;
-        if (net < -StanceThreshold)
-            return PolarityStance.Hater;
-        return PolarityStance.Lurking;
-    }
-
-    // 姿态栏按净值显示。竹芋在黑听时同时生效，不能由两个有效姿态的判断顺序决定表情。
-    internal static string LeafMood(Player? player) => GetStance(player) switch
-    {
-        PolarityStance.Hater => "angry",
-        PolarityStance.Kaozi => "happy",
-        _ when HasCalathea(player) => "dual",
-        _ => "calm",
-    };
-
-    public static bool HasCalathea(Player? player)
-        => player?.Creature?.GetPower<FusionLooksLikeCalatheaPower>() is not null;
-
-    public static bool IsInLurkingStance(Player? player)
-        => GetStance(player) == PolarityStance.Lurking;
-
-    public static bool IsInKaoziStance(Player? player)
-        => GetStance(player) == PolarityStance.Kaozi
-            || (IsInLurkingStance(player) && HasCalathea(player));
-
-    public static bool IsInHaterStance(Player? player)
-        => GetStance(player) == PolarityStance.Hater
-            || (IsInLurkingStance(player) && HasCalathea(player));
-
-    /// <summary>有效考子等级：持有「看着像某种竹芋」且处于黑听姿态时至少视为 lv4。</summary>
-    public static int EffectiveKaoziLevel(Player? player)
-    {
-        int actual = KaoziStacks(player);
-        return IsInLurkingStance(player) && HasCalathea(player) ? Math.Max(4, actual) : actual;
-    }
-
-    /// <summary>有效反踩等级：持有「看着像某种竹芋」且处于黑听姿态时至少视为 lv4。</summary>
-    public static int EffectiveAntiStompLevel(Player? player)
-    {
-        int actual = AntiStompStacks(player);
-        return IsInLurkingStance(player) && HasCalathea(player) ? Math.Max(4, actual) : actual;
-    }
+    internal static string LeafMood(Player? player)
+        => KaoziStacks(player) > 0 ? "happy" : AntiStompStacks(player) > 0 ? "angry" : "calm";
 
     /// <summary>
     /// 小松绿始终显示；其它角色只有在任意战斗牌堆里出现同接相关卡时才显示。
@@ -165,7 +86,6 @@ public static class HypeSystem
 
         power?.SetAmount(0);
         HypeCounterUI.Refresh(player);
-        PolarityBarUI.Refresh(player);
     }
 
     public static void Add(Player? player, int amount)
@@ -213,7 +133,6 @@ public static class HypeSystem
         if (player?.Creature is not { } creature)
             return 0;
 
-        var beforeStance = GetStance(player);
         int removed = 0;
 
         bool outer = !_mutatingPolarity;
@@ -240,9 +159,6 @@ public static class HypeSystem
             RefreshPolarityDependents(player);
         }
 
-        if (outer)
-            await NotifyIfStanceChanged(ctx, player, beforeStance);
-
         return removed;
     }
 
@@ -252,7 +168,6 @@ public static class HypeSystem
         if (player is null)
             return;
 
-        PolarityBarUI.Refresh(player);
         LeafCompanion.Refresh(player);
 
         var hand = player.PlayerCombatState?.Hand;
@@ -266,23 +181,7 @@ public static class HypeSystem
         }
     }
 
-    internal static async Task NotifyIfStanceChanged(PlayerChoiceContext ctx, Player? player, PolarityStance beforeStance)
-    {
-        if (player?.Creature is null)
-            return;
-
-        var afterStance = GetStance(player);
-        if (beforeStance == afterStance)
-            return;
-
-        LeafCompanion.Refresh(player);
-
-        var smug = player.Creature.GetPower<FusionSmugVillagerPower>();
-        if (smug is not null)
-            await smug.OnStanceChanged(ctx, player);
-    }
-
-    /// <summary>获得考子：先抵消反踩，剩余部分计入考子（上限 7）。</summary>
+    /// <summary>获得考子：先抵消反踩，剩余部分计入考子。</summary>
     public static async Task GainKaozi(
         PlayerChoiceContext ctx,
         Player? player,
@@ -292,7 +191,6 @@ public static class HypeSystem
         if (player?.Creature is not { } creature || amount <= 0)
             return;
 
-        var beforeStance = GetStance(player);
         bool outer = !_mutatingPolarity;
         if (outer)
             _mutatingPolarity = true;
@@ -312,17 +210,7 @@ public static class HypeSystem
 
             if (amount > 0)
             {
-                var kaozi = creature.GetPower<FusionKaoziPower>();
-                int current = kaozi?.Amount ?? 0;
-                int target = Math.Min(MaxPolarityStacks, current + amount);
-                int delta = target - current;
-                if (delta > 0)
-                {
-                    await PowerCmd.Apply<FusionKaoziPower>(ctx, creature, delta, creature, cardSource, silent: true);
-                    var updated = creature.GetPower<FusionKaoziPower>();
-                    if (updated is not null && updated.Amount > MaxPolarityStacks)
-                        updated.SetAmount(MaxPolarityStacks);
-                }
+                await PowerCmd.Apply<FusionKaoziPower>(ctx, creature, amount, creature, cardSource);
             }
         }
         finally
@@ -331,12 +219,9 @@ public static class HypeSystem
                 _mutatingPolarity = false;
             RefreshPolarityDependents(player);
         }
-
-        if (outer)
-            await NotifyIfStanceChanged(ctx, player, beforeStance);
     }
 
-    /// <summary>获得反踩：若拥有本质调情则转为获得考子；否则先抵消考子，剩余计入反踩（上限 7）。</summary>
+    /// <summary>获得反踩：若拥有本质调情则转为获得考子；否则先抵消考子，剩余计入反踩。</summary>
     public static async Task GainAntiStomp(
         PlayerChoiceContext ctx,
         Player? player,
@@ -352,7 +237,6 @@ public static class HypeSystem
             return;
         }
 
-        var beforeStance = GetStance(player);
         bool outer = !_mutatingPolarity;
         if (outer)
             _mutatingPolarity = true;
@@ -372,17 +256,7 @@ public static class HypeSystem
 
             if (amount > 0)
             {
-                var anti = creature.GetPower<FusionAntiStompPower>();
-                int current = anti?.Amount ?? 0;
-                int target = Math.Min(MaxPolarityStacks, current + amount);
-                int delta = target - current;
-                if (delta > 0)
-                {
-                    await PowerCmd.Apply<FusionAntiStompPower>(ctx, creature, delta, creature, cardSource, silent: true);
-                    var updated = creature.GetPower<FusionAntiStompPower>();
-                    if (updated is not null && updated.Amount > MaxPolarityStacks)
-                        updated.SetAmount(MaxPolarityStacks);
-                }
+                await PowerCmd.Apply<FusionAntiStompPower>(ctx, creature, amount, creature, cardSource);
             }
         }
         finally
@@ -391,9 +265,6 @@ public static class HypeSystem
                 _mutatingPolarity = false;
             RefreshPolarityDependents(player);
         }
-
-        if (outer)
-            await NotifyIfStanceChanged(ctx, player, beforeStance);
     }
 
     /// <summary>失去指定层数考子（不会转为反踩）。</summary>
@@ -406,7 +277,6 @@ public static class HypeSystem
         if (kaozi is null || kaozi.Amount <= 0)
             return;
 
-        var beforeStance = GetStance(player);
         bool outer = !_mutatingPolarity;
         if (outer)
             _mutatingPolarity = true;
@@ -424,9 +294,6 @@ public static class HypeSystem
                 _mutatingPolarity = false;
             RefreshPolarityDependents(player);
         }
-
-        if (outer)
-            await NotifyIfStanceChanged(ctx, player, beforeStance);
     }
 
     /// <summary>失去指定层数反踩（不会转为考子）。</summary>
@@ -439,7 +306,6 @@ public static class HypeSystem
         if (anti is null || anti.Amount <= 0)
             return;
 
-        var beforeStance = GetStance(player);
         bool outer = !_mutatingPolarity;
         if (outer)
             _mutatingPolarity = true;
@@ -457,12 +323,9 @@ public static class HypeSystem
                 _mutatingPolarity = false;
             RefreshPolarityDependents(player);
         }
-
-        if (outer)
-            await NotifyIfStanceChanged(ctx, player, beforeStance);
     }
 
-    /// <summary>兜底归一化：防止绕过入口直接 Apply 导致双极并存或超过上限 7。</summary>
+    /// <summary>兜底归一化：防止绕过入口直接 Apply 导致双极并存。</summary>
     internal static async Task NormalizePolarity(PlayerChoiceContext ctx, Player? player)
     {
         if (_mutatingPolarity || player?.Creature is not { } creature)
@@ -501,14 +364,6 @@ public static class HypeSystem
                 else
                     anti.SetAmount(remAnti);
             }
-
-            kaozi = creature.GetPower<FusionKaoziPower>();
-            if (kaozi is not null && kaozi.Amount > MaxPolarityStacks)
-                kaozi.SetAmount(MaxPolarityStacks);
-
-            anti = creature.GetPower<FusionAntiStompPower>();
-            if (anti is not null && anti.Amount > MaxPolarityStacks)
-                anti.SetAmount(MaxPolarityStacks);
         }
         finally
         {

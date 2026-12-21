@@ -13,7 +13,7 @@ using Viridis.Pools;
 
 namespace Viridis.Cards;
 
-/// <summary>起承转考：造成伤害，获得同接与考子。</summary>
+/// <summary>开播！：造成伤害，获得同接与考子。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionGoLive")]
 public sealed class GoLive : CultivateCard, IHypeCard
 {
@@ -37,8 +37,6 @@ public sealed class GoLive : CultivateCard, IHypeCard
         await Hit(ctx, play, play.Target, DynamicVars.Damage.BaseValue);
         HypeSystem.Add(play.Player, (int)DynamicVars["ViewerGain"].BaseValue);
         await HypeSystem.GainKaozi(ctx, play.Player, 1, this);
-        if (HypeSystem.IsInKaoziStance(play.Player))
-            HypeSystem.Add(play.Player, HypeSystem.GetAmount(play.Player));
     }
 
     protected override void OnUpgrade()
@@ -104,7 +102,7 @@ public sealed class SurpriseStream : CultivateCard, IHypeCard
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);
 }
 
-/// <summary>倒下：本回合已打出过牌则无法打出；给反踩/串子，回复 30% 最大生命并结束回合。</summary>
+/// <summary>倒下：本回合已打出过牌则无法打出；给反踩，回复 30% 最大生命并结束回合。</summary>
 public sealed class FusionDormantSleepStream : CultivateCard, IHypeCard
 {
     public FusionDormantSleepStream() : base(0, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }

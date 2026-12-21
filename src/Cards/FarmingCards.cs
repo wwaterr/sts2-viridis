@@ -207,11 +207,9 @@ public sealed class KaoziSlayer : CultivateCard, IHypeCard
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        var beforeStance = HypeSystem.GetStance(play.Player);
         var kaozi = play.Player.Creature.GetPower<FusionKaoziPower>();
         await PowerCmd.Remove(kaozi);
         HypeSystem.RefreshPolarityDependents(play.Player);
-        await HypeSystem.NotifyIfStanceChanged(ctx, play.Player, beforeStance);
 
         if (CombatState is not { } combat || combat.HittableEnemies.Count == 0)
             return;

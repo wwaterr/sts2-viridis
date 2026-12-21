@@ -1,0 +1,132 @@
+"""Compile the production turn, stack and damage handlers against small deterministic game doubles."""
+import os, subprocess, tempfile
+from pathlib import Path
+root=Path(__file__).resolve().parents[1]
+def source(file):
+    return (root/'src'/file).read_text(encoding='utf-8-sig')
+def span(text, start, end):
+    i=text.index(start)
+    return text[i:text.index(end,i)]
+def body(file,name):
+    text=source(file)
+    i=text.index('class '+name+' ')
+    return text[i:text.index('\n}',i)+2]
+script=r'''
+[Flags] enum ValueProp { Unblockable=2, Unpowered=4, Move=8, IsAoe=64 }
+record LocString(string File, string Key);
+class PlayerChoiceContext {}
+class CardModel {}
+class RedSuperChat : CardModel {}
+class Planting {}
+class State {
+    public int TurnNumber=1;
+    public State Hand=>this;
+    public List<CardModel> Cards=new();
+}
+class Player {
+    public State PlayerCombatState=new();
+    public Creature Creature;
+    public Player(){Creature=new(){Player=this};}
+}
+class Creature {
+    public int Side;
+    public Player? Player;
+    public Dictionary<Type,Power> Powers=new();
+    public T? GetPower<T>() where T:Power => Powers.GetValueOrDefault(typeof(T)) as T;
+}
+class Power {
+    public Creature Owner=null!;
+    public int Amount;
+    public void SetAmount(int n)=>Amount=n;
+    public void Flash(){}
+}
+class FusionHypeCounterPower : Power {}
+class FusionTempStrengthPower : Power {}
+class FusionEssentialFlirtingPower : Power {}
+class FusionCoinStreamPower : Power {public Task OnHypeGained(int n)=>Task.CompletedTask;}
+static class TaskHelper {public static void RunSafely(Task t)=>t.GetAwaiter().GetResult();}
+static class HypeCounterUI {public static void Refresh(Player? p){}}
+static class LeafCompanion {public static void Dive(Player p){}}
+static class CultivateSystem {
+    public static int Planted;
+    public static Func<Task>? Nested;
+    public static async Task<bool> CultivateFromHand(PlayerChoiceContext ctx,Player p,Power power){
+        ++Planted;
+        if(Nested!=null)await Nested();
+        return true;
+    }
+}
+static class PowerCmd {
+    public static Task Remove(Power p){p.Owner.Powers.Remove(p.GetType());return Task.CompletedTask;}
+    public static Task Apply<T>(PlayerChoiceContext ctx, Creature c, decimal n,Creature owner,CardModel? card) where T:Power,new(){
+        var x=c.GetPower<T>()??new T{Owner=c};
+        x.Amount+=(int)n;c.Powers[typeof(T)]=x;return Task.CompletedTask;
+    }
+}
+record DamageResult(int TotalDamage,int BlockedDamage,int UnblockedDamage);
+'''
+script+=source('Hype/SoloRules.cs').split('namespace Viridis.Hype;')[1]
+h=source('Hype/HypeSystem.cs')
+script+=span(h,'public static class HypeSystem','    internal static string LeafMood').replace('public static class','static class')
+script+=span(h,'    public static void Add(','    public static void RefreshPolarityDependents(')
+script+='static void RefreshPolarityDependents(Player? p){}\n'
+script+=h[h.index('    public static async Task GainKaozi('):]
+for name in ('AntiStomp','Kaozi'):
+    s=source('Hype/'+name+'Power.cs')
+    script+='class Fusion'+name+'Power:Power{\n'+span(s,'    public override '+('Task AfterDamageReceived' if name=='AntiStomp' else 'async Task AfterPlayerTurnStart('),'    public override async Task AfterPowerAmountChanged').replace('public override','public')+'}\n'
+for name,field in [('FusionSmugVillagerPower','private int _lastHarvest'),('FusionLooksLikeCalatheaPower','public bool Enhanced')]:
+    text=body('Powers/ReworkPowers.cs',name)
+    script+='class '+name+':Power{\n'+text[text.index(field):].replace('public override','public')+'\n'
+script+=r'''
+class Check {
+    static int checks;
+    static void Eq(int x,int y,string name){if(x!=y)throw new Exception($"{name}: {x} != {y}");checks++;}
+    static async Task Main(){
+        var ctx=new PlayerChoiceContext();var p=new Player();var c=p.Creature;
+        await PowerCmd.Apply<FusionHypeCounterPower>(ctx,c,0,c,null);
+        int A()=>HypeSystem.AntiStompStacks(p);
+        int K()=>HypeSystem.KaoziStacks(p);
+        int V()=>HypeSystem.GetAmount(p);
+        await HypeSystem.GainKaozi(ctx,p,7);
+        await HypeSystem.GainKaozi(ctx,p,7);
+        Eq(K(),14,"double past seven");
+        await c.GetPower<FusionKaoziPower>()!.AfterPlayerTurnStart(ctx,p);
+        Eq(K(),13,"kaozi decay"); Eq(V(),14,"kaozi viewers");
+        await HypeSystem.GainAntiStomp(ctx,p,6);Eq(K(),7,"partial cancel");Eq(A(),0,"partial no negative");
+        await HypeSystem.GainAntiStomp(ctx,p,20);Eq(A(),13,"cross zero");Eq(K(),0,"old removed");
+        await HypeSystem.GainAntiStomp(ctx,p,100);Eq(A(),113,"anti stack");
+        var power=c.GetPower<FusionAntiStompPower>()!;
+        await power.AfterPlayerTurnStartLate(ctx,p);Eq(A(),112,"anti decay");Eq(V(),14,"no start bonus");
+        var enemy=new Creature{Side=1};
+        Task Hit(Creature? from,ValueProp prop,int hp,int block=0)=>power.AfterDamageReceived(ctx,c,new(hp+block,block,hp),prop,from,null);
+        await Hit(enemy,ValueProp.Move,0,9);Eq(V(),15,"fully blocked");
+        await Hit(enemy,ValueProp.Move,3,2);await Hit(enemy,ValueProp.Move|ValueProp.IsAoe,1);Eq(V(),17,"one per hit");
+        await Hit(enemy,ValueProp.Move,0);await Hit(c,ValueProp.Move,3);await Hit(null,ValueProp.Move,1);
+        await Hit(enemy,ValueProp.Unblockable,3);await Hit(enemy,ValueProp.Unpowered,2);await Hit(enemy,ValueProp.Move|ValueProp.Unblockable,2);
+        Eq(V(),17,"no loss, thorns, null, self or zero");
+        p.PlayerCombatState.Cards.Add(new RedSuperChat());await Hit(enemy,ValueProp.Move,5);
+        Eq(V(),17,"red sc");p.PlayerCombatState.Cards.Clear();
+        Eq(SoloRules.Exchange(HypeSystem.ConsumeViewer(p),true),20,"upgraded exchange");Eq(V(),0,"spent");
+        Eq(SoloRules.Exchange(8,false),8,"normal exchange");Eq(SoloRules.Exchange(0,true),3,"empty upgrade");
+        Eq(await HypeSystem.ClearPolarity(ctx,p),112,"clear for heal");Eq(A()+K(),0,"cleared");
+        await HypeSystem.GainAntiStomp(ctx,p,23);await HypeSystem.GainKaozi(ctx,p,23);Eq(A()+K(),0,"exact cancel");
+        await PowerCmd.Apply<FusionEssentialFlirtingPower>(ctx,c,1,c,null);
+        await HypeSystem.GainAntiStomp(ctx,p,18);Eq(K(),18,"conversion");Eq(A(),0,"converted anti");
+        var plant=new FusionSmugVillagerPower{Owner=c,Amount=1};var bamboo=new FusionLooksLikeCalatheaPower{Owner=c};
+        CultivateSystem.Nested=()=>plant.OnHarvested(ctx,p,new());
+        for(int i=0;i<3;i++){
+            await plant.OnHarvested(ctx,p,new());await bamboo.OnHarvested(ctx,p,new());await bamboo.OnWithered(ctx,p,new());
+        }
+        Eq(CultivateSystem.Planted,1,"recursive harvest");Eq(V(),3,"first harvest");Eq(c.GetPower<FusionTempStrengthPower>()!.Amount,2,"first wither");
+        p.PlayerCombatState.TurnNumber++;bamboo.Enhanced=true;plant.Amount=2;
+        await bamboo.OnWithered(ctx,p,new());await bamboo.OnHarvested(ctx,p,new());await plant.OnHarvested(ctx,p,new());
+        Eq(CultivateSystem.Planted,3,"stacked plant");Eq(V(),7,"enhanced harvest");Eq(c.GetPower<FusionTempStrengthPower>()!.Amount,5,"enhanced wither");
+        Console.WriteLine($"{checks} checks passed");
+    }
+}
+'''
+with tempfile.TemporaryDirectory() as folder:
+    d=Path(folder)
+    (d/'Check.csproj').write_text('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net9.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><OutputType>Exe</OutputType><Nullable>enable</Nullable><NuGetAudit>false</NuGetAudit></PropertyGroup></Project>')
+    (d/'Program.cs').write_text(script,encoding='utf-8')
+    subprocess.run([os.getenv('STS2_DOTNET','dotnet'),'run','--project',str(d/'Check.csproj')],cwd=d,check=True)

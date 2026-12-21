@@ -195,62 +195,38 @@ public sealed class FusionDormantTopStreamer : PlaceholderArtCard
     }
 }
 
-/// <summary>
-/// 不要叶绿素了😭：0费-普通-技能。
-/// 考子姿态：所有同接转化为格挡。
-/// 反踩姿态：所有同接转化为活力。
-/// 黑听姿态：获得【5】（7）点串子。
-/// </summary>
+/// <summary>用同接兑换格挡或活力。先选择再扣除，仅结算一项。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionNoMoreChlorophyll")]
 public sealed class NoMoreChlorophyll : PlaceholderArtCard, IHypeCard
 {
     public NoMoreChlorophyll() : base(0, CardType.Skill, CardRarity.Common, TargetType.Self) { }
-
     public override bool GainsBlock => true;
-
-    public override IEnumerable<CardKeyword> CanonicalKeywords => new[]
-    {
-        ViewerCountKeyword.Value,
-        ChuanziKeyword.Value
-    };
-
-    protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
-    [
-        HoverTipFactory.FromKeyword(KaoziStanceKeyword.Value),
-        HoverTipFactory.FromKeyword(HaterStanceKeyword.Value),
-        HoverTipFactory.FromKeyword(LurkingStanceKeyword.Value),
-        HoverTipFactory.FromPower<VigorPower>(),
-    ];
-
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-    [
-        new PowerVar<FusionChuanziPower>(5m)
-    ];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [ViewerCountKeyword.Value];
+    protected override IEnumerable<IHoverTip> CardSpecificHoverTips => [HoverTipFactory.FromPower<VigorPower>()];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         var player = play.Player;
-        bool inKaozi = HypeSystem.IsInKaoziStance(player);
-        bool inHater = HypeSystem.IsInHaterStance(player);
-        bool inLurking = HypeSystem.IsInLurkingStance(player);
+        if (player.Creature.CombatState is not { } combat ||
+            SoloRules.Exchange(HypeSystem.GetAmount(player), IsUpgraded) == 0)
+            return;
 
-        if (inKaozi || inHater)
-        {
-            int viewer = HypeSystem.ConsumeViewer(player);
-            if (viewer > 0)
-            {
-                if (inKaozi)
-                    await Block(ctx, play, viewer);
-                if (inHater)
-                    await Apply<VigorPower>(ctx, play, player.Creature, viewer);
-            }
-        }
+        CardModel[] options = [combat.CreateCard<ViewerBlockOption>(player), combat.CreateCard<ViewerVigorOption>(player)];
+        if (IsUpgraded)
+            foreach (var option in options)
+                CardCmd.Upgrade(option, CardPreviewStyle.None);
+        var selected = await CardSelectCmd.FromChooseACardScreen(ctx, options, player, canSkip: false);
+        if (selected is not (ViewerBlockOption or ViewerVigorOption))
+            return;
 
-        if (inLurking)
-            await Apply<FusionChuanziPower>(ctx, play, player.Creature, DynamicVars["FusionChuanziPower"].BaseValue);
+        int amount = SoloRules.Exchange(HypeSystem.ConsumeViewer(player), IsUpgraded);
+        if (selected is ViewerBlockOption)
+            await Block(ctx, play, amount);
+        else
+            await Apply<VigorPower>(ctx, play, player.Creature, amount);
     }
 
-    protected override void OnUpgrade() => DynamicVars["FusionChuanziPower"].UpgradeValueBy(2m);
+    protected override void OnUpgrade() { }
 }
 
 /// <summary>签到码663645：1费-普通-技能。将一张【外卖】（外卖+）置于抽牌堆顶。栽培1。消耗。</summary>

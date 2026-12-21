@@ -13,11 +13,7 @@ internal sealed class LeafPollen
     private const int Accents = 14;
     private const float Cell = 128f;
     private enum Form { Garden, Listen, Hater, Kaozi, Calathea }
-#if VIRIDIS_POLARITY
     private const Form Neutral = Form.Listen;
-#else
-    private const Form Neutral = Form.Garden;
-#endif
     // Rows in the embedded 4 x 4 vector atlas. Coloured icons use white modulation.
     private enum Mark
     {

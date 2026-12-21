@@ -13,8 +13,7 @@
     <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
     <AssemblyName>Viridis</AssemblyName>
     <RootNamespace>Viridis</RootNamespace>
-    <Version>0.6.1</Version>
-    <DefineConstants>$(DefineConstants);VIRIDIS_POLARITY</DefineConstants>
+    <Version>0.6.2</Version>
     <Sts2Dir Condition="'$(Sts2Dir)' == ''">$(STS2_DATA_DIR)</Sts2Dir>
     <RitsuLibDir Condition="'$(RitsuLibDir)' == ''">$(STS2_RITSULIB_DIR)</RitsuLibDir>
     <RitsuLibTarget Condition="'$(RitsuLibTarget)' == ''">0.114.0</RitsuLibTarget>

@@ -86,57 +86,36 @@ public sealed class FusionPteridophyteTearsPower : CultivatePowerBase
     }
 }
 
-/// <summary>看着像某种竹芋：处于黑听姿态时，攻击伤害翻倍，视为同时处于lv4考子姿态和lv4黑子姿态。</summary>
+/// <summary>竹芋的两种奖励独立记账，不因重复打出而刷新。</summary>
 public sealed class FusionLooksLikeCalatheaPower : CultivatePowerBase
 {
     public override PowerStackType StackType => PowerStackType.Single;
+    public bool Enhanced { get; set; }
+    public override LocString Description => new("powers", Enhanced
+        ? "VIRIDIS_POWER_FUSION_LOOKS_LIKE_CALATHEA_POWER.enhanced"
+        : "VIRIDIS_POWER_FUSION_LOOKS_LIKE_CALATHEA_POWER.description");
+    private int _lastHarvest = int.MinValue;
+    private int _lastWither = int.MinValue;
 
-    public override decimal ModifyDamageMultiplicative(
-        Creature? target,
-        decimal amount,
-        ValueProp props,
-        Creature? dealer,
-        CardModel? cardSource,
-        CardPlay? cardPlay)
+    public override Task OnHarvested(PlayerChoiceContext ctx, Player player, CardModel card)
     {
-        if (dealer != Owner || !props.HasFlag(ValueProp.Move))
-            return 1m;
-
-        if (cardSource is not null && cardSource.Type != CardType.Attack)
-            return 1m;
-
-        if (Owner.Player is not { } player || !HypeSystem.IsInLurkingStance(player))
-            return 1m;
-
-        return 2m;
+        if (player == Owner.Player && player.PlayerCombatState is { } state &&
+            SoloRules.Claim(ref _lastHarvest, state.TurnNumber))
+        {
+            Flash();
+            HypeSystem.Add(player, Enhanced ? 4 : 3);
+        }
+        return Task.CompletedTask;
     }
 
-    public override async Task BeforeSideTurnEndEarly(
-        PlayerChoiceContext ctx,
-        CombatSide side,
-        IEnumerable<Creature> participants)
+    public override async Task OnWithered(PlayerChoiceContext ctx, Player player, Planting planting)
     {
-        if (side != CombatSide.Player || !participants.Contains(Owner) || Owner.Player is not { } player)
+        if (player != Owner.Player || player.PlayerCombatState is not { } state ||
+            !SoloRules.Claim(ref _lastWither, state.TurnNumber))
             return;
-
-        if (!HypeSystem.IsInLurkingStance(player) || !HypeSystem.TryClaimKaoziStanceTrigger(player))
-            return;
-
         Flash();
-        if (await CultivateSystem.CultivateFromHand(ctx, player, this))
-            LeafCompanion.Nod(player);
-    }
-
-    public override async Task AfterPlayerTurnStartLate(PlayerChoiceContext ctx, Player player)
-    {
-        if (player != Owner.Player)
-            return;
-
-        if (!HypeSystem.IsInLurkingStance(player) || !HypeSystem.TryClaimHaterStanceTrigger(player))
-            return;
-
-        Flash();
-        await CultivateSystem.WitherExact(ctx, player, 1);
+        await PowerCmd.Apply<FusionTempStrengthPower>(ctx, Owner, Enhanced ? 3m : 2m, Owner, null);
+        LeafCompanion.Dive(player);
     }
 }
 
@@ -170,19 +149,22 @@ public sealed class FusionPipaMelodyPower : CultivatePowerBase
     }
 }
 
-/// <summary>得意的农村入：每当你切换姿态，栽培 1。</summary>
+/// <summary>每回合首次收获后，按能力层数栽培手牌。</summary>
 public sealed class FusionSmugVillagerPower : CultivatePowerBase
 {
     public override PowerStackType StackType => PowerStackType.Counter;
+    private int _lastHarvest = int.MinValue;
 
-    public async Task OnStanceChanged(PlayerChoiceContext ctx, Player player)
+    public override async Task OnHarvested(PlayerChoiceContext ctx, Player player, CardModel card)
     {
-        if (player != Owner.Player)
+        if (player != Owner.Player || player.PlayerCombatState is not { } state ||
+            !SoloRules.Claim(ref _lastHarvest, state.TurnNumber))
             return;
-
         Flash();
-        for (int i = 0; i < Amount; i++)
-            await CultivateSystem.CultivateFromHand(ctx, player, this);
+        int count = Amount;
+        for (int i = 0; i < count; i++)
+            if (!await CultivateSystem.CultivateFromHand(ctx, player, this))
+                break;
     }
 }
 
