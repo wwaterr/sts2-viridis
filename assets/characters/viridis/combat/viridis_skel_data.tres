@@ -1,0 +1,335 @@
+[gd_resource type="SpineSkeletonDataResource" load_steps=68 format=3]
+
+[ext_resource type="SpineAtlasResource" path="res://Viridis/characters/viridis/combat/viridis.spatlas" id="1_atlas"]
+[ext_resource type="SpineSkeletonFileResource" path="res://Viridis/characters/viridis/combat/viridis.spjson" id="2_skeleton"]
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden0"]
+from = "idle_loop"
+to = "hurt"
+mix = 0.03
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden1"]
+from = "hurt"
+to = "hurt"
+mix = 0.065
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden2"]
+from = "hurt"
+to = "die"
+mix = 0.104
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden3"]
+from = "hurt"
+to = "idle_loop"
+mix = 0.085
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden4"]
+from = "cast"
+to = "idle_loop"
+mix = 0.07
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden5"]
+from = "attack"
+to = "hurt"
+mix = 0.052
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden6"]
+from = "attack"
+to = "die"
+mix = 0.052
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden7"]
+from = "attack"
+to = "cast"
+mix = 0.052
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden8"]
+from = "cast"
+to = "hurt"
+mix = 0.068
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden9"]
+from = "cast"
+to = "die"
+mix = 0.078
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden10"]
+from = "cast"
+to = "attack"
+mix = 0.065
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden11"]
+from = "hurt"
+to = "attack"
+mix = 0.058
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden12"]
+from = "defend"
+to = "hurt"
+mix = 0.064
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden13"]
+from = "defend"
+to = "die"
+mix = 0.09
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden14"]
+from = "attack"
+to = "defend"
+mix = 0.052
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden15"]
+from = "low_health_loop"
+to = "idle_loop"
+mix = 0.26
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden16"]
+from = "idle_loop"
+to = "low_health_loop"
+mix = 0.22
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden17"]
+from = "low_health_loop"
+to = "hurt"
+mix = 0.084
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden18"]
+from = "hurt"
+to = "low_health_loop"
+mix = 0.22
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden19"]
+from = "low_health_loop"
+to = "cast"
+mix = 0.084
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden20"]
+from = "cast"
+to = "low_health_loop"
+mix = 0.22
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden21"]
+from = "low_health_loop"
+to = "defend"
+mix = 0.084
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden22"]
+from = "defend"
+to = "low_health_loop"
+mix = 0.22
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden23"]
+from = "low_health_loop"
+to = "attack"
+mix = 0.084
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden24"]
+from = "attack"
+to = "low_health_loop"
+mix = 0.052
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden25"]
+from = "low_health_loop"
+to = "die"
+mix = 0.084
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden26"]
+from = "low_health_loop"
+to = "relaxed_loop"
+mix = 0.145
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden27"]
+from = "relaxed_loop"
+to = "low_health_loop"
+mix = 0.22
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden28"]
+from = "low_health_loop"
+to = "cultivate"
+mix = 0.084
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden29"]
+from = "cultivate"
+to = "low_health_loop"
+mix = 0.22
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden30"]
+from = "low_health_loop"
+to = "harvest"
+mix = 0.084
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden31"]
+from = "harvest"
+to = "low_health_loop"
+mix = 0.22
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden32"]
+from = "low_health_loop"
+to = "hater"
+mix = 0.084
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden33"]
+from = "hater"
+to = "low_health_loop"
+mix = 0.22
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden34"]
+from = "idle_loop"
+to = "relaxed_loop"
+mix = 0.16
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden35"]
+from = "relaxed_loop"
+to = "idle_loop"
+mix = 0.16
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden36"]
+from = "cultivate"
+to = "hurt"
+mix = 0.068
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden37"]
+from = "cultivate"
+to = "die"
+mix = 0.082
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden38"]
+from = "cultivate"
+to = "attack"
+mix = 0.068
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden39"]
+from = "attack"
+to = "cultivate"
+mix = 0.052
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden40"]
+from = "cast"
+to = "cultivate"
+mix = 0.083
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden41"]
+from = "cultivate"
+to = "idle_loop"
+mix = 0.07
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden42"]
+from = "harvest"
+to = "hurt"
+mix = 0.068
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden43"]
+from = "harvest"
+to = "die"
+mix = 0.082
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden44"]
+from = "harvest"
+to = "attack"
+mix = 0.068
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden45"]
+from = "attack"
+to = "harvest"
+mix = 0.052
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden46"]
+from = "cast"
+to = "harvest"
+mix = 0.083
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden47"]
+from = "harvest"
+to = "idle_loop"
+mix = 0.07
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden48"]
+from = "hater"
+to = "hurt"
+mix = 0.068
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden49"]
+from = "hater"
+to = "die"
+mix = 0.082
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden50"]
+from = "hater"
+to = "attack"
+mix = 0.068
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden51"]
+from = "attack"
+to = "hater"
+mix = 0.052
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden52"]
+from = "cast"
+to = "hater"
+mix = 0.083
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden53"]
+from = "hater"
+to = "idle_loop"
+mix = 0.07
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden54"]
+from = "cultivate"
+to = "harvest"
+mix = 0.12
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden55"]
+from = "relaxed_loop"
+to = "attack"
+mix = 0.084
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden56"]
+from = "relaxed_loop"
+to = "cast"
+mix = 0.084
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden57"]
+from = "relaxed_loop"
+to = "cultivate"
+mix = 0.084
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden58"]
+from = "relaxed_loop"
+to = "defend"
+mix = 0.084
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden59"]
+from = "relaxed_loop"
+to = "die"
+mix = 0.084
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden60"]
+from = "relaxed_loop"
+to = "harvest"
+mix = 0.084
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden61"]
+from = "relaxed_loop"
+to = "hater"
+mix = 0.084
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden62"]
+from = "relaxed_loop"
+to = "hurt"
+mix = 0.084
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden63"]
+from = "attack"
+to = "attack"
+mix = 0.052
+
+[sub_resource type="SpineAnimationMix" id="SpineAnimationMix_garden64"]
+from = "attack"
+to = "relaxed_loop"
+mix = 0.052
+
+[resource]
+atlas_res = ExtResource("1_atlas")
+skeleton_file_res = ExtResource("2_skeleton")
+default_mix = 0.022
+animation_mixes = [SubResource("SpineAnimationMix_garden0"), SubResource("SpineAnimationMix_garden1"), SubResource("SpineAnimationMix_garden2"), SubResource("SpineAnimationMix_garden3"), SubResource("SpineAnimationMix_garden4"), SubResource("SpineAnimationMix_garden5"), SubResource("SpineAnimationMix_garden6"), SubResource("SpineAnimationMix_garden7"), SubResource("SpineAnimationMix_garden8"), SubResource("SpineAnimationMix_garden9"), SubResource("SpineAnimationMix_garden10"), SubResource("SpineAnimationMix_garden11"), SubResource("SpineAnimationMix_garden12"), SubResource("SpineAnimationMix_garden13"), SubResource("SpineAnimationMix_garden14"), SubResource("SpineAnimationMix_garden15"), SubResource("SpineAnimationMix_garden16"), SubResource("SpineAnimationMix_garden17"), SubResource("SpineAnimationMix_garden18"), SubResource("SpineAnimationMix_garden19"), SubResource("SpineAnimationMix_garden20"), SubResource("SpineAnimationMix_garden21"), SubResource("SpineAnimationMix_garden22"), SubResource("SpineAnimationMix_garden23"), SubResource("SpineAnimationMix_garden24"), SubResource("SpineAnimationMix_garden25"), SubResource("SpineAnimationMix_garden26"), SubResource("SpineAnimationMix_garden27"), SubResource("SpineAnimationMix_garden28"), SubResource("SpineAnimationMix_garden29"), SubResource("SpineAnimationMix_garden30"), SubResource("SpineAnimationMix_garden31"), SubResource("SpineAnimationMix_garden32"), SubResource("SpineAnimationMix_garden33"), SubResource("SpineAnimationMix_garden34"), SubResource("SpineAnimationMix_garden35"), SubResource("SpineAnimationMix_garden36"), SubResource("SpineAnimationMix_garden37"), SubResource("SpineAnimationMix_garden38"), SubResource("SpineAnimationMix_garden39"), SubResource("SpineAnimationMix_garden40"), SubResource("SpineAnimationMix_garden41"), SubResource("SpineAnimationMix_garden42"), SubResource("SpineAnimationMix_garden43"), SubResource("SpineAnimationMix_garden44"), SubResource("SpineAnimationMix_garden45"), SubResource("SpineAnimationMix_garden46"), SubResource("SpineAnimationMix_garden47"), SubResource("SpineAnimationMix_garden48"), SubResource("SpineAnimationMix_garden49"), SubResource("SpineAnimationMix_garden50"), SubResource("SpineAnimationMix_garden51"), SubResource("SpineAnimationMix_garden52"), SubResource("SpineAnimationMix_garden53"), SubResource("SpineAnimationMix_garden54"), SubResource("SpineAnimationMix_garden55"), SubResource("SpineAnimationMix_garden56"), SubResource("SpineAnimationMix_garden57"), SubResource("SpineAnimationMix_garden58"), SubResource("SpineAnimationMix_garden59"), SubResource("SpineAnimationMix_garden60"), SubResource("SpineAnimationMix_garden61"), SubResource("SpineAnimationMix_garden62"), SubResource("SpineAnimationMix_garden63"), SubResource("SpineAnimationMix_garden64")]

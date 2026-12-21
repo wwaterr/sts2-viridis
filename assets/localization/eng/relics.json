@@ -1,0 +1,11 @@
+{
+  "VIRIDIS_RELIC_FUSION_GARDENING_TOOLS.title": "Gardener's Gloves",
+  "VIRIDIS_RELIC_FUSION_GARDENING_TOOLS.description": "At the start of your first turn each combat, draw 1 extra card, then [gold]Cultivate[/gold] a card in your [gold]Hand[/gold].",
+  "VIRIDIS_RELIC_FUSION_GARDENING_TOOLS.flavor": "Worn leather gloves, still carrying the smell of damp soil.",
+  "VIRIDIS_RELIC_FUSION_GARDENING_TOOLS_UPGRADED.title": "Gardening Tools",
+  "VIRIDIS_RELIC_FUSION_GARDENING_TOOLS_UPGRADED.description": "At the start of your turn, draw 1 extra card, then [gold]Cultivate[/gold] a card in your [gold]Hand[/gold].",
+  "VIRIDIS_RELIC_FUSION_GARDENING_TOOLS_UPGRADED.flavor": "Orobas polished the blades, and the gloves fit better than before.",
+  "VIRIDIS_RELIC_FUSION_HARVEST_CHARM.title": "Harvest Charm",
+  "VIRIDIS_RELIC_FUSION_HARVEST_CHARM.description": "The first time you harvest a card each combat, gain {Block:diff()} [gold]Block[/gold].",
+  "VIRIDIS_RELIC_FUSION_HARVEST_CHARM.flavor": "The first sprout gets the charm."
+}

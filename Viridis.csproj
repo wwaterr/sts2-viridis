@@ -1,0 +1,66 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <DebugType>none</DebugType>
+    <!-- The distributable is tracked by git. Avoid baking the parent commit
+         into all four assemblies when building a release or a source archive. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <AssemblyName>Viridis</AssemblyName>
+    <RootNamespace>Viridis</RootNamespace>
+    <Version>0.6.1</Version>
+    <DefineConstants>$(DefineConstants);VIRIDIS_POLARITY</DefineConstants>
+    <Sts2Dir Condition="'$(Sts2Dir)' == ''">$(STS2_DATA_DIR)</Sts2Dir>
+    <RitsuLibDir Condition="'$(RitsuLibDir)' == ''">$(STS2_RITSULIB_DIR)</RitsuLibDir>
+    <RitsuLibTarget Condition="'$(RitsuLibTarget)' == ''">0.114.0</RitsuLibTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="src/**/*.cs" />
+    <EmbeddedResource Include="src/Shared/LeafMarks.svg" LogicalName="Viridis.LeafMarks.svg" />
+  </ItemGroup>
+  <Target Name="CheckBuildPaths" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(Sts2Dir)\sts2.dll')" Text="Set Sts2Dir or STS2_DATA_DIR to the Slay the Spire 2 assemblies directory." />
+    <Error Condition="!Exists('$(RitsuLibDir)\compat\$(RitsuLibTarget)\STS2-RitsuLib.Runtime.dll')" Text="Set RitsuLibDir or STS2_RITSULIB_DIR to the RitsuLib workshop item directory." />
+  </Target>
+
+  <ItemGroup>
+    <Reference Include="sts2">
+      <HintPath>$(Sts2Dir)\sts2.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="GodotSharp">
+      <HintPath>$(Sts2Dir)\GodotSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>$(Sts2Dir)\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="STS2-RitsuLib.Runtime">
+      <HintPath>$(RitsuLibDir)\compat\$(RitsuLibTarget)\STS2-RitsuLib.Runtime.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="STS2-RitsuLib">
+      <HintPath>$(RitsuLibDir)\compat\$(RitsuLibTarget)\STS2-RitsuLib.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="STS2-RitsuLib.Shared">
+      <HintPath>$(RitsuLibDir)\shared\STS2-RitsuLib.Shared.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="STS2-RitsuLib.Settings">
+      <HintPath>$(RitsuLibDir)\shared\STS2-RitsuLib.Settings.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="STS2-RitsuLib.Ui">
+      <HintPath>$(RitsuLibDir)\shared\STS2-RitsuLib.Ui.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+</Project>
