@@ -296,12 +296,6 @@
   "VIRIDIS_CARD_FUSION_PIPA_MELODY.title": "Pipa Melody",
   "VIRIDIS_CARD_FUSION_PIPA_MELODY.description": "[gold]Wither[/gold] 1 card. If you do, gain {Block:diff()} [gold]Block[/gold].\nUntil your next turn, deal damage back to each attacker equal to the damage you [gold]Block[/gold].",
   "VIRIDIS_CARD_FUSION_PIPA_MELODY.smartDescription": "[gold]Wither[/gold] 1 card. If you do, gain {Block:diff()} [gold]Block[/gold].\nUntil your next turn, deal damage back to each attacker equal to the damage you [gold]Block[/gold].",
-  "VIRIDIS_CARD_FUSION_GYM_SUIT_TOAD.title": "Gym Suit Toad",
-  "VIRIDIS_CARD_FUSION_GYM_SUIT_TOAD.description": "Deal {Damage:diff()} damage.\n[gold]Wither[/gold] 1 card. If you do, add a [gold]Maid Cockroach[/gold] to your [gold]Hand[/gold]. It costs {Discount:diff()} less this combat.",
-  "VIRIDIS_CARD_FUSION_GYM_SUIT_TOAD.smartDescription": "Deal {Damage:diff()} damage.\n[gold]Wither[/gold] 1 card. If you do, add a [gold]Maid Cockroach[/gold] to your [gold]Hand[/gold]. It costs {Discount:diff()} less this combat.",
-  "VIRIDIS_CARD_FUSION_MAID_COCKROACH.title": "Maid Cockroach",
-  "VIRIDIS_CARD_FUSION_MAID_COCKROACH.description": "Gain {Block:diff()} [gold]Block[/gold].\n[gold]Wither[/gold] 1 card. If you do, add a [gold]Gym Suit Toad[/gold] to your [gold]Hand[/gold]. It costs {Discount:diff()} less this combat.",
-  "VIRIDIS_CARD_FUSION_MAID_COCKROACH.smartDescription": "Gain {Block:diff()} [gold]Block[/gold].\n[gold]Wither[/gold] 1 card. If you do, add a [gold]Gym Suit Toad[/gold] to your [gold]Hand[/gold]. It costs {Discount:diff()} less this combat.",
   "VIRIDIS_CARD_FUSION_DEGREE_SNOB.title": "Degree Snob",
   "VIRIDIS_CARD_FUSION_DEGREE_SNOB.description": "Hit random enemies {Hits:diff()} times, plus once per [gold]Anti-Stomp[/gold].\nBase damage equals your [gold]Anti-Stomp[/gold] plus the number of cards in your [gold]Cultivate Pile[/gold].{InCombat:\n(Deals {CalculatedDamage:diff()} damage per hit)|}",
   "VIRIDIS_CARD_FUSION_DEGREE_SNOB.smartDescription": "Hit random enemies {Hits:diff()} times, plus once per [gold]Anti-Stomp[/gold].\nBase damage equals your [gold]Anti-Stomp[/gold] plus the number of cards in your [gold]Cultivate Pile[/gold].{InCombat:\n(Deals {CalculatedDamage:diff()} damage per hit)|}",
@@ -427,5 +421,14 @@
   "VIRIDIS_CARD_FUSION_VIEWER_BLOCK_OPTION.smartDescription": "Convert all [gold]Viewers[/gold] into [gold]Block[/gold].{IfUpgraded:show: Gain 3 more.|}",
   "VIRIDIS_CARD_FUSION_VIEWER_VIGOR_OPTION.title": "Choose Vigor",
   "VIRIDIS_CARD_FUSION_VIEWER_VIGOR_OPTION.description": "Convert all [gold]Viewers[/gold] into [gold]Vigor[/gold].{IfUpgraded:show: Gain 3 more.|}",
-  "VIRIDIS_CARD_FUSION_VIEWER_VIGOR_OPTION.smartDescription": "Convert all [gold]Viewers[/gold] into [gold]Vigor[/gold].{IfUpgraded:show: Gain 3 more.|}"
+  "VIRIDIS_CARD_FUSION_VIEWER_VIGOR_OPTION.smartDescription": "Convert all [gold]Viewers[/gold] into [gold]Vigor[/gold].{IfUpgraded:show: Gain 3 more.|}",
+  "VIRIDIS_CARD_FUSION_BUD.title": "Sow",
+  "VIRIDIS_CARD_FUSION_BUD.description": "Gain {Energy:energyIcons()}.\n[gold]Cultivate[/gold] 1 card from your [gold]Hand[/gold].",
+  "VIRIDIS_CARD_FUSION_BUD.smartDescription": "Gain {Energy:energyIcons()}.\n[gold]Cultivate[/gold] 1 card from your [gold]Hand[/gold].",
+  "VIRIDIS_CARD_FUSION_PHOTOSYNTHESIS.title": "Photosynthesis",
+  "VIRIDIS_CARD_FUSION_PHOTOSYNTHESIS.description": "Gain {Energy:energyIcons()}.\nDraw {Cards:diff()} {Cards:plural:card|cards}.\nFor each card in your Cultivate Pile, trigger this again.",
+  "VIRIDIS_CARD_FUSION_PHOTOSYNTHESIS.smartDescription": "Gain {Energy:energyIcons()}.\nDraw {Cards:diff()} {Cards:plural:card|cards}.\nFor each card in your Cultivate Pile, trigger this again.",
+  "VIRIDIS_CARD_FUSION_RESIN.title": "Resin",
+  "VIRIDIS_CARD_FUSION_RESIN.description": "Gain {Block:diff()} [gold]Block[/gold].\nDraw {Cards:diff()} {Cards:plural:card|cards} and give them [gold]Retain[/gold].",
+  "VIRIDIS_CARD_FUSION_RESIN.smartDescription": "Gain {Block:diff()} [gold]Block[/gold].\nDraw {Cards:diff()} {Cards:plural:card|cards} and give them [gold]Retain[/gold]."
 }

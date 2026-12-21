@@ -39,11 +39,12 @@ public sealed class VineWhip : CultivateCard
     }
 }
 
-public sealed class FusionDormantPhotosynthesis : CultivateCard
+[RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionPhotosynthesis")]
+public sealed class Photosynthesis : CultivateCard
 {
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips => [CultivateTips.Cultivate];
 
-    public FusionDormantPhotosynthesis() : base(1, CardType.Skill, CardRarity.Common, TargetType.Self) { }
+    public Photosynthesis() : base(1, CardType.Skill, CardRarity.Common, TargetType.Self) { }
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [new EnergyVar(1), new CardsVar(1)];
 
@@ -129,9 +130,10 @@ public sealed class FusionDormantDew : CultivateCard
     }
 }
 
-public sealed class FusionDormantResin : CultivateCard
+[RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionResin")]
+public sealed class Resin : CultivateCard
 {
-    public FusionDormantResin() : base(1, CardType.Skill, CardRarity.Common, TargetType.Self) { }
+    public Resin() : base(1, CardType.Skill, CardRarity.Common, TargetType.Self) { }
 
     public override bool GainsBlock => true;
 
@@ -148,11 +150,12 @@ public sealed class FusionDormantResin : CultivateCard
     protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1m);
 }
 
-public sealed class FusionDormantBud : CultivateCard
+[RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionBud")]
+public sealed class Bud : CultivateCard
 {
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips => [CultivateTips.Cultivate, ..base.CardSpecificHoverTips];
 
-    public FusionDormantBud() : base(0, CardType.Skill, CardRarity.Common, TargetType.Self) { }
+    public Bud() : base(0, CardType.Skill, CardRarity.Common, TargetType.Self) { }
 
     protected override bool ShowsCultivateKeyword => true;
 

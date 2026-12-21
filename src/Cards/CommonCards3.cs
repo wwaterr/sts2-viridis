@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
+using MegaCrit.Sts2.Core.Models.CardPools;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Interop.AutoRegistration;
@@ -15,10 +16,10 @@ namespace Viridis.Cards;
 
 // ---------- 第三组普通牌 ----------
 
-[RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionToiletPaper")]
+[RegisterCard(typeof(TokenCardPool), StableEntryStem = "FusionToiletPaper")]
 public sealed class ToiletPaper : PlaceholderArtCard
 {
-    public ToiletPaper() : base(0, CardType.Skill, CardRarity.Common, TargetType.Self) { }
+    public ToiletPaper() : base(0, CardType.Skill, CardRarity.Token, TargetType.Self) { }
 
     public override CardAssetProfile AssetProfile =>
         new(PortraitPath: CultivateCard.PortraitFor(GetType()));

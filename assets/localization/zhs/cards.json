@@ -296,12 +296,6 @@
   "VIRIDIS_CARD_FUSION_PIPA_MELODY.title": "琵琶曲",
   "VIRIDIS_CARD_FUSION_PIPA_MELODY.description": "[gold]枯萎[/gold]1张牌。若成功，获得{Block:diff()}点[gold]格挡[/gold]。\n在你的下回合开始前，将你[gold]格挡[/gold]的伤害反弹给攻击者。",
   "VIRIDIS_CARD_FUSION_PIPA_MELODY.smartDescription": "[gold]枯萎[/gold]1张牌。若成功，获得{Block:diff()}点[gold]格挡[/gold]。\n在你的下回合开始前，将你[gold]格挡[/gold]的伤害反弹给攻击者。",
-  "VIRIDIS_CARD_FUSION_GYM_SUIT_TOAD.title": "体操服蛤蟆",
-  "VIRIDIS_CARD_FUSION_GYM_SUIT_TOAD.description": "造成{Damage:diff()}点伤害。\n[gold]枯萎[/gold]1张牌。若成功，将1张[gold]女仆装蟑螂[/gold]加入[gold]手牌[/gold]。它在本场战斗中的耗能降低{Discount:diff()}。",
-  "VIRIDIS_CARD_FUSION_GYM_SUIT_TOAD.smartDescription": "造成{Damage:diff()}点伤害。\n[gold]枯萎[/gold]1张牌。若成功，将1张[gold]女仆装蟑螂[/gold]加入[gold]手牌[/gold]。它在本场战斗中的耗能降低{Discount:diff()}。",
-  "VIRIDIS_CARD_FUSION_MAID_COCKROACH.title": "女仆装蟑螂",
-  "VIRIDIS_CARD_FUSION_MAID_COCKROACH.description": "获得{Block:diff()}点[gold]格挡[/gold]。\n[gold]枯萎[/gold]1张牌。若成功，将1张[gold]体操服蛤蟆[/gold]加入[gold]手牌[/gold]。它在本场战斗中的耗能降低{Discount:diff()}。",
-  "VIRIDIS_CARD_FUSION_MAID_COCKROACH.smartDescription": "获得{Block:diff()}点[gold]格挡[/gold]。\n[gold]枯萎[/gold]1张牌。若成功，将1张[gold]体操服蛤蟆[/gold]加入[gold]手牌[/gold]。它在本场战斗中的耗能降低{Discount:diff()}。",
   "VIRIDIS_CARD_FUSION_DEGREE_SNOB.title": "雪梨骑士",
   "VIRIDIS_CARD_FUSION_DEGREE_SNOB.description": "随机攻击{Hits:diff()}次。每有1层[gold]反踩[/gold]，额外攻击1次。\n每次的基础伤害等于[gold]反踩[/gold]层数与[gold]栽培区[/gold]牌数之和。{InCombat:\n（每次造成{CalculatedDamage:diff()}点伤害）|}",
   "VIRIDIS_CARD_FUSION_DEGREE_SNOB.smartDescription": "随机攻击{Hits:diff()}次。每有1层[gold]反踩[/gold]，额外攻击1次。\n每次的基础伤害等于[gold]反踩[/gold]层数与[gold]栽培区[/gold]牌数之和。{InCombat:\n（每次造成{CalculatedDamage:diff()}点伤害）|}",
@@ -427,5 +421,14 @@
   "VIRIDIS_CARD_FUSION_VIEWER_BLOCK_OPTION.smartDescription": "将所有[gold]同接[/gold]转化为等量的[gold]格挡[/gold]。{IfUpgraded:show:额外获得3点。|}",
   "VIRIDIS_CARD_FUSION_VIEWER_VIGOR_OPTION.title": "转为活力",
   "VIRIDIS_CARD_FUSION_VIEWER_VIGOR_OPTION.description": "将所有[gold]同接[/gold]转化为等量的[gold]活力[/gold]。{IfUpgraded:show:额外获得3点。|}",
-  "VIRIDIS_CARD_FUSION_VIEWER_VIGOR_OPTION.smartDescription": "将所有[gold]同接[/gold]转化为等量的[gold]活力[/gold]。{IfUpgraded:show:额外获得3点。|}"
+  "VIRIDIS_CARD_FUSION_VIEWER_VIGOR_OPTION.smartDescription": "将所有[gold]同接[/gold]转化为等量的[gold]活力[/gold]。{IfUpgraded:show:额外获得3点。|}",
+  "VIRIDIS_CARD_FUSION_BUD.title": "播种",
+  "VIRIDIS_CARD_FUSION_BUD.description": "获得{Energy:energyIcons()}。\n[gold]栽培[/gold]1张[gold]手牌[/gold]。",
+  "VIRIDIS_CARD_FUSION_BUD.smartDescription": "获得{Energy:energyIcons()}。\n[gold]栽培[/gold]1张[gold]手牌[/gold]。",
+  "VIRIDIS_CARD_FUSION_PHOTOSYNTHESIS.title": "光合作用",
+  "VIRIDIS_CARD_FUSION_PHOTOSYNTHESIS.description": "获得{Energy:energyIcons()}。\n抽{Cards:diff()}张牌。\n栽培区中每有1张牌，便额外触发一次。",
+  "VIRIDIS_CARD_FUSION_PHOTOSYNTHESIS.smartDescription": "获得{Energy:energyIcons()}。\n抽{Cards:diff()}张牌。\n栽培区中每有1张牌，便额外触发一次。",
+  "VIRIDIS_CARD_FUSION_RESIN.title": "松脂",
+  "VIRIDIS_CARD_FUSION_RESIN.description": "获得{Block:diff()}点[gold]格挡[/gold]。\n抽{Cards:diff()}张牌，并为其添加[gold]保留[/gold]。",
+  "VIRIDIS_CARD_FUSION_RESIN.smartDescription": "获得{Block:diff()}点[gold]格挡[/gold]。\n抽{Cards:diff()}张牌，并为其添加[gold]保留[/gold]。"
 }

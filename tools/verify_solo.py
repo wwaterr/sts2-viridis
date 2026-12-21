@@ -41,7 +41,7 @@ assert assets['Viridis/images/ui/energy_orb_icon.png'].startswith(b'\x89PNG\r\n\
 pool=texts['Viridis/data/card_pools.json']['pool2']
 assert len(pool)==len(set(pool))==113
 registered=re.findall(r'\[RegisterCard\(typeof\(\w+\), StableEntryStem = "Fusion(\w+)"\)\](?:\s*\[.*?\])*\s*public sealed class (\w+)',src)
-assert len(registered)==len(set(registered))==139,len(registered)
+assert len(registered)==len(set(registered))==140,len(registered)
 missing=set(pool)-{stem for stem,_ in registered}
 assert not missing, f'Unknown cards in pool: {sorted(missing)}'
 rarities=collections.Counter()

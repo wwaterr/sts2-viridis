@@ -39,7 +39,6 @@
     "Ginkgo",
     "GoLive",
     "GreenFriendsClub",
-    "GymSuitToad",
     "Gymnosperm",
     "HateYou",
     "HowCouldPeopleBeSoMean",
@@ -57,7 +56,6 @@
     "LongLeafFern",
     "LooksLikeCalathea",
     "Mabaoer",
-    "MaidCockroach",
     "MeltToWater",
     "MicaPhilodendron",
     "MoeRadioStream",
@@ -97,7 +95,6 @@
     "TerminalBud",
     "Thorns",
     "TinySeed",
-    "ToiletPaper",
     "TowerRhubarb",
     "Transplant",
     "TreatYourself",
@@ -112,6 +109,9 @@
     "WitherBloom",
     "WowXiaolv",
     "YellowRose",
-    "Yew"
+    "Yew",
+    "Bud",
+    "Photosynthesis",
+    "Resin"
   ]
 }
