@@ -19,32 +19,6 @@ namespace Viridis.Cards;
 
 // ---------- 罕见牌 ----------
 
-[RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionGymnosperm")]
-public sealed class Gymnosperm : CultivateCard
-{
-    public Gymnosperm() : base(1, CardType.Power, CardRarity.Uncommon, TargetType.Self) { }
-
-    public override ModelId? TargetedHarvestCardId => ModelDb.Card<PteridophyteTears>().Id;
-
-    protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
-    [
-        HoverTipFactory.FromPower<FusionKaoziPower>(),
-        CultivateTips.TargetedHarvest,
-        HoverTipFactory.FromCard<PteridophyteTears>(IsUpgraded),
-    ];
-
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-        new[] { new PowerVar<FusionMuleDutyPower>(2m) };
-
-    protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
-        => await Apply<FusionMuleDutyPower>(ctx, play, play.Player.Creature, DynamicVars["FusionMuleDutyPower"].BaseValue);
-
-    public override async Task OnCultivated(PlayerChoiceContext ctx, MegaCrit.Sts2.Core.Entities.Players.Player player)
-        => await PowerCmd.Apply<FusionMuleDutyPower>(ctx, player.Creature, DynamicVars["FusionMuleDutyPower"].BaseValue, player.Creature, this);
-
-    protected override void OnUpgrade() => DynamicVars["FusionMuleDutyPower"].UpgradeValueBy(1m);
-}
-
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionTransplant")]
 public sealed class Transplant : CultivateCard
 {
@@ -394,9 +368,10 @@ public sealed class FusionDormantMyceliumSpread : CultivateCard
     }
 }
 
-public sealed class FusionDormantNeedleRain : CultivateCard
+[RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionNeedleRain")]
+public sealed class NeedleRain : CultivateCard
 {
-    public FusionDormantNeedleRain() : base(2, CardType.Attack, CardRarity.Uncommon, TargetType.AllEnemies) { }
+    public NeedleRain() : base(2, CardType.Attack, CardRarity.Uncommon, TargetType.AllEnemies) { }
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         new DynamicVar[]

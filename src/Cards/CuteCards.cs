@@ -133,9 +133,12 @@ public sealed class CuteCommotion : PlaceholderArtCard, IHypeCard
 
 /// <summary>互联网盆栽：用一组负面状态与再生换取强力续航。</summary>
 
-public sealed class FusionDormantInternetBonsai : PlaceholderArtCard
+[RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionInternetBonsai")]
+public sealed class InternetBonsai : PlaceholderArtCard
 {
-    public FusionDormantInternetBonsai() : base(2, CardType.Power, CardRarity.Rare, TargetType.Self) { }
+    public InternetBonsai() : base(2, CardType.Power, CardRarity.Rare, TargetType.Self) { }
+
+    public override bool CanBeGeneratedInCombat => false;
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         new DynamicVar[] { new PowerVar<RegenPower>(8m) };

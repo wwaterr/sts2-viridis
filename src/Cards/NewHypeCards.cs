@@ -100,7 +100,7 @@ public sealed class HateYou : PlaceholderArtCard, IHypeCard
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionEssentialFlirting")]
 public sealed class EssentialFlirting : PlaceholderArtCard, IHypeCard
 {
-    public EssentialFlirting() : base(2, CardType.Power, CardRarity.Uncommon, TargetType.Self) { }
+    public EssentialFlirting() : base(0, CardType.Power, CardRarity.Uncommon, TargetType.Self) { }
 
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
     [

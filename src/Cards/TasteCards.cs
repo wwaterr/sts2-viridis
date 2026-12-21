@@ -15,9 +15,10 @@ namespace Viridis.Cards;
 
 /// <summary>小众品味：消耗手牌中的普通/基础等牌，换取煎蛋与黄鼠狼。</summary>
 
-public sealed class FusionDormantNicheTaste : PlaceholderArtCard
+[RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionNicheTaste")]
+public sealed class NicheTaste : PlaceholderArtCard
 {
-    public FusionDormantNicheTaste() : base(2, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
+    public NicheTaste() : base(2, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
 
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
     [

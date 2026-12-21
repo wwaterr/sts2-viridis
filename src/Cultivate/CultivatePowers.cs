@@ -221,27 +221,39 @@ public sealed class FusionLeafVeinPower : CultivatePowerBase
     }
 }
 
-/// <summary>丰饶：每当你收获 1 张牌，随机获得 1 点力量或 1 点敏捷；升级后两者都获得。</summary>
+/// <summary>丰饶：每当你收获 1 张牌，随机获得 1 点力量或 1 点敏捷；升级后的每一层改为两者都获得。</summary>
 public sealed class FusionForestLordPower : CultivatePowerBase
 {
-    public bool Both { get; set; }
+    public override PowerStackType StackType => PowerStackType.Counter;
+
+    /// <summary>其中有多少层来自升级后的丰饶。</summary>
+    public int BothStacks { get; set; }
 
     public override async Task OnHarvested(PlayerChoiceContext ctx, Player player, CardModel card)
     {
         if (player != Owner.Player)
             return;
 
-        if (Both)
-        {
-            await PowerCmd.Apply<StrengthPower>(ctx, player.Creature, 1m, player.Creature, null);
-            await PowerCmd.Apply<DexterityPower>(ctx, player.Creature, 1m, player.Creature, null);
+        int stacks = Math.Max(0, Amount);
+        if (stacks == 0)
             return;
-        }
 
-        if (player.RunState.Rng.Niche.NextBool())
-            await PowerCmd.Apply<StrengthPower>(ctx, player.Creature, 1m, player.Creature, null);
-        else
-            await PowerCmd.Apply<DexterityPower>(ctx, player.Creature, 1m, player.Creature, null);
+        Flash();
+        int both = Math.Clamp(BothStacks, 0, stacks);
+        for (int i = 0; i < stacks; i++)
+        {
+            if (i < both)
+            {
+                await PowerCmd.Apply<StrengthPower>(ctx, player.Creature, 1m, player.Creature, null);
+                await PowerCmd.Apply<DexterityPower>(ctx, player.Creature, 1m, player.Creature, null);
+                continue;
+            }
+
+            if (player.RunState.Rng.Niche.NextBool())
+                await PowerCmd.Apply<StrengthPower>(ctx, player.Creature, 1m, player.Creature, null);
+            else
+                await PowerCmd.Apply<DexterityPower>(ctx, player.Creature, 1m, player.Creature, null);
+        }
     }
 }
 
@@ -415,19 +427,6 @@ public sealed class FusionPrimordialSporePower : CultivatePowerBase
 /// <summary>腐殖循环：每当你收获 1 张牌，将其复制加入手牌。</summary>
 public sealed class FusionHumusCyclePower : CultivatePowerBase
 {
-}
-
-/// <summary>栽培牌库为空时是否允许栽培（树液）。</summary>
-/// <summary>骡子职务：你的回合开始时获得等同层数的考子。</summary>
-public sealed class FusionMuleDutyPower : CultivatePowerBase
-{
-    public override PowerStackType StackType => PowerStackType.Counter;
-
-    public override async Task AfterPlayerTurnStart(PlayerChoiceContext ctx, Player player)
-    {
-        if (player == Owner.Player)
-            await HypeSystem.GainKaozi(ctx, player, Amount);
-    }
 }
 
 /// <summary>落叶层：下个回合开始时获得格挡并生长 1。</summary>

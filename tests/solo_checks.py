@@ -74,7 +74,7 @@ script+=h[h.index('    public static async Task GainKaozi('):]
 for name in ('AntiStomp','Kaozi'):
     s=source('Hype/'+name+'Power.cs')
     script+='class Fusion'+name+'Power:Power{\n'+span(s,'    public override '+('Task AfterDamageReceived' if name=='AntiStomp' else 'async Task AfterPlayerTurnStart('),'    public override async Task AfterPowerAmountChanged').replace('public override','public')+'}\n'
-for name,field in [('FusionSmugVillagerPower','private int _lastHarvest'),('FusionLooksLikeCalatheaPower','public bool Enhanced')]:
+for name,field in [('FusionSmugVillagerPower','private int _lastHarvest')]:
     text=body('Powers/ReworkPowers.cs',name)
     script+='class '+name+':Power{\n'+text[text.index(field):].replace('public override','public')+'\n'
 script+=r'''
@@ -112,15 +112,10 @@ class Check {
         await HypeSystem.GainAntiStomp(ctx,p,23);await HypeSystem.GainKaozi(ctx,p,23);Eq(A()+K(),0,"exact cancel");
         await PowerCmd.Apply<FusionEssentialFlirtingPower>(ctx,c,1,c,null);
         await HypeSystem.GainAntiStomp(ctx,p,18);Eq(K(),18,"conversion");Eq(A(),0,"converted anti");
-        var plant=new FusionSmugVillagerPower{Owner=c,Amount=1};var bamboo=new FusionLooksLikeCalatheaPower{Owner=c};
+        var plant=new FusionSmugVillagerPower{Owner=c,Amount=1};
         CultivateSystem.Nested=()=>plant.OnHarvested(ctx,p,new());
-        for(int i=0;i<3;i++){
-            await plant.OnHarvested(ctx,p,new());await bamboo.OnHarvested(ctx,p,new());await bamboo.OnWithered(ctx,p,new());
-        }
-        Eq(CultivateSystem.Planted,1,"recursive harvest");Eq(V(),3,"first harvest");Eq(c.GetPower<FusionTempStrengthPower>()!.Amount,2,"first wither");
-        p.PlayerCombatState.TurnNumber++;bamboo.Enhanced=true;plant.Amount=2;
-        await bamboo.OnWithered(ctx,p,new());await bamboo.OnHarvested(ctx,p,new());await plant.OnHarvested(ctx,p,new());
-        Eq(CultivateSystem.Planted,3,"stacked plant");Eq(V(),7,"enhanced harvest");Eq(c.GetPower<FusionTempStrengthPower>()!.Amount,5,"enhanced wither");
+        await plant.OnHarvested(ctx,p,new());
+        Eq(CultivateSystem.Planted,1,"recursive harvest");
         Console.WriteLine($"{checks} checks passed");
     }
 }

@@ -17,7 +17,6 @@ internal static class ViridisPowerIcons
         nameof(FusionCuteCommotionPower) => $"{Root}/cute_commotion.ctex",
         nameof(FusionCoinStreamPower) => $"{Root}/coin_stream.ctex",
         nameof(FusionOverwaterPower) => $"{Root}/overwater.ctex",
-        nameof(FusionMuleDutyPower) => $"{Root}/mule_duty.ctex",
         nameof(FusionLeafLitterPower) => $"{Root}/leaf_litter.ctex",
         nameof(FusionOldTreeRootsPower) => $"{Root}/old_tree_roots.ctex",
         nameof(FusionRootNetworkPower) => $"{Root}/root_network.ctex",

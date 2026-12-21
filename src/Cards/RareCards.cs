@@ -49,8 +49,8 @@ public sealed class ForestLord : CultivateCard
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         var power = await PowerCmd.Apply<FusionForestLordPower>(ctx, play.Player.Creature, 1m, play.Player.Creature, this);
-        if (power is not null)
-            power.Both |= IsUpgraded;
+        if (power is not null && IsUpgraded)
+            power.BothStacks++;
     }
 
     protected override void OnUpgrade()

@@ -76,68 +76,6 @@ public sealed class FusionDormantEndlessGuard : PlaceholderArtCard
     protected override void OnUpgrade() => DynamicVars["StretchPower"].UpgradeValueBy(3m);
 }
 
-/// <summary>绝泪之物（“蕨类植物”谐音）：1费-稀有-能力。打出与栽入：在你的回合开始时，获得【1】（2）层反踩。定向收获看着像某种竹芋。</summary>
-[RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionPteridophyteTears")]
-public sealed class PteridophyteTears : PlaceholderArtCard
-{
-    public PteridophyteTears() : base(1, CardType.Power, CardRarity.Rare, TargetType.Self) { }
-
-    public override ModelId? TargetedHarvestCardId => ModelDb.Card<LooksLikeCalathea>().Id;
-
-    protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
-    [
-        HoverTipFactory.FromPower<FusionAntiStompPower>(),
-        CultivateTips.TargetedHarvest,
-        HoverTipFactory.FromCard<LooksLikeCalathea>(IsUpgraded),
-    ];
-
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<FusionPteridophyteTearsPower>(1m)];
-
-    protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
-        => await Apply<FusionPteridophyteTearsPower>(ctx, play, play.Player.Creature, DynamicVars["FusionPteridophyteTearsPower"].BaseValue);
-
-    public override async Task OnCultivated(PlayerChoiceContext ctx, Player player)
-        => await PowerCmd.Apply<FusionPteridophyteTearsPower>(ctx, player.Creature, DynamicVars["FusionPteridophyteTearsPower"].BaseValue, player.Creature, this);
-
-    protected override void OnUpgrade() => DynamicVars["FusionPteridophyteTearsPower"].UpgradeValueBy(1m);
-}
-
-/// <summary>打出或栽培清层回血。只有打出时才获得持续奖励。</summary>
-[RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionLooksLikeCalathea")]
-public sealed class LooksLikeCalathea : AncientPlaceholderArtCard
-{
-    public LooksLikeCalathea() : base(1, CardType.Power, CardRarity.Ancient, TargetType.Self) { }
-    protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
-    [
-        CultivateTips.Harvest, CultivateTips.Wither,
-        HoverTipFactory.FromPower<FusionTempStrengthPower>(),
-        HoverTipFactory.FromKeyword(ViewerCountKeyword.Value),
-        HoverTipFactory.FromKeyword(KaoziKeyword.Value),
-        HoverTipFactory.FromKeyword(AntiStompKeyword.Value)
-    ];
-
-    protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
-    {
-        var creature = play.Player.Creature;
-        if (creature.GetPower<FusionLooksLikeCalatheaPower>() is null)
-            await Apply<FusionLooksLikeCalatheaPower>(ctx, play, creature, 1m);
-        if (IsUpgraded && creature.GetPower<FusionLooksLikeCalatheaPower>() is { } power)
-            power.Enhanced = true;
-        await ClearAndReward(ctx, play.Player);
-    }
-
-    public override Task OnCultivated(PlayerChoiceContext ctx, Player player) => ClearAndReward(ctx, player);
-
-    private static async Task ClearAndReward(PlayerChoiceContext ctx, Player player)
-    {
-        int removed = await HypeSystem.ClearPolarity(ctx, player);
-        if (removed > 0)
-            await CreatureCmd.Heal(player.Creature, removed);
-    }
-
-    protected override void OnUpgrade() { }
-}
-
 /// <summary>工作量不饱和。栽培其余手牌和此牌的复制品，再抽2张。不能栽培时仍抽牌。升级后保留。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionUnderworked")]
 public sealed class Underworked : PlaceholderArtCard
@@ -226,73 +164,6 @@ public sealed class Emasculate : PlaceholderArtCard
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);
 }
 
-/// <summary>琵琶曲：2费-罕见-技能。枯萎1张牌以获得【15】（20）格挡。在本回合将你格挡掉的伤害反弹给攻击者。</summary>
-[RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionPipaMelody")]
-public sealed class PipaMelody : PlaceholderArtCard
-{
-    public PipaMelody() : base(2, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
-
-    public override bool GainsBlock => true;
-
-    protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
-    [
-        CultivateTips.WitherXTo,
-        CultivateTips.Cultivate,
-    ];
-
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(15m, ValueProp.Move)];
-
-    protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
-    {
-        if (await CultivateSystem.WitherExact(ctx, play.Player, 1))
-            await Block(ctx, play, DynamicVars.Block.BaseValue);
-
-        await Apply<FusionPipaMelodyPower>(ctx, play, play.Player.Creature, 1m);
-    }
-
-    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(5m);
-}
-
-/// <summary>雪梨骑士（“学历歧视”谐音）。随机攻击2（3）次，每层反踩额外攻击1次。每次基础伤害为反踩层数与栽培区牌数之和。</summary>
-[RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionDegreeSnob")]
-public sealed class DegreeSnob : PlaceholderArtCard
-{
-    public DegreeSnob() : base(2, CardType.Attack, CardRarity.Uncommon, TargetType.RandomEnemy) { }
-
-    public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { AntiStompKeyword.Value };
-
-    protected override IEnumerable<IHoverTip> CardSpecificHoverTips => [CultivateTips.Cultivate];
-
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-    [
-        new CalculationBaseVar(0m),
-        new ExtraDamageVar(1m),
-        new CalculatedDamageVar(ValueProp.Move)
-            .WithMultiplier((card, _) => card.Owner is { } player
-                ? HypeSystem.AntiStompStacks(player) + CultivateSystem.PileCount(player)
-                : 0),
-        new IntVar("Hits", 2m)
-    ];
-
-    protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
-    {
-        var state = play.Player.Creature.CombatState;
-        if (state is null)
-            return;
-
-        int hits = (int)DynamicVars["Hits"].BaseValue;
-        hits += HypeSystem.AntiStompStacks(play.Player);
-        await DamageCmd.Attack(DynamicVars.CalculatedDamage)
-            .WithHitCount(hits)
-            .FromCard(this, play)
-            .TargetingRandomOpponents(state)
-            .WithHitFx("vfx/vfx_attack_slash")
-            .Execute(ctx);
-    }
-
-    protected override void OnUpgrade() => DynamicVars["Hits"].UpgradeValueBy(1m);
-}
-
 /// <summary>得意的农村入：【1】（0）费-稀有-能力。每回合首次收获后栽培一张手牌。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionSmugVillager")]
 public sealed class SmugVillager : PlaceholderArtCard
@@ -355,9 +226,10 @@ public sealed class FusionDormantWhereIsEveryone : PlaceholderArtCard
 
 /// <summary>纪录片已报备：3费-普通-技能。打出后和下2回合开始时，获得【15】（19）点格挡。将一张红sc放入抽牌堆。</summary>
 
-public sealed class FusionDormantDocumentaryFiled : PlaceholderArtCard
+[RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionDocumentaryFiled")]
+public sealed class DocumentaryFiled : PlaceholderArtCard
 {
-    public FusionDormantDocumentaryFiled() : base(3, CardType.Skill, CardRarity.Common, TargetType.Self) { }
+    public DocumentaryFiled() : base(3, CardType.Skill, CardRarity.Common, TargetType.Self) { }
 
     public override bool GainsBlock => true;
 
@@ -408,6 +280,13 @@ public sealed class RedSuperChat : PlaceholderArtCard, IHypeCard
         CardKeyword.Unplayable,
         ViewerCountKeyword.Value
     };
+
+    public override Task AfterCardDrawn(PlayerChoiceContext choiceContext, CardModel card, bool fromHandDraw)
+    {
+        if (card == this)
+            HypeSystem.ConsumeViewer(Owner);
+        return Task.CompletedTask;
+    }
 }
 
 /// <summary>永久下放！：1费-普通-攻击。对所有敌人造成【8】（11）点伤害。选择栽培牌库中一张牌的剩余回合改为99。</summary>

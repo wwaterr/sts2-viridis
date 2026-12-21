@@ -1,4 +1,6 @@
 using MegaCrit.Sts2.Core.CardSelection;
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Combat.History.Entries;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -93,11 +95,11 @@ public sealed class NoGreenToday : PlaceholderArtCard
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2m);
 }
 
-/// <summary>林黛绿：0费-普通-技能。将两张【厕纸】（厕纸+）放入抽牌堆。自身获得2层虚弱。</summary>
-
-public sealed class FusionDormantLinDaiLv : PlaceholderArtCard
+/// <summary>林黛绿：0费-罕见-技能。将两张【厕纸】（厕纸+）放入抽牌堆。自身和所有敌人获得2层虚弱。</summary>
+[RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionLinDaiLv")]
+public sealed class LinDaiLv : PlaceholderArtCard
 {
-    public FusionDormantLinDaiLv() : base(0, CardType.Skill, CardRarity.Common, TargetType.Self) { }
+    public LinDaiLv() : base(0, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
 
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
     [
@@ -122,45 +124,36 @@ public sealed class FusionDormantLinDaiLv : PlaceholderArtCard
         }
 
         await Apply<WeakPower>(ctx, play, play.Player.Creature, 2m);
+        await ApplyAll<WeakPower>(ctx, play, 2m);
     }
 }
 
-/// <summary>奖励自己：0费-罕见-技能。只有在没有其余手牌时才能打出。抽【2】（3）张牌，获得【2】（3）能量，获得3层考子。消耗。</summary>
+/// <summary>奖励自己：0费-罕见-技能。将数张【歌回124】加入手牌直到手牌数达到3张。消耗。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionTreatYourself")]
-public sealed class TreatYourself : PlaceholderArtCard, IHypeCard
+public sealed class TreatYourself : PlaceholderArtCard
 {
     public TreatYourself() : base(0, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
 
-    public override IEnumerable<CardKeyword> CanonicalKeywords => new[]
-    {
-        CardKeyword.Exhaust,
-        KaoziKeyword.Value
-    };
-
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-    [
-        new CardsVar(2),
-        new EnergyVar(2),
-        new PowerVar<FusionKaoziPower>(3m)
-    ];
-
-    protected override bool IsPlayable =>
-        Owner?.PlayerCombatState?.Hand.Cards is { Count: 1 } hand && ReferenceEquals(hand[0], this);
-
-    protected override bool ShouldGlowGoldInternal => IsPlayable;
+    public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { CardKeyword.Exhaust };
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        await CardPileCmd.Draw(ctx, DynamicVars.Cards.BaseValue, play.Player);
-        await Energy(ctx, play, (int)DynamicVars.Energy.BaseValue);
-        await HypeSystem.GainKaozi(ctx, play.Player, (int)DynamicVars["FusionKaoziPower"].BaseValue, this);
+        var combat = play.Player.Creature.CombatState;
+        if (combat is null)
+            return;
+
+        int handCount = play.Player.PlayerCombatState?.Hand.Cards.Count ?? 0;
+        if (handCount >= 3)
+            return;
+
+        var cards = new List<CardModel>();
+        for (int i = handCount; i < 3; i++)
+            cards.Add(combat.CreateCard<HeavenlyMelody>(play.Player));
+
+        await CardPileCmd.AddGeneratedCardsToCombat(cards, PileType.Hand, play.Player);
     }
 
-    protected override void OnUpgrade()
-    {
-        DynamicVars.Cards.UpgradeValueBy(1m);
-        DynamicVars.Energy.UpgradeValueBy(1m);
-    }
+    protected override void OnUpgrade() => AddKeyword(CardKeyword.Retain);
 }
 
 /// <summary>头部大主播：1费-普通-技能。获得【5】（6）点格挡。获得【3】（4）层覆甲。</summary>
@@ -285,38 +278,6 @@ public sealed class Takeout : PlaceholderArtCard, IHypeCard
     }
 }
 
-/// <summary>她在和谁说话😰：1费-罕见-能力。每当回合结束前同接达到【8】（6），次回合开始时生长1并栽培1。</summary>
-[RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionWhoIsSheTalkingTo")]
-public sealed class WhoIsSheTalkingTo : PlaceholderArtCard, IHypeCard
-{
-    public WhoIsSheTalkingTo() : base(1, CardType.Power, CardRarity.Uncommon, TargetType.Self) { }
-
-    public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { ViewerCountKeyword.Value };
-
-    protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
-    [
-        CultivateTips.Grow,
-        CultivateTips.Cultivate,
-    ];
-
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new IntVar("Threshold", 8m)];
-
-    protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
-    {
-        var creature = play.Player.Creature;
-        var existing = creature.GetPower<FusionWhoIsSheTalkingToPower>();
-        if (existing is null)
-        {
-            await Apply<FusionWhoIsSheTalkingToPower>(ctx, play, creature, 1m);
-            existing = creature.GetPower<FusionWhoIsSheTalkingToPower>();
-        }
-
-        existing?.AddThreshold((int)DynamicVars["Threshold"].BaseValue);
-    }
-
-    protected override void OnUpgrade() => DynamicVars["Threshold"].UpgradeValueBy(-2m);
-}
-
 /// <summary>麦克风暴：2费-稀有-攻击。对所有敌人造成【9】（12）点伤害2次。手牌中每有一张状态牌，额外攻击一次并获得2考子。</summary>
 
 public sealed class FusionDormantMicStorm : PlaceholderArtCard
@@ -371,37 +332,46 @@ public sealed class FusionDormantPhoneIsSoFun : PlaceholderArtCard
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }
 
-/// <summary>红色钢镚：4费-稀有-攻击。对所有敌人造成【23】（28）点伤害。你每有2点考子，耗能减少1。</summary>
+/// <summary>红色钢镚：2费-稀有-攻击。对所有敌人造成十倍考子数的伤害，获得等量金币。打出后从牌组移除并消耗，升级后改为降级。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionRedCoin")]
 public sealed class RedCoin : PlaceholderArtCard
 {
-    public RedCoin() : base(4, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies) { }
+    public RedCoin() : base(2, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies) { }
 
-    public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { KaoziKeyword.Value };
-
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(23m, ValueProp.Move)];
-
-    public override bool TryModifyEnergyCostInCombat(CardModel card, decimal originalCost, out decimal modifiedCost)
+    public override IEnumerable<CardKeyword> CanonicalKeywords => new[]
     {
-        if (!ReferenceEquals(card, this) || Owner is null)
-        {
-            modifiedCost = originalCost;
-            return false;
-        }
-
-        int reduction = HypeSystem.KaoziStacks(Owner) / 2;
-        if (reduction <= 0)
-        {
-            modifiedCost = originalCost;
-            return false;
-        }
-
-        modifiedCost = Math.Max(0m, originalCost - reduction);
-        return true;
-    }
+        CardKeyword.Exhaust,
+        KaoziKeyword.Value
+    };
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
-        => await HitAll(ctx, play, DynamicVars.Damage.BaseValue);
+    {
+        var state = play.Player.Creature.CombatState;
+        if (state is null)
+            return;
 
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(5m);
+        var history = CombatManager.Instance.History;
+        var firstNewEntry = history.Entries.Count();
+
+        int kaozi = HypeSystem.KaoziStacks(play.Player);
+        if (kaozi > 0)
+            await HitAll(ctx, play, kaozi * 10m);
+
+        var damageDealt = history.Entries
+            .Skip(firstNewEntry)
+            .OfType<DamageReceivedEntry>()
+            .Where(e => e.HappenedThisTurn(state) && e.Dealer == play.Player.Creature && e.CardSource == this)
+            .Sum(e => e.Result.UnblockedDamage);
+
+        if (damageDealt > 0m)
+            await PlayerCmd.GainGold(FusionCoinStreamPower.GoldWithinRange(play.Player, damageDealt), play.Player);
+
+        if (DeckVersion is not { } deckCopy || deckCopy.Pile?.Type != PileType.Deck)
+            return;
+
+        if (IsUpgraded)
+            CardCmd.Downgrade(deckCopy);
+        else
+            await CardPileCmd.RemoveFromDeck(deckCopy, showPreview: false);
+    }
 }
