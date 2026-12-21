@@ -16,16 +16,34 @@ for k,o,size,h,_ in entries:
                 assert json.loads(assets[k])['atlas_data']
             else:
                 assert dep in assets or dep+'.import' in assets,dep
-texts={k:json.loads(d.decode('utf-8-sig')) for k,d in assets.items() if k.endswith('.json')}
+def read_json(path, data):
+    def unique(pairs):
+        obj={}
+        for key,value in pairs:
+            assert key not in obj, f'{path}: duplicate key {key}'
+            obj[key]=value
+        return obj
+    return json.loads(data.decode('utf-8-sig'),object_pairs_hook=unique)
+
+texts={k:read_json(k,d) for k,d in assets.items() if k.endswith('.json')}
 src='\n'.join(f.read_text(encoding='utf-8-sig') for f in (root/'src').rglob('*.cs'))
 assert not re.search(r'PolarityStance|StanceThreshold|MaxPolarityStacks|StanceKeyword|PolarityBarUI|OnStanceChanged|TryBlockCard|AntiStompVigor',src)
 for path,loc in texts.items():
     if '/localization/' in path:
         assert not re.search(r'黑听|黑子|姿态|串子|上限7|_STANCE\.|\bstances?\b|\b7 stacks\b',json.dumps(loc,ensure_ascii=False),re.I),path
+languages=[]
+for lang in ('zhs','eng'):
+    prefix=f'Viridis/localization/{lang}/'
+    languages.append({k[len(prefix):]:set(v) for k,v in texts.items() if k.startswith(prefix)})
+    assert texts[prefix+'card_keywords.json']['VIRIDIS_CULTIVATE_FUSION_PILE.empty'].strip()
+assert languages[0]==languages[1], 'Language files or translation keys differ'
+assert assets['Viridis/images/ui/energy_orb_icon.png'].startswith(b'\x89PNG\r\n\x1a\n')
 pool=texts['Viridis/data/card_pools.json']['pool2']
 assert len(pool)==len(set(pool))==113
 registered=re.findall(r'\[RegisterCard\(typeof\(\w+\), StableEntryStem = "Fusion(\w+)"\)\](?:\s*\[.*?\])*\s*public sealed class (\w+)',src)
 assert len(registered)==len(set(registered))==139,len(registered)
+missing=set(pool)-{stem for stem,_ in registered}
+assert not missing, f'Unknown cards in pool: {sorted(missing)}'
 rarities=collections.Counter()
 types=collections.Counter()
 for stem,name in registered:
@@ -36,6 +54,8 @@ for stem,name in registered:
         for field in ('title','description','smartDescription'):
             key='VIRIDIS_CARD_FUSION_'+snake.upper()+'.'+field
             assert key in table,key
+            if field=='title':
+                assert table[key].strip(),key
     assert assets['Viridis/images/cards/'+snake.lower()+'.ctex'].startswith(b'GST2')
     body=src.split('public sealed class '+name+' ',1)[1].split('\n}',1)[0]
     if name in pool and 'MultiplayerOnly' not in body:

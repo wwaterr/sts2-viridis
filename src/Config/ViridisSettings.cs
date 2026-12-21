@@ -11,7 +11,7 @@ public enum CardArtSet
     /// <summary>第一套：默认卡绘（assets/images/cards/）。</summary>
     Default = 0,
 
-    /// <summary>第二套：备用/自定义卡绘（assets/images/cards_alt/），缺图时自动回退第一套。</summary>
+    /// <summary>第二套：梗图卡绘（assets/images/cards_alt/），缺图时自动回退第一套。</summary>
     Alternate = 1,
 }
 
@@ -197,7 +197,7 @@ public static class ViridisSettings
                                     CardArtSet.Alternate => ModSettingsText.LocString(
                                         "card_keywords",
                                         "VIRIDIS_SETTINGS_FUSION_CARD_ART_SET.alternate",
-                                        "第二套（备用卡绘）"),
+                                        "第二套（梗图卡绘）"),
                                     _ => ModSettingsText.LocString(
                                         "card_keywords",
                                         "VIRIDIS_SETTINGS_FUSION_CARD_ART_SET.default",
@@ -206,7 +206,7 @@ public static class ViridisSettings
                                 description: ModSettingsText.LocString(
                                     "card_keywords",
                                     "VIRIDIS_SETTINGS_FUSION_CARD_ART_SET.description",
-                                    "选择游戏内展示的卡牌立绘套装。若某张牌尚未配置第二套卡绘，将自动回退显示第一套卡绘。"),
+                                    "选择卡绘套装。没有梗图卡绘的牌会自动显示第一套卡绘。"),
                                 presentation: ModSettingsChoicePresentation.Stepper);
                     })
                     .AddSection("gameplay", section =>
@@ -246,7 +246,7 @@ public static class ViridisSettings
                                 ModSettingsText.LocString(
                                     "card_keywords",
                                     "VIRIDIS_SETTINGS_FUSION_COMPENDIUM_ALL_SEEN.label",
-                                    "默认全遇见状态"),
+                                    "小松绿条目全部显示为已遇见"),
                                 compendiumAllSeenBinding,
                                 description: ModSettingsText.LocString(
                                     "card_keywords",

@@ -3,7 +3,7 @@
   "name": "小松绿 Viridis Demo",
   "author": "Viridis",
   "description": "小松绿单人版。栽培与收获，考子与反踩相互抵消。反踩在受到敌方攻击时获得同接。",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "has_pck": true,
   "has_dll": true,
   "affects_gameplay": true,
