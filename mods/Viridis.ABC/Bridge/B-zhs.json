@@ -1,0 +1,12 @@
+{
+  "card_keywords.json": {
+    "VIRIDIS_SETTINGS_ALT_PAGE_TITLE": "小松绿 B · 姿态",
+    "VIRIDIS_SETTINGS_ALT_COMPENDIUM_ALL_SEEN.description": "将 B 版的卡牌、遗物和药水显示为已遇见，不修改存档进度。"
+  },
+  "characters.json": {
+    "VIRIDIS_CHARACTER_ALT_VIRIDIS_CHARACTER.title": "小松绿 · B",
+    "VIRIDIS_CHARACTER_ALT_VIRIDIS_CHARACTER.description": "考子与反踩相互抵消。用考子栽培手牌，用反踩积蓄劲力。黑子姿态下受击能增加同接。",
+    "VIRIDIS_CHARACTER_ALT_VIRIDIS_CHARACTER.cardsModifierTitle": "小松绿 B",
+    "VIRIDIS_CHARACTER_ALT_VIRIDIS_CHARACTER.cardsModifierDescription": "以含有周表的 12 张牌开始。"
+  }
+}

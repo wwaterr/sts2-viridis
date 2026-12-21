@@ -1,0 +1,83 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="SpineSkeletonDataResource" path="res://Viridis/characters/viridis/selection/selection.tres" id="1"]
+[ext_resource type="Script" path="res://src/Core/Nodes/Animation/NSpineAutoPlayer.cs" id="2"]
+
+[sub_resource type="Shader" id="Shader_Sampling"]
+code = "
+shader_type canvas_item;
+render_mode unshaded;
+
+varying vec4 paint;
+varying vec2 at_pixel;
+
+void vertex(){
+    paint = COLOR;
+    at_pixel = VERTEX;
+}
+
+void fragment(){
+    vec2 here = UV / TEXTURE_PIXEL_SIZE;
+    if(at_pixel.x - here.x > 1500.0 && here.y < 32.0) {
+        // Lashes are geometry, not extra eye textures. Their two local UV
+        // channels contain the width and signed distance to the centre line.
+        float radius = max(0.0, here.x - 20.0);
+        float ordinate = abs(here.y - 18.0);
+        float width = max(0.4, 0.51 * fwidth(here.y));
+        float coverage = 1.0 - smoothstep(radius - width, radius + width, ordinate);
+        coverage *= clamp(2.0*radius, 0.0, 1.0);
+        vec3 ink = mix(vec3(0.216,0.133,0.098), vec3(0.359,0.198,0.134),
+                       smoothstep(0.0, radius + 0.05, ordinate));
+        COLOR = vec4(ink, coverage) * paint;
+    } else if(TEXTURE_PIXEL_SIZE.x < 0.00042 && length(fract(here) - vec2(0.5)) > 0.0008) {
+        // Keep TEXTURE local to fragment() for Godot's canvas and headless compilers.
+        vec2 point = here;
+        vec2 step_uv = TEXTURE_PIXEL_SIZE;
+        vec2 origin = floor(point - 0.5) + 0.5;
+        vec2 s = point - origin;
+        float k = 0.75;
+        vec2 w0 = -k * s * (s-1.0) * (s-1.0);
+        vec2 w1 = vec2(1.0) + s*s*((k-3.0) + (2.0-k)*s);
+        vec2 w2 = s*(k + s*((3.0-2.0*k) + (k-2.0)*s));
+        vec2 w3 = k*s*s*(s-1.0);
+        vec2 mid = w1 + w2;
+        vec2 p = (origin + w2/mid)*step_uv;
+        vec2 lo = (origin - 1.0)*step_uv;
+        vec2 hi = (origin + 2.0)*step_uv;
+
+        vec4 a = texture(TEXTURE, vec2(lo.x,lo.y))*w0.x;
+        vec4 b = texture(TEXTURE, vec2(lo.x,p.y))*w0.x;
+        vec4 c = texture(TEXTURE, vec2(lo.x,hi.y))*w0.x;
+        a += texture(TEXTURE, vec2(p.x,lo.y))*mid.x;
+        b += texture(TEXTURE, p)*mid.x;
+        c += texture(TEXTURE, vec2(p.x,hi.y))*mid.x;
+        a += texture(TEXTURE, vec2(hi.x,lo.y))*w3.x;
+        b += texture(TEXTURE, vec2(hi.x,p.y))*w3.x;
+        c += texture(TEXTURE, hi)*w3.x;
+        COLOR = (a*w0.y+b*mid.y+c*w3.y)*paint;
+    }
+}
+"
+
+[sub_resource type="ShaderMaterial" id="Material_Sampling"]
+shader = SubResource("Shader_Sampling")
+
+[node name="ViridisGreenhouse" type="Control"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -1280.0
+offset_top = -600.0
+offset_right = 1280.0
+offset_bottom = 600.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Greenhouse" type="SpineSprite" parent="."]
+skeleton_data_res = ExtResource("1")
+normal_material = SubResource("Material_Sampling")
+
+[node name="NSpineAutoPlayer" type="Node" parent="Greenhouse"]
+script = ExtResource("2")

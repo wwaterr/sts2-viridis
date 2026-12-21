@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+ <defs>
+  <radialGradient id="haze">
+   <stop offset="0" stop-color="#fff"/><stop offset=".36" stop-color="#fff" stop-opacity=".59"/>
+   <stop offset=".72" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="glint">
+   <stop offset="0" stop-color="#fff"/><stop offset=".27" stop-color="#fff" stop-opacity=".98"/>
+   <stop offset=".49" stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="amber" x1="0" x2=".22" y1="0" y2="1">
+   <stop offset="0" stop-color="#fff7bd"/><stop offset=".39" stop-color="#ffdc52"/>
+   <stop offset="1" stop-color="#ffa020"/>
+  </linearGradient>
+  <linearGradient id="fire" x1="0" x2=".2" y1="0" y2="1">
+   <stop offset="0" stop-color="#ff9455"/><stop offset=".33" stop-color="#ff4936"/>
+   <stop offset=".7" stop-color="#fb1641"/><stop offset="1" stop-color="#a9073d"/>
+  </linearGradient>
+  <linearGradient id="jade" x1="0" x2=".12" y1="0" y2="1">
+   <stop offset="0" stop-color="#c5ff96"/><stop offset=".28" stop-color="#67ffab"/>
+   <stop offset=".62" stop-color="#16dc88"/><stop offset="1" stop-color="#009e75"/>
+  </linearGradient>
+ </defs>
+ <!-- Row 0. White silhouettes receive the active palette in the particle pool. -->
+ <g transform="translate(0 0)">
+  <path fill="#eee" d="M6 74Q37 15 120 45Q84 103 6 74Z"/>
+  <path fill="#a2a2a2" d="M6 74Q60 72 120 45Q84 103 6 74"/>
+  <path fill="white" d="M6 74Q68 68 120 45Q80 72 6 74Z"/>
+ </g>
+ <g transform="translate(128 0)">
+  <circle cx="64" cy="64" r="59" fill="url(#glint)"/>
+  <circle cx="64" cy="64" r="18" fill="white"/>
+ </g>
+ <g transform="translate(256 0)">
+  <circle cx="64" cy="64" r="60" fill="url(#haze)" opacity=".48"/>
+  <path fill="#fff" d="M64 5C70 51 73 57 117 64C73 70 70 77 64 123C58 77 55 70 11 64C55 57 58 51 64 5"/>
+ </g>
+ <g transform="translate(384 0)">
+  <circle cx="64" cy="64" r="62" fill="url(#haze)"/>
+ </g>
+ <!-- Row 1. Single quaver, two connected notes, outward sound waves and a light ring. -->
+ <g transform="translate(0 128)" stroke-linejoin="round">
+  <circle cx="64" cy="64" r="62" fill="url(#haze)" opacity=".27"/>
+  <path fill="url(#amber)" stroke="#a75316" stroke-width="6" d="M57 13L74 10C79 27 114 32 104 58Q100 67 89 70Q94 53 73 47L73 90C71 115 20 127 16 102C12 83 39 70 57 77Z"/>
+  <path fill="#ffface" d="M56 13L74 10Q82 23 99 34L66 23L65 79L56 77Z"/>
+  <path fill="#ffface" d="M20 99C17 89 44 72 55 81Q29 89 20 99Z"/>
+ </g>
+ <g transform="translate(128 128)" stroke-linejoin="round">
+  <circle cx="64" cy="64" r="62" fill="url(#haze)" opacity=".33"/>
+  <path fill="url(#amber)" stroke="#ad581c" stroke-width="5" d="M38 29L109 11L109 82C107 105 70 111 68 91C66 77 86 71 96 72L96 43L53 54L53 95C48 121 11 122 10 103C9 90 25 83 38 85Z"/>
+  <path fill="#fff6bb" d="M38 29L109 11L109 21L38 38Z M13 102Q18 85 39 89Z M71 91Q73 77 94 77Z"/>
+ </g>
+ <g transform="translate(256 128)" fill="#fff">
+  <path d="M30 24Q83 64 30 104Q53 63 30 24Z"/>
+  <path d="M53 12Q124 64 53 116Q99 64 53 12Z"/>
+ </g>
+ <g transform="translate(384 128)">
+  <circle cx="64" cy="64" r="42" fill="none" stroke="white" stroke-width="11"/>
+  <circle cx="49" cy="42" r="9" fill="#fff"/>
+ </g>
+ <!-- Row 2. Lightning silhouette, glowing splinter, forked crackle and a narrow slash. -->
+ <g transform="translate(0 256)" stroke-linejoin="round">
+  <path fill="#520e27" stroke="#520e27" stroke-width="7" d="M53 11L105 10L76 51L105 49L27 118L48 75L20 80Z"/>
+  <path fill="url(#fire)" stroke="#ff5545" stroke-width="5" d="M54 10L106 9L75 49L106 45L26 117L49 71L21 76Z"/>
+  <path fill="#fff0ae" d="M57 10L84 10L53 60L83 55L26 117L56 65L30 69Z"/>
+  <path fill="#fffde2" d="M57 10L69 10L34 67Z"/>
+ </g>
+ <g transform="translate(128 256)">
+  <path fill="url(#fire)" stroke="#e31942" stroke-width="5" d="M74 8L88 52L49 118L37 78Z"/>
+  <path fill="#ffcc78" d="M74 8L66 60L49 118L37 78Z"/>
+ </g>
+ <g transform="translate(256 256)">
+  <path fill="#7b0c34" opacity=".7" d="M5 86L35 45L40 57L66 32L77 49L119 30L83 62L83 74L69 63L47 80L41 74Z"/>
+  <path fill="#ff2f4b" d="M4 89L33 43L38 54L66 25L76 44L123 23L82 60L103 78L77 67L70 56L44 75L39 69Z"/>
+  <path fill="#ffb162" d="M4 89L34 53L38 62L67 32L74 51L123 23L73 56L67 41L41 69L34 60Z"/>
+  <path fill="#ff4d49" d="M91 44L103 47L112 67L101 53L87 53Z"/>
+ </g>
+ <g transform="translate(384 256)">
+  <path fill="#eee" d="M56 8L69 17L77 119L61 75Z"/>
+  <path fill="#fff" d="M56 8L63 15L77 119L61 75Z"/>
+ </g>
+ <!-- Row 3. Heart, open heart, striped prayer leaf and the swept edge of a ribbon. -->
+ <g transform="translate(0 384)" stroke-linejoin="round">
+  <path fill="#004739" stroke="#004739" stroke-width="8" d="M64 111C49 98 11 75 12 45C13 18 46 7 64 33C82 7 115 18 116 45C117 75 79 98 64 111Z"/>
+  <path fill="url(#jade)" stroke="#70ffd0" stroke-width="5" d="M64 107C48 95 10 71 12 42C14 14 47 10 64 32C81 10 114 14 116 42C118 71 80 95 64 107Z"/>
+  <path fill="#f3ffd5" d="M21 53Q17 20 47 26Q24 35 21 53Z"/>
+  <path fill="#008262" opacity=".62" d="M112 42Q105 73 64 95L48 88L64 106Q109 74 112 42Z"/>
+ </g>
+ <g transform="translate(128 384)">
+  <path stroke="#fff" fill="none" stroke-width="14" stroke-linejoin="round" d="M64 106C48 92 17 71 17 44C17 18 45 15 64 39C83 15 111 18 111 44C111 71 80 92 64 106Z"/>
+ </g>
+ <g transform="translate(256 384)">
+  <path fill="#888" d="M6 67C17 32 47 9 81 26Q101 35 122 49C108 96 38 120 6 67Z"/>
+  <path fill="#eee" d="M6 67C17 32 47 9 81 26Q101 35 122 49C85 43 48 60 6 67Z"/>
+  <path fill="#666" d="M40 33L53 59L27 42L23 47L55 65L77 29L61 55L60 22L54 24L57 57L46 30Z"/>
+  <path fill="#fff" d="M6 67Q64 43 122 49Q68 52 6 71Z M22 64L43 85L61 89L34 63Z M54 60L79 88L90 83L62 58Z M80 55L100 75L106 68L88 53Z"/>
+ </g>
+ <g transform="translate(384 384)">
+  <path fill="#fff" d="M6 85Q48 8 121 65Q55 31 6 85Z"/>
+  <path fill="#fff" opacity=".48" d="M9 91Q44 46 96 60Q55 55 9 91Z"/>
+ </g>
+</svg>

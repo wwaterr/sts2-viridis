@@ -9,3 +9,12 @@
 *.sqlite binary
 *.ctex  binary
 *.skel  binary
+
+# Keep the ABC compiler inputs and packaged text identical on all platforms.
+mods/Viridis.ABC/**/*.cs text eol=lf
+mods/Viridis.ABC/**/*.svg text eol=lf
+mods/Viridis.ABC/*.txt text eol=lf
+mods/Viridis.ABC/*.json text eol=lf
+mods/Viridis.C/**/*.cs text eol=lf
+dist/Viridis/README.txt text eol=lf
+dist/Viridis/Viridis.json text eol=lf

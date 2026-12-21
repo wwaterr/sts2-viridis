@@ -1,0 +1,12 @@
+{
+  "card_keywords.json": {
+    "VIRIDIS_SETTINGS_ALT_PAGE_TITLE": "Viridis B · Stances",
+    "VIRIDIS_SETTINGS_ALT_COMPENDIUM_ALL_SEEN.description": "Show B cards, relics and potions as seen without changing save progress."
+  },
+  "characters.json": {
+    "VIRIDIS_CHARACTER_ALT_VIRIDIS_CHARACTER.title": "Viridis · B",
+    "VIRIDIS_CHARACTER_ALT_VIRIDIS_CHARACTER.description": "Kaozi and Anti-Stomp cancel out. Cultivate with Kaozi and gain Vigor from Anti-Stomp. Taking hits in Hater stance earns viewers.",
+    "VIRIDIS_CHARACTER_ALT_VIRIDIS_CHARACTER.cardsModifierTitle": "Viridis B",
+    "VIRIDIS_CHARACTER_ALT_VIRIDIS_CHARACTER.cardsModifierDescription": "Start with 12 cards including Weekly Schedule."
+  }
+}

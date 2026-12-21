@@ -1,0 +1,1 @@
+{"source_path":"res://Viridis/characters/viridis/selection/selection.atlas","atlas_data":"../character_select_bg.png\nsize:2560,1200\nfilter:Linear,Linear\npma:false\nportrait\nbounds:0,0,2560,1200\n\ngreenhouse.png\nsize:1832,859\nfilter:Linear,Linear\npma:false\ngarden\nbounds:0,0,1832,859\n","normal_texture_prefix":"n","specular_texture_prefix":"s"}
