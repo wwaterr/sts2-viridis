@@ -1,9 +1,14 @@
 """Verify the installed solo pack, including the card IDs and both languages."""
 from pathlib import Path
 from pck_verify import read_pck
-import re, sys, hashlib, json, collections
+import argparse, re, hashlib, json, collections
+import xml.etree.ElementTree as ET
 root=Path(__file__).resolve().parents[1]
-folder=Path(sys.argv[1]) if len(sys.argv)>1 else root/'dist/Viridis'
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('folder',type=Path,nargs='?',default=root/'dist/Viridis')
+parser.add_argument('--assets-only',action='store_true',help='Verify the packed assets without a local DLL build')
+args=parser.parse_args()
+folder=args.folder
 start,end,entries,buf=read_pck(folder/'Viridis.pck')
 assets={'Viridis/'+f.relative_to(root/'assets').as_posix():f.read_bytes() for f in (root/'assets').rglob('*') if f.is_file()}
 assert len(entries)==len(assets)==len(set(t[0] for t in entries))
@@ -66,7 +71,13 @@ for stem,name in registered:
 assert rarities=={'Common':21,'Uncommon':39,'Rare':24},rarities
 assert types=={'Attack':28,'Skill':41,'Power':15},types
 assert not set(pool)&{'ViewerVigorOption','ViewerBlockOption'}
-assert (folder/'Viridis.dll').read_bytes()==(root/'bin/Release/net9.0/Viridis.dll').read_bytes()
-for key in ('Viridis.json','README.txt'):
-    assert (folder/key).read_bytes()==(root/key).read_bytes()
-print('PASS',len(entries),'assets,',len(registered),'IDs including 2 UI choices, 84 rewards',rarities,types)
+version=read_json('Viridis.json',(root/'Viridis.json').read_bytes())['version']
+assert version==ET.parse(root/'Viridis.csproj').findtext('./PropertyGroup/Version'), 'Project and manifest versions differ'
+for doc in ('README.md','README.txt','CHANGELOG.md'):
+    intro=(root/doc).read_text(encoding='utf-8-sig').splitlines()[:5]
+    assert any(version in line for line in intro), f'{doc}: missing current version {version} in introduction'
+if not args.assets_only:
+    assert (folder/'Viridis.dll').read_bytes()==(root/'bin/Release/net9.0/Viridis.dll').read_bytes()
+    for key in ('Viridis.json','README.txt'):
+        assert (folder/key).read_bytes()==(root/key).read_bytes()
+print('PASS', 'assets-only' if args.assets_only else 'full',version,len(entries),'assets,',len(registered),'IDs including 2 UI choices, 84 rewards',rarities,types)

@@ -7,8 +7,7 @@
     <EnableDefaultItems>false</EnableDefaultItems>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <DebugType>none</DebugType>
-    <!-- The distributable is tracked by git. Avoid baking the parent commit
-         into all four assemblies when building a release or a source archive. -->
+    <!-- Keep the informational version independent of the local Git checkout. -->
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
     <AssemblyName>Viridis</AssemblyName>

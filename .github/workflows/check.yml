@@ -1,0 +1,36 @@
+name: check
+
+on:
+  push:
+    branches: [main, solo]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: 单版资源与战斗模拟
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+      - name: 打包并核对资源、双语文本和牌池
+        run: |
+          python -B -X utf8 tools/pck_pack.py dist/Viridis/Viridis.pck Viridis assets
+          python -B -X utf8 tools/verify_solo.py --assets-only
+      - name: 运行战斗与设置模拟
+        run: python -B -X utf8 tests/solo_checks.py

@@ -1,48 +1,77 @@
-# 小松绿单版工程
+# 小松绿开发说明
 
-本工程以独立 Demo 0.6.1 为基线。卡牌逻辑来自 ABC 分支的 C 版与共享表现代码，合入 5bd1221 的修复。角色注册、配置和资源按已安装 Demo 对齐，保留 Fusion ID 与 demo_settings.json。首轮构建的 298 个资源文件重打包后与 Demo 逐字节一致。
+[玩家说明](README.md) · [版本记录](CHANGELOG.md) · [玩法手册](design/栽培机制Spec.md) · [图片规范](design/IMAGE_ASSETS.md)
 
-## 本地开发
+本项目构建一个名为 `Viridis` 的模组。主支从单版 0.6.1 Demo 演进而来，使用 `Fusion` 稳定 ID。主支切换至 0.6.6 时与 `solo` 内容一致。以下命令从仓库根目录执行。
 
-使用 .NET 9、Python 3.10+ 和 PowerShell 7。设置 STS2_DATA_DIR 为含 sts2.dll 的目录，STS2_RITSULIB_DIR 为 RitsuLib 工坊目录，STS2_DOTNET 可指定 dotnet.exe。0.115.0 游戏搭配 RitsuLib 0.6.24 时选用 0.114.0 兼容层。
+## 本地构建
 
-1. 在工程根目录执行 ./build.ps1。输出在 dist/Viridis。脚本校验 PCK、类型注册、双语文本、场景引用和奖励池。
-2. 执行 python -B -X utf8 tests/solo_checks.py。用实际源码中的层数和事件处理方法搭配游戏替身测试，需另行实机验证。
-3. 游戏退出后仅用 dist/Viridis 的四项更新游戏 mods/Viridis。执行 python -B -X utf8 tools/verify_solo.py "游戏目录/mods/Viridis" 逐项复核。
+准备 PowerShell 7、.NET 9 SDK 和 Python 3.10 或更新版本。请确认 `dotnet --list-sdks` 中有 9.0 SDK，且 `python --version` 可用。项目使用 [global.json](global.json) 选择 SDK。
 
-## 0.6.6
+需要本机游戏和 RitsuLib 的程序集。以下为 Windows 默认 Steam 库示例，按实际位置调整两个路径。游戏数据目录应含 `sts2.dll`、`GodotSharp.dll` 和 `0Harmony.dll`，RitsuLib 根目录应含 `compat` 与 `shared`。
 
-- 得意的农村入与养啥死啥的卡面和能力描述使用 energyIcons。养啥死啥用 EnergyVar 同步显示和叠层值，得意的农村入仅有升级层时显示第二次收益。
-- 落叶层 2 费 9/13 格挡，花芽分化每段 4/6。树脂！！！先造成 20/25 伤害，再按反踩层数给双方活力。击杀时仍给自己，不消耗反踩。
-- 制作卡图可查原双版工程 design/IMAGE_ASSETS.md 和 design/卡面提示词.txt，注意按当前卡牌 ID 核对旧名称。单版默认卡图目录 assets/images/cards，横图 500×380，先古竖图 832×1248。
+```powershell
+$steamApps = 'C:\Program Files (x86)\Steam\steamapps'
+$game = Join-Path $steamApps 'common\Slay the Spire 2'
+$env:STS2_DATA_DIR = Join-Path $game 'data_sts2_windows_x86_64'
+$env:STS2_RITSULIB_DIR = Join-Path $steamApps 'workshop\content\2868840\3747602295'
+./build.ps1
+python -B -X utf8 tests/solo_checks.py
+```
 
-## 0.6.5
+本版使用游戏 0.115.0 和 RitsuLib 0.6.24 的 `compat/0.114.0` 目录构建。兼容层目录名与游戏版本号可以不同。其他安装环境可用 `./build.ps1 -RitsuLibTarget '目录名'` 指定已安装的兼容层。若 dotnet 不在 PATH，可把 `STS2_DOTNET` 设为 dotnet 可执行文件的完整路径。
 
-- 介壳虫退出注册和奖励池，旧代码、卡绘和双语词条在本地 archive/retired-C/scale_insect。顶芽改普通，工作量不饱和改罕见。现在共 138 个注册项，名单 111 项，单人常规奖励 84 张（攻击 28、技能 41、能力 15）。
-- 工作量不饱和先栽培自身再处理打出时手牌，最后结束回合。得意的农村入每回合首张收获按所有层数回能，第二张仅按升级层数回能。老农形态在回合开始调用生长并收获一次，结束时按基础倒计时推进。
-- 农科院的天才按生长结算后的累计收获给力量，纪录片已报备格挡改为 16/20，人怎么这么坏移除格挡与反踩。去雄仅改名，上山岗仅改文案。实机需检查栽培打出区本牌时的动画、回合交接、满手收获与回能。
+[构建脚本](build.ps1) 编译 Release DLL，将 [assets](assets/) 打包为单个 PCK，再复制清单和安装说明。输出位于 `dist/Viridis/`。脚本不向游戏目录写入文件。
 
-## 0.6.4
+### 安装与核验
 
-- 保留 e1cd666 至 a530730 的卡库调整。当前注册 139 项，含 2 个选项。牌池名单 112 项，单人常规奖励 85 张（攻击 29、技能 41、能力 15）。旧版对照表基于 4ae7792，不能作为现版缺牌清单。
-- 图鉴原按钮只修改进程内变量。现在使用 RitsuLib 的全局设置绑定，将 CompendiumMode 写入 demo_settings.json。缺少字段时默认全部显示，兼容旧 CompendiumAllSeen 开关。隔离乐曲显示仍由单独开关控制。
-- 模拟检查覆盖配置迁移、三种模式序列化与重读、图鉴列表和卡面范围。实机复核时切换模式，重开图鉴，再退出游戏重进确认设置。不要修改玩家发现记录。
+退出游戏并移走旧版模组目录后，使用同一 PowerShell 会话执行以下命令。
 
-## 0.6.3
+```powershell
+$target = Join-Path $game 'mods\Viridis'
+New-Item -ItemType Directory -Path $target -Force | Out-Null
+foreach ($name in 'Viridis.dll', 'Viridis.pck', 'Viridis.json', 'README.txt') {
+    Copy-Item -LiteralPath (Join-Path 'dist/Viridis' $name) -Destination $target -Force
+}
+python -B -X utf8 tools/verify_solo.py "$target"
+```
 
-对照 2026-12-21 的 GitHub main 3e56fce，近十天作者 279G 的提交共 19 条。跳过卡绘替换。以下改动仅应用于独立单版。
+校验工具逐项比对资源、引用、卡牌注册、双语键、单人奖励池、DLL、清单和安装说明。验证已安装目录前，先用同一份源码完成本地构建。分发时只打包这四个文件，保留顶层 `Viridis/` 文件夹。
 
-- 移植 90c1bff、0c53934、09c34d6 的抽屉缩放、标题、左边框、先古渐变框和结束隐藏。保留 Fusion 能力、空区文本及独立版占位图。先隐藏并排队释放，再清理悬浮提示。
-- 恢复主版能量球的叶片贴图加载，限定小松绿场景。参照 3d17eac、77312b5 明确设置文本，保留现版命名和配置键。
-- 参照 a2c85de 补查 JSON 重复键、双语键一致性、标题、空区文本、能量图标和未注册牌池项。未引入双版工作台、版本选择器、旧姿态或 B 版牌池限制。
-- e54155f 的战斗随机流、收获失败份额重试和开局遗物处理已有实现。养术高超、第二套卡绘回退及小松绿专属百科开关保持现状。
-- 卡池修正（2026-12-22）：厕纸改为 Token 并移出奖励池，默认卡绘换回旧尖塔画风，梗图移入第二套卡绘；移除体操服蛤蟆、女仆装蟑螂，卡图移入 archive 备用库；恢复播种、光合作用、松脂。`NoGreenToday` 保留现状，仍可生成厕纸。
-- 实机重点检查开合抽屉、先古牌、战斗结束时提示清理和能量球。原版 36 张未注册牌中有 24 张保留休眠类，另有 2 个旧操作选项。恢复旧牌前应核对机制依赖与卡绘复用。
+## 无游戏环境的检查
 
-## 0.6.2
+自动检查可以在不安装游戏的环境中执行。资源检查只需要 Python，最后一项模拟测试还需要 .NET 9 SDK。
 
-- 移除旧姿态、进度条、串子和所有姿态公共奖励。考子与反踩逐层抵消，不设模组层数上限，保留引擎原生数值边界。考子回合开始按层数获得同接再减一，反踩每次敌方攻击逐段获得一点同接，完全格挡有效，回合开始减一。
-- 开播！删除翻倍。对抗只给本回合力量。不要叶绿素了😭选择转格挡或活力，升级额外三点。为选择界面增加两个隐藏 Token，复用旧 A 版树皮和枼绿素爆发的图，原 137 个 ID 不变。
-- 得意的农村入仅首次成功收获后触发，按能力层数栽培。竹芋打出或栽培清层回血，仅打出后持续生效。首次收获、首次枯萎独立按玩家回合计数。重复打出不重置次数，升级版覆盖为较高奖励。
-- 回归重点包括旧局兼容、无同接和已升级的兑换、反踩全挡多段、上山岗超过 7 层、红色钢镚动态费用、绝泪之物定向竹芋、老农额外产物、手牌为空或满手、同回合多份收获、雪梨骑士高反踩多段表现。
-- archive/index.html 与 archive/index.csv 是本地暂存库。art_source 为原始素材，packed 为从旧 ABC 包取出的资源，assets 为旧工程资源。以 SHA-256 去重后保留各条原始路径。retired-C 单列本次退役文件。库不纳入构建或版本提交。
+```powershell
+python -B -X utf8 tools/pck_pack.py dist/Viridis/Viridis.pck Viridis assets
+python -B -X utf8 tools/verify_solo.py --assets-only
+python -B -X utf8 tests/solo_checks.py
+```
+
+`--assets-only` 会跳过对本地 Release DLL 和分发目录副本的比对。模拟测试将部分生产代码与游戏替身一起编译，覆盖图鉴设置、考子和反踩、回能、栽培时序及树脂活力。完整模组的加载、动画和存档仍需游戏内验证。
+
+## 代码导航
+
+| 任务 | 文件或目录 |
+| --- | --- |
+| 注册、角色与初始遗物 | [ModEntry.cs](src/ModEntry.cs) · [角色](src/Characters/ViridisCharacter.cs) · [遗物](src/Relics/) |
+| 牌面数值、打出与升级 | [Cards](src/Cards/) · [Powers](src/Powers/) |
+| 栽培、收获与倒计时 | [CultivateSystem.cs](src/Cultivate/CultivateSystem.cs) · [CultivateFieldPower.cs](src/Cultivate/CultivateFieldPower.cs) |
+| 同接、考子和反踩 | [Hype](src/Hype/) · [事件补丁](src/Patches/HypePatches.cs) |
+| 卡池与文本 | [名单](assets/data/card_pools.json) · [简中](assets/localization/zhs/) · [英文](assets/localization/eng/) |
+| 卡绘和图鉴 | [设置](src/Config/ViridisSettings.cs) · [图鉴补丁](src/Patches/CompendiumAllSeenPatch.cs) · [图片规范](design/IMAGE_ASSETS.md) |
+
+## 维护要点
+
+- 先按中文标题找到文本键和注册类。改名保留稳定 ID，数值、升级、关键词、悬浮提示和两种语言的普通及智能描述一起检查。
+- 0.6.6 注册了 138 个卡牌 ID，含 2 个界面选择项。`pool2` 名单有 111 项。按名单、单人限制及普通、罕见、稀有三档筛选，常规奖励共 84 张。三种统计口径不可互换。新增或移出卡牌时复核 [校验脚本](tools/verify_solo.py) 中的预期值。
+- 图鉴偏好通过 RitsuLib 保存到 `demo_settings.json`。缺少新字段时兼容旧开关。升级时保留用户设置，避免覆盖发现进度。
+- 版本当前固定为 **0.6.6**。日常修改、构建、提交和推送均沿用现有版本。仅在项目维护者明确要求升版时，同步更新 [模组清单](Viridis.json)、[程序集版本](Viridis.csproj)、首页、安装说明和更新记录。
+- 编译产物、素材暂存库、游戏程序集、本地配置与日志不入库。旧工作台和双版构建命令仅适用于[历史工程](https://github.com/wwaterr/sts2-viridis/tree/3e56fcec97554c3fc02d315a96214d3423830423)。
+
+## 实机复核
+
+1. 确认角色注册、首回合手套、能量球和栽培区开合正常，战斗结束时抽屉立即隐藏。
+2. 检查普通、永久与先古栽培，覆盖满手、额外收获、连续生长以及「工作量不饱和」栽培自身后结束回合。
+3. 检查完全格挡多段攻击、体力流失、两种层数抵消，以及「树脂！！！」击杀与未击杀两种情况。
+4. 检查能量图标、图鉴重新打开及重启后的显示模式、梗图回退和隔离乐曲开关。
