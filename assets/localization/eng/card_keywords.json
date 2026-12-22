@@ -49,5 +49,8 @@
   "VIRIDIS_SETTINGS_FUSION_COMPENDIUM_SHOW_ISOLATED_SONGS.description": "Special toggle: when enabled, shows the 18 isolated Song cards in the Card Library; when disabled, they are hidden from the Compendium (the Song Gacha event always has a 0% spawn rate).",
   "VIRIDIS_CARD_FUSION_ANNOTATION.template": "{Text}",
   "VIRIDIS_SETTINGS_FUSION_GAMEPLAY_SECTION.title": "Gameplay",
-  "VIRIDIS_SETTINGS_FUSION_GAMEPLAY_SECTION.description": "Cultivation and gameplay settings."
+  "VIRIDIS_SETTINGS_FUSION_GAMEPLAY_SECTION.description": "Cultivation and gameplay settings.",
+  "VIRIDIS_SETTINGS_STREAMER_SECTION.title": "Streaming",
+  "VIRIDIS_SETTINGS_STREAMER_MODE.label": "Streamer Mode",
+  "VIRIDIS_SETTINGS_STREAMER_MODE.description": "If you stream, please, please, please, please do not turn this mode off. Doing so could have serious consequences."
 }

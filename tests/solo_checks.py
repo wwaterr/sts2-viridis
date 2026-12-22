@@ -1,5 +1,5 @@
 """Compile the production turn, stack and damage handlers against small deterministic game doubles."""
-import os, re, subprocess, tempfile
+import json, os, re, subprocess, tempfile
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 def source(file):
@@ -13,14 +13,38 @@ def body(file,name):
     return text[i:text.index('\n}',i)+2]
 script=r'''
 [Flags] enum ValueProp { Unblockable=2, Unpowered=4, Move=8, IsAoe=64 }
-record LocString(string File, string Key);
+record LocString(string File, string Key) {
+    public string GetFormattedText()=>TitleData.Text[Key];
+}
+static class TitleData {
+    public static readonly Dictionary<string,string> Text =
+        System.Text.Json.JsonSerializer.Deserialize<Dictionary<string,string>>(System.IO.File.ReadAllText("cards.json"))!;
+}
+record TitleId(string Entry);
+class TitleBase(string key) {
+    public TitleId Id=new(key);
+    public bool IsUpgraded;
+    public virtual string Title=>TitleData.Text[Id.Entry+".title"]+(IsUpgraded?"+":"");
+}
+class MountainHedge():CultivateCard("VIRIDIS_CARD_FUSION_MOUNTAIN_HEDGE") {}
+class Mabaoer():CultivateCard("VIRIDIS_CARD_FUSION_MABAOER") {}
+class ModEntry { public const string ModId="Viridis"; }
+class ModDataStore {
+    public static ViridisConfigData? Data;
+    public static ModDataStore For(string id)=>new();
+    public T Get<T>(string key)=>(T)(object)(Data??throw new InvalidOperationException());
+}
 class PlayerChoiceContext {}
 record ModelId(int Number);
 class CardModel { public State? Pile {get;set;} public ModelId Id=new(1); public bool Owned=true; }
 enum ModelVisibility { NotSeen, Visible }
 static class ModelDb { public static CardModel[] AllCards = [new(),new(){Id=new(2),Owned=false}]; }
 static class CompendiumScope { public static bool IsViridis(CardModel c)=>c.Owned; }
-static class ViridisSettings { public static CompendiumDebugMode CompendiumMode; }
+static partial class ViridisSettings {
+    public static CompendiumDebugMode CompendiumMode;
+    public static bool _initialized;
+    const string DataKey="test";
+}
 class RedSuperChat : CardModel {}
 class Planting { public bool Permanent; public int TurnsLeft; }
 class State {
@@ -125,6 +149,8 @@ script+='class Underworked:CardModel{\n'+span(body('Cards/ReworkCards2.cs','Unde
 script+='class Field:Power{public List<Planting> Pending=new();\n'+span(source('Cultivate/CultivateFieldPower.cs'),'    public override Task BeforeSideTurnEndVeryEarly','    /// <summary>永久栽培牌').replace('public override','public')+'\n}\n'
 settings=source('Config/ViridisSettings.cs')
 script+=span(settings,'public enum CardArtSet','public static class ViridisSettings')
+script+='static partial class ViridisSettings {\n'+span(settings,'    public static bool StreamerMode','    public static CardArtSet CurrentCardArtSet')+'}\n'
+script+='class CultivateCard(string key):TitleBase(key){\n'+span(source('Cards/CultivateCard.cs'),'    public override string Title','    // 手动打出')+'}\n'
 grid=span(source('Patches/CompendiumAllSeenPatch.cs'),'public static class CompendiumCardLibraryAllSeenPatch','/// <summary>')
 script+='\n'.join(line for line in grid.replace('public static class','static class').splitlines() if not line.strip().startswith('[Harmony'))
 script+=r'''
@@ -135,6 +161,23 @@ class Check {
         static ViridisConfigData Read(string json) =>
             System.Text.Json.JsonSerializer.Deserialize<ViridisConfigData>(json)!;
         var old=Read("""{"CardArtSet":1,"AllowMultiplayerCardsInCultivate":true,"ShowIsolatedSongCardsInLibrary":true}""");
+        var hedge=new MountainHedge();var melon=new Mabaoer();
+        void Name(TitleBase card,string expected)=>Eq(card.Title==expected?1:0,1,expected);
+        ModDataStore.Data=new ViridisConfigData{StreamerMode=false};
+        Name(hedge,"山绿篱");
+        ViridisSettings._initialized=true;ModDataStore.Data=null;
+        Name(melon,"马瓟儿");
+        ModDataStore.Data=Read("{}");Name(hedge,"山绿篱");Name(melon,"马瓟儿");
+        ModDataStore.Data=old;Name(hedge,"山绿篱");Name(melon,"马瓟儿");
+        old.StreamerMode=false;
+        ModDataStore.Data=Read(System.Text.Json.JsonSerializer.Serialize(old));
+        Name(hedge,"长叶冻绿");Name(melon,"老鼠拉冬瓜");
+        Name(new CultivateCard("VIRIDIS_CARD_FUSION_RESIN_SHELL"),"树脂！！！");
+        hedge.IsUpgraded=melon.IsUpgraded=true;
+        Name(hedge,"长叶冻绿+");Name(melon,"老鼠拉冬瓜+");
+        old.StreamerMode=true;
+        ModDataStore.Data=Read(System.Text.Json.JsonSerializer.Serialize(old));
+        Name(hedge,"山绿篱+");Name(melon,"马瓟儿+");
         Eq((int)old.CompendiumMode,1,"button-only settings default to visible");
         Eq((int)Read("""{"CompendiumAllSeen":false}""").CompendiumMode,0,"legacy progress");
         Eq((int)Read("""{"CompendiumAllSeen":true}""").CompendiumMode,1,"legacy visible");
@@ -229,6 +272,10 @@ class Check {
 '''
 with tempfile.TemporaryDirectory() as folder:
     d=Path(folder)
+    loc=root/'assets/localization/zhs'
+    labels=json.loads((loc/'card_keywords.json').read_text(encoding='utf-8-sig'))
+    assert labels['VIRIDIS_SETTINGS_STREAMER_MODE.description']=='假如你是主播，千万千万千万千万不要关闭该模式，否则可能造成严重后果。'
+    (d/'cards.json').write_bytes((loc/'cards.json').read_bytes())
     (d/'Check.csproj').write_text('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net9.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><OutputType>Exe</OutputType><Nullable>enable</Nullable><NuGetAudit>false</NuGetAudit></PropertyGroup></Project>')
     (d/'Program.cs').write_text(script,encoding='utf-8')
     subprocess.run([os.getenv('STS2_DOTNET','dotnet'),'run','--project',str(d/'Check.csproj')],cwd=d,check=True)

@@ -10,6 +10,8 @@ using STS2RitsuLib.Scaffolding.Content;
 using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Interop.AutoRegistration;
 using Viridis.Characters;
+using Viridis.Config;
+using MegaCrit.Sts2.Core.Localization;
 using Viridis.Pools;
 using Viridis.Cultivate;
 
@@ -18,6 +20,19 @@ namespace Viridis.Cards;
 /// <summary>小松绿卡牌基类：封装伤害 / 格挡 / 库数。</summary>
 public abstract class CultivateCard : ModCardTemplate
 {
+    // 仅改变显示文字，原始标题与卡牌 ID 保持不变。
+    public override string Title
+    {
+        get
+        {
+            if (this is not (MountainHedge or Mabaoer) || ViridisSettings.StreamerMode)
+                return base.Title;
+
+            var name = new LocString("cards", Id.Entry + ".alternateTitle").GetFormattedText();
+            return IsUpgraded ? name + "+" : name;
+        }
+    }
+
     // 手动打出能力牌时使用游戏提供的表现入口。山绿篱已有 PowerUp。
     public override Task OnEnqueuePlayVfx(Creature? target)
     {

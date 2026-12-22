@@ -49,5 +49,8 @@
   "VIRIDIS_SETTINGS_FUSION_COMPENDIUM_SHOW_ISOLATED_SONGS.description": "特殊开关：开启后在百科大全的卡牌库中显示已隔离的 18 张乐曲卡；关闭时不在百科内显示（乐曲事件在游戏中触发率始终为 0%）。",
   "VIRIDIS_CARD_FUSION_ANNOTATION.template": "{Text}",
   "VIRIDIS_SETTINGS_FUSION_GAMEPLAY_SECTION.title": "玩法",
-  "VIRIDIS_SETTINGS_FUSION_GAMEPLAY_SECTION.description": "栽培与玩法设置。"
+  "VIRIDIS_SETTINGS_FUSION_GAMEPLAY_SECTION.description": "栽培与玩法设置。",
+  "VIRIDIS_SETTINGS_STREAMER_SECTION.title": "直播设置",
+  "VIRIDIS_SETTINGS_STREAMER_MODE.label": "主播模式",
+  "VIRIDIS_SETTINGS_STREAMER_MODE.description": "假如你是主播，千万千万千万千万不要关闭该模式，否则可能造成严重后果。"
 }

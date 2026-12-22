@@ -526,7 +526,10 @@ public static class CultivatePileUI
 
         var titleLbl = new Label
         {
-            Text = p.Title,
+            // 已栽培的牌也按当前设置取名，不沿用切换前的标题快照。
+            Text = canonical is Viridis.Cards.MountainHedge or Viridis.Cards.Mabaoer
+                ? canonical.Title + (p.Upgraded ? "+" : "")
+                : p.Title,
             Position = new Vector2(4f, 2f),
             Size = new Vector2((cw - 8f) * 1.5f, 16f * 1.5f),
             Scale = new Vector2(1f / 1.5f, 1f / 1.5f),
