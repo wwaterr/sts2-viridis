@@ -15,7 +15,12 @@ script=r'''
 [Flags] enum ValueProp { Unblockable=2, Unpowered=4, Move=8, IsAoe=64 }
 record LocString(string File, string Key);
 class PlayerChoiceContext {}
-class CardModel {}
+record ModelId(int Number);
+class CardModel { public ModelId Id=new(1); public bool Owned=true; }
+enum ModelVisibility { NotSeen, Visible }
+static class ModelDb { public static CardModel[] AllCards = [new(),new(){Id=new(2),Owned=false}]; }
+static class CompendiumScope { public static bool IsViridis(CardModel c)=>c.Owned; }
+static class ViridisSettings { public static CompendiumDebugMode CompendiumMode; }
 class RedSuperChat : CardModel {}
 class Planting {}
 class State {
@@ -77,11 +82,41 @@ for name in ('AntiStomp','Kaozi'):
 for name,field in [('FusionSmugVillagerPower','private int _lastHarvest')]:
     text=body('Powers/ReworkPowers.cs',name)
     script+='class '+name+':Power{\n'+text[text.index(field):].replace('public override','public')+'\n'
+settings=source('Config/ViridisSettings.cs')
+script+=span(settings,'public enum CardArtSet','public static class ViridisSettings')
+grid=span(source('Patches/CompendiumAllSeenPatch.cs'),'public static class CompendiumCardLibraryAllSeenPatch','/// <summary>')
+script+='\n'.join(line for line in grid.replace('public static class','static class').splitlines() if not line.strip().startswith('[Harmony'))
 script+=r'''
 class Check {
     static int checks;
     static void Eq(int x,int y,string name){if(x!=y)throw new Exception($"{name}: {x} != {y}");checks++;}
     static async Task Main(){
+        static ViridisConfigData Read(string json) =>
+            System.Text.Json.JsonSerializer.Deserialize<ViridisConfigData>(json)!;
+        var old=Read("""{"CardArtSet":1,"AllowMultiplayerCardsInCultivate":true,"ShowIsolatedSongCardsInLibrary":true}""");
+        Eq((int)old.CompendiumMode,1,"button-only settings default to visible");
+        Eq((int)Read("""{"CompendiumAllSeen":false}""").CompendiumMode,0,"legacy progress");
+        Eq((int)Read("""{"CompendiumAllSeen":true}""").CompendiumMode,1,"legacy visible");
+        Eq((int)Read("""{"CompendiumMode":2,"CompendiumAllSeen":true}""").CompendiumMode,2,"new mode wins");
+        Eq((int)Read("""{"CompendiumMode":99}""").CompendiumMode,1,"invalid mode");
+        foreach(var mode in Enum.GetValues<CompendiumDebugMode>()){
+            old.CompendiumMode=mode;
+            old=Read(System.Text.Json.JsonSerializer.Serialize(old));
+            Eq((int)old.CompendiumMode,(int)mode,"compendium restart");
+            ViridisSettings.CompendiumMode=old.CompendiumMode;
+            var seen=new HashSet<ModelId>{new(2)};
+            if(mode==CompendiumDebugMode.AllUnseen)seen.Add(new(1));
+            CompendiumCardLibraryAllSeenPatch.AfterRefreshVisibility(seen);
+            Eq(seen.Contains(new(1))?1:0,mode==CompendiumDebugMode.AllSeen?1:0,"grid after restart");
+            Eq(seen.Contains(new(2))?1:0,1,"unrelated discovery");
+            var visibility=mode==CompendiumDebugMode.AllUnseen?ModelVisibility.Visible:ModelVisibility.NotSeen;
+            CompendiumCardLibraryAllSeenPatch.AfterGetCardVisibility(ModelDb.AllCards[0],ref visibility);
+            Eq((int)visibility,mode==CompendiumDebugMode.AllSeen?1:0,"card face");
+            var foreign=ModelVisibility.NotSeen;
+            CompendiumCardLibraryAllSeenPatch.AfterGetCardVisibility(ModelDb.AllCards[1],ref foreign);
+            Eq((int)foreign,0,"other mod face");
+            Eq(old.CardArtSet==CardArtSet.Alternate && old.AllowMultiplayerCardsInCultivate && old.ShowIsolatedSongCardsInLibrary?1:0,1,"other preferences");
+        }
         var ctx=new PlayerChoiceContext();var p=new Player();var c=p.Creature;
         await PowerCmd.Apply<FusionHypeCounterPower>(ctx,c,0,c,null);
         int A()=>HypeSystem.AntiStompStacks(p);

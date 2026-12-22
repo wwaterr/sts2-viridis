@@ -18,7 +18,7 @@ namespace Viridis.Patches;
 
 /// <summary>
 /// 百科大全调试显示：只作用于 solo 版本程序集内的模型。
-/// AllSeen 按已遇见展示，AllUnseen 按未遇见展示；两种模式都只影响本次进程的 UI 集合，不写真实存档。
+/// AllSeen 按已遇见展示，AllUnseen 按未遇见展示；显示偏好由模组保存，不写真实存档。
 /// </summary>
 internal static class CompendiumScope
 {
@@ -35,7 +35,6 @@ public static class CompendiumCardLibraryAllSeenPatch
     [HarmonyPostfix]
     [HarmonyPatch(nameof(NCardLibraryGrid.RefreshVisibility))]
     public static void AfterRefreshVisibility(
-        List<CardModel>? ____allCards,
         HashSet<ModelId>? ____seenCards)
     {
         if (____seenCards is null)
@@ -51,7 +50,7 @@ public static class CompendiumCardLibraryAllSeenPatch
                 }
                 break;
             case CompendiumDebugMode.AllUnseen:
-                ____seenCards.RemoveWhere(id => ModelDb.AllCards.Any(card => card.Id == id && CompendiumScope.IsViridis(card)));
+                ____seenCards.ExceptWith(ModelDb.AllCards.Where(CompendiumScope.IsViridis).Select(card => card.Id));
                 break;
         }
     }
