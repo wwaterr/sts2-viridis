@@ -29,8 +29,8 @@ public sealed class LikeYou : PlaceholderArtCard, IHypeCard
 
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
     [
-        HoverTipFactory.FromCard<Joy>(),
-        HoverTipFactory.FromPower<FusionKaoziPower>(),
+        HoverTipFactory.FromCard<Joy>(IsUpgraded),
+        HoverTipFactory.FromKeyword(KaoziKeyword.Value),
         HoverTipFactory.FromKeyword(ViewerCountKeyword.Value),
     ];
 
@@ -53,7 +53,7 @@ public sealed class LikeYou : PlaceholderArtCard, IHypeCard
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionHateYou")]
 public sealed class HateYou : PlaceholderArtCard, IHypeCard
 {
-    public HateYou() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.AnyEnemy) { }
+    public HateYou() : base(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy) { }
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
@@ -70,12 +70,12 @@ public sealed class HateYou : PlaceholderArtCard, IHypeCard
         [
             HoverTipFactory.FromPower<VulnerablePower>(),
             HoverTipFactory.FromPower<DebilitatePower>(),
-            HoverTipFactory.FromPower<FusionKaoziPower>(),
+            HoverTipFactory.FromKeyword(KaoziKeyword.Value),
         ]
         :
         [
             HoverTipFactory.FromPower<VulnerablePower>(),
-            HoverTipFactory.FromPower<FusionKaoziPower>(),
+            HoverTipFactory.FromKeyword(KaoziKeyword.Value),
         ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
@@ -104,8 +104,8 @@ public sealed class EssentialFlirting : PlaceholderArtCard, IHypeCard
 
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
     [
-        HoverTipFactory.FromPower<FusionKaoziPower>(),
-        HoverTipFactory.FromPower<FusionAntiStompPower>(),
+        HoverTipFactory.FromKeyword(KaoziKeyword.Value),
+        HoverTipFactory.FromKeyword(AntiStompKeyword.Value),
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
@@ -172,7 +172,7 @@ public sealed class MountainClimbing : PlaceholderArtCard, IHypeCard
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
     [
         HoverTipFactory.FromPower<IntangiblePower>(),
-        HoverTipFactory.FromPower<FusionAntiStompPower>(),
+        HoverTipFactory.FromKeyword(AntiStompKeyword.Value),
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
@@ -226,7 +226,9 @@ public sealed class StreetTreeStream : PlaceholderArtCard, IHypeCard
         {
             foreach (var planting in cultivate.Pending)
             {
-                var card = ModelDb.GetByIdOrNull<CardModel>(planting.SourceId);
+                var card = planting.IsReady && planting.ReadyCard is not null
+                    ? planting.ReadyCard
+                    : ModelDb.GetByIdOrNull<CardModel>(planting.SourceId);
                 if (card is not null && card.Rarity == CardRarity.Ancient && card.Pool is ViridisCardPool)
                     count++;
             }
@@ -246,7 +248,7 @@ public sealed class VtuberAppreciationStream : PlaceholderArtCard, IHypeCard
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
     [
         HoverTipFactory.FromPower<WeakPower>(),
-        HoverTipFactory.FromPower<FusionAntiStompPower>(),
+        HoverTipFactory.FromKeyword(AntiStompKeyword.Value),
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
@@ -289,7 +291,7 @@ public sealed class MoeRadioStream : PlaceholderArtCard, IHypeCard
 
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
     [
-        HoverTipFactory.FromPower<FusionKaoziPower>(),
+        HoverTipFactory.FromKeyword(KaoziKeyword.Value),
         HoverTipFactory.FromKeyword(ViewerCountKeyword.Value),
     ];
 

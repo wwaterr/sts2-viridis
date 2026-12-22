@@ -2,6 +2,7 @@ using System.Linq;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
@@ -91,22 +92,43 @@ public sealed class VineEntangle : CultivateCard
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
     [
         HoverTipFactory.FromPower<StrengthPower>(),
+        CultivateTips.Cultivate,
     ];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         new DynamicVar[]
         {
-            new DamageVar(12m, ValueProp.Move),
+            new DamageVar(10m, ValueProp.Move),
             new IntVar("StrengthLoss", 6m),
         };
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        if (play.Target is null)
+        if (ResolveEnemy(play) is not { } target)
             return;
 
-        await Hit(ctx, play, play.Target, DynamicVars.Damage.BaseValue);
-        await Apply<FusionViridisTempStrengthDownPower>(ctx, play, play.Target, DynamicVars["StrengthLoss"].BaseValue);
+        await Hit(ctx, play, target, DynamicVars.Damage.BaseValue);
+        await Apply<FusionViridisTempStrengthDownPower>(ctx, play, target, DynamicVars["StrengthLoss"].BaseValue);
+    }
+
+    public override async Task OnCultivated(PlayerChoiceContext ctx, Player player)
+    {
+        var enemies = player.Creature?.CombatState?.HittableEnemies;
+        if (enemies is null || enemies.Count == 0)
+            return;
+
+        var target = player.RunState.Rng.CombatTargets.NextItem(enemies);
+        if (target is null)
+            return;
+
+        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
+            .FromCard(this, null)
+            .Targeting(target)
+            .WithHitFx("vfx/vfx_attack_slash")
+            .Execute(ctx);
+
+        if (target.IsAlive)
+            await PowerCmd.Apply<FusionViridisTempStrengthDownPower>(ctx, target, DynamicVars["StrengthLoss"].BaseValue, player.Creature, this);
     }
 
     protected override void OnUpgrade()
@@ -368,21 +390,30 @@ public sealed class FusionDormantMyceliumSpread : CultivateCard
 }
 
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionNeedleRain")]
-public sealed class NeedleRain : CultivateCard
+public sealed class NeedleRain : CultivateCard, IHypeCard
 {
     public NeedleRain() : base(2, CardType.Attack, CardRarity.Uncommon, TargetType.AllEnemies) { }
+
+    protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
+    [
+        HoverTipFactory.FromKeyword(ViewerCountKeyword.Value),
+        CultivateTips.Harvest,
+    ];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         new DynamicVar[]
         {
-            new DamageVar(2m, ValueProp.Move),
-            new IntVar("Hits", 7m),
+            new DamageVar(3m, ValueProp.Move),
+            new IntVar("Hits", 3m),
         };
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
-        => await HitAll(ctx, play, DynamicVars.Damage.BaseValue, hits: (int)DynamicVars["Hits"].BaseValue);
+    {
+        int bonusHits = (HypeSystem.GetAmount(play.Player) / 5) + CultivateSystem.ReadyCount(play.Player);
+        await HitAll(ctx, play, DynamicVars.Damage.BaseValue, hits: (int)DynamicVars["Hits"].BaseValue + bonusHits);
+    }
 
-    protected override void OnUpgrade() => DynamicVars["Hits"].UpgradeValueBy(1m);
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(1m);
 }
 
 public sealed class FusionDormantTrunk : CultivateCard

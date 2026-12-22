@@ -26,16 +26,23 @@ public sealed class FusionCultivateFieldPower : PowerModel
     /// <summary>内部计数器，不显示在角色能力栏。</summary>
     protected override bool IsVisibleInternal => false;
 
-    /// <summary>回合结束时更新倒计时，不在此刻收获。</summary>
+    /// <summary>回合结束弃牌前是否被《忘记浇水！》阻止收获。</summary>
+    private bool _harvestBlockedAtTurnEnd;
+
+    /// <summary>回合结束时更新倒计时，不在此刻转为待收获。</summary>
     public override Task BeforeSideTurnEndVeryEarly(
         PlayerChoiceContext choiceContext,
         CombatSide side,
         IEnumerable<Creature> participants)
     {
-        if (side != CombatSide.Player || !participants.Contains(Owner) || Pending.Count == 0)
+        if (side != CombatSide.Player || !participants.Contains(Owner))
             return Task.CompletedTask;
 
-        foreach (var p in Pending.Where(p => !p.Permanent))
+        _harvestBlockedAtTurnEnd = false;
+        if (Pending.Count == 0)
+            return Task.CompletedTask;
+
+        foreach (var p in Pending.Where(p => !p.Permanent && !p.IsReady))
             p.TurnsLeft = Math.Max(0, p.TurnsLeft - 1);
 
         if (Owner.Player is { } player)
@@ -44,7 +51,7 @@ public sealed class FusionCultivateFieldPower : PowerModel
         return Task.CompletedTask;
     }
 
-    /// <summary>老农形态在回合开始生长，Grow 已包含收获，避免重复结算。</summary>
+    /// <summary>回合开始时将倒计时为 0 的牌转为待收获；老农形态额外执行生长。</summary>
     public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
     {
         if (player != Owner.Player || Pending.Count == 0)
@@ -54,13 +61,32 @@ public sealed class FusionCultivateFieldPower : PowerModel
         if (growth > 0)
             await CultivateSystem.Grow(choiceContext, player, growth);
         else
-            await CultivateSystem.HarvestAll(choiceContext, player, this);
+            await CultivateSystem.MatureAll(choiceContext, player, this);
 
-        // 收获后刷新栽培区显示
+        // 刷新栽培区与待收获显示
         CultivatePileUI.Refresh(player);
     }
 
-    /// <summary>永久栽培牌在己方回合结束时再触发一次。</summary>
+    /// <summary>己方回合结束时：先自动收获本回合未打出的待收获牌进入弃牌堆（若被阻止则枯萎），再触发永久栽培牌。</summary>
+    public override Task BeforeSideTurnEnd(
+        PlayerChoiceContext choiceContext,
+        CombatSide side,
+        IEnumerable<Creature> participants)
+    {
+        if (side == CombatSide.Player && participants.Contains(Owner) && Owner.Player is { } player)
+            _harvestBlockedAtTurnEnd = _harvestBlockedAtTurnEnd || CultivateSystem.IsHarvestBlocked(player);
+
+        return Task.CompletedTask;
+    }
+
+    public override Task BeforeFlush(PlayerChoiceContext choiceContext, Player player)
+    {
+        if (player == Owner.Player)
+            _harvestBlockedAtTurnEnd = _harvestBlockedAtTurnEnd || CultivateSystem.IsHarvestBlocked(player);
+
+        return Task.CompletedTask;
+    }
+
     public override async Task AfterSideTurnEnd(
         PlayerChoiceContext choiceContext,
         CombatSide side,
@@ -69,13 +95,26 @@ public sealed class FusionCultivateFieldPower : PowerModel
         if (side != CombatSide.Player || !participants.Contains(Owner))
             return;
 
-        if (!Pending.Any(p => p.Permanent))
-            return;
-
         var player = Owner.Player;
         if (player is null)
             return;
 
-        await CultivateSystem.TriggerPermanents(choiceContext, player, this);
+        bool blocked = _harvestBlockedAtTurnEnd || CultivateSystem.IsHarvestBlocked(player);
+        _harvestBlockedAtTurnEnd = false;
+
+        CultivatePileUI.CancelActivePlay();
+
+        if (Pending.Any(p => p.IsReady))
+        {
+            if (blocked)
+                await CultivateSystem.WitherReadyCards(choiceContext, player, this);
+            else
+                await CultivateSystem.AutoHarvestReadyToDiscard(choiceContext, player, this);
+        }
+
+        if (Pending.Any(p => p.Permanent))
+            await CultivateSystem.TriggerPermanents(choiceContext, player, this);
+
+        CultivatePileUI.Refresh(player);
     }
 }

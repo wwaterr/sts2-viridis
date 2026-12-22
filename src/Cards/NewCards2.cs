@@ -29,8 +29,8 @@ public sealed class ClimbHill : PlaceholderArtCard, IHypeCard
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
         [
             HoverTipFactory.FromPower<FusionFlightPower>(),
-            HoverTipFactory.FromPower<FusionKaoziPower>(),
-            HoverTipFactory.FromPower<FusionAntiStompPower>(),
+            HoverTipFactory.FromKeyword(KaoziKeyword.Value),
+            HoverTipFactory.FromKeyword(AntiStompKeyword.Value),
         ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
@@ -72,7 +72,7 @@ public sealed class FruitSmash : PlaceholderArtCard, IHypeCard
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new IntVar("KaoziGain", 5m),
-        new IntVar("Multiplier", 2m),
+        new IntVar("Multiplier", 3m),
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
@@ -146,7 +146,8 @@ public sealed class WowXiaolv : PlaceholderArtCard, IHypeCard
         var pending = player.Creature.GetPower<FusionCultivateFieldPower>()?.Pending;
         if (pending is not null)
             count += pending.Count(p =>
-                ModelDb.GetByIdOrNull<CardModel>(p.SourceId) is { } card && IsRelevant(card));
+                (p.IsReady && p.ReadyCard is not null ? p.ReadyCard : ModelDb.GetByIdOrNull<CardModel>(p.SourceId)) is { } card
+                && IsRelevant(card));
         return count;
     }
 
@@ -201,7 +202,7 @@ public sealed class FullGreen : PlaceholderArtCard, IHypeCard
         var cards = state.Hand.Cards
             .Concat(state.DrawPile.Cards)
             .Concat(state.DiscardPile.Cards)
-            .Where(c => c != this && HasHypeWord(c))
+            .Where(c => c != this && !c.Keywords.Contains(CardKeyword.Unplayable) && HasHypeWord(c))
             .ToList();
 
         foreach (var card in cards)

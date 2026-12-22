@@ -70,14 +70,14 @@ public sealed class Plant : CultivateCard
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        await CultivateSystem.CultivateFromHand(ctx, play.Player, this);
         await CardPileCmd.Draw(ctx, 1m, play.Player);
+        await CultivateSystem.CultivateFromHand(ctx, play.Player, this);
     }
 
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }
 
-/// <summary>微小种子：1 费，获得 3（5）格挡并随机造成 3（5）伤害；被栽培时也触发。</summary>
+/// <summary>微小种子：1 费，打出与栽培时造成 4（5）《6》伤害并获得 4（5）《6》格挡；可升级 2 次且提升稀有度。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionTinySeed")]
 [RegisterCharacterStarterCard(typeof(ViridisCharacter), 1)]
 [RegisterArchaicToothTranscendence(typeof(SmallPine))]
@@ -89,12 +89,20 @@ public sealed class TinySeed : CultivateCard
 
     public override bool GainsBlock => true;
 
+    public override int MaxUpgradeLevel => 2;
+
+    public override CardRarity Rarity => CurrentUpgradeLevel switch
+    {
+        0 => CardRarity.Basic,
+        1 => CardRarity.Uncommon,
+        _ => CardRarity.Rare
+    };
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         new DynamicVar[]
         {
-            new BlockVar(3m, ValueProp.Move),
-            new DamageVar(3m, ValueProp.Move),
+            new DamageVar(4m, ValueProp.Move),
+            new BlockVar(4m, ValueProp.Move),
         };
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
@@ -105,23 +113,23 @@ public sealed class TinySeed : CultivateCard
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Block.UpgradeValueBy(2m);
-        DynamicVars.Damage.UpgradeValueBy(2m);
+        DynamicVars.Damage.UpgradeValueBy(1m);
+        DynamicVars.Block.UpgradeValueBy(1m);
     }
 
     private async Task Trigger(PlayerChoiceContext ctx, Player player, CardPlay? play)
     {
-        await CreatureCmd.GainBlock(player.Creature, DynamicVars.Block.BaseValue, BlockProps.card, play);
-
         var state = player.Creature.CombatState;
-        if (state is null)
-            return;
+        if (state is not null)
+        {
+            await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
+                .FromCard(this, play)
+                .TargetingRandomOpponents(state)
+                .WithHitFx("vfx/vfx_attack_slash")
+                .Execute(ctx);
+        }
 
-        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
-            .FromCard(this, play)
-            .TargetingRandomOpponents(state)
-            .WithHitFx("vfx/vfx_attack_slash")
-            .Execute(ctx);
+        await CreatureCmd.GainBlock(player.Creature, DynamicVars.Block.BaseValue, BlockProps.card, play);
     }
 }
 

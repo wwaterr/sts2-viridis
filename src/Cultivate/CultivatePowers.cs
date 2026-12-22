@@ -89,14 +89,14 @@ public sealed class FusionSymbiosisPower : CultivatePowerBase
     }
 }
 
-/// <summary>根系网络：自己的回合结束时，栽培区每有1张牌便获得等同层数的格挡。</summary>
+/// <summary>根系网络：自己的回合结束时，栽培区每有1张牌便获得等同层数的格挡（先于回合结束自动收获结算）。</summary>
 public sealed class FusionRootNetworkPower : CultivatePowerBase
 {
     public override PowerStackType StackType => PowerStackType.Counter;
 
-    public override async Task AfterSideTurnEnd(PlayerChoiceContext ctx, CombatSide side, IEnumerable<Creature> participants)
+    public override async Task BeforeSideTurnEnd(PlayerChoiceContext ctx, CombatSide side, IEnumerable<Creature> participants)
     {
-        if (!participants.Contains(Owner))
+        if (side != CombatSide.Player || !participants.Contains(Owner))
             return;
 
         var player = Owner.Player;

@@ -1,5 +1,14 @@
 {
   "VIRIDIS_ENCHANTMENT_FUSION_STICKY.title": "Sticky",
   "VIRIDIS_ENCHANTMENT_FUSION_STICKY.description": "After each play, this card has a {Amount}% chance to return to your [gold]Hand[/gold]. The chance falls by 15 percentage points per play.",
-  "VIRIDIS_ENCHANTMENT_FUSION_STICKY.extraCardText": "{Amount}% chance to return to your [gold]Hand[/gold] after play."
+  "VIRIDIS_ENCHANTMENT_FUSION_STICKY.extraCardText": "{Amount}% chance to return to your [gold]Hand[/gold] after play.",
+  "VIRIDIS_ENCHANTMENT_FUSION_GRAFT_CHIMERA.title": "Chimera",
+  "VIRIDIS_ENCHANTMENT_FUSION_GRAFT_CHIMERA.description": "When played, also play [gold]{Card}[/gold].",
+  "VIRIDIS_ENCHANTMENT_FUSION_GRAFT_CHIMERA.extraCardText": "Also play [gold]{Card}[/gold].",
+  "VIRIDIS_ENCHANTMENT_FUSION_GRAFT_CHIMERA.defaultCard": "the grafted card",
+  "VIRIDIS_ENCHANTMENT_FUSION_GRAFT_CHIMERA.separator": ", ",
+  "VIRIDIS_ENCHANTMENT_FUSION_BACKCROSS_HYBRID.title": "Backcross Hybrid",
+  "VIRIDIS_ENCHANTMENT_FUSION_BACKCROSS_HYBRID.description": "When played, also play [gold]{Card}[/gold].",
+  "VIRIDIS_ENCHANTMENT_FUSION_BACKCROSS_HYBRID.extraCardText": "Also play [gold]{Card}[/gold].",
+  "VIRIDIS_ENCHANTMENT_FUSION_BACKCROSS_HYBRID.defaultCard": "its parent"
 }

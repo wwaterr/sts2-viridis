@@ -32,12 +32,9 @@ public sealed class Humus : CultivateCard
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         await Block(ctx, play, DynamicVars.Block.BaseValue);
-        var field = play.Player.Creature.GetPower<FusionCultivateFieldPower>();
-        int before = field?.HarvestCount ?? 0;
-        await CultivateSystem.Grow(ctx, play.Player, 1);
-        int delivered = (field?.HarvestCount ?? 0) - before;
-        if (delivered > 0)
-            await Apply<DexterityPower>(ctx, play, play.Player.Creature, delivered);
+        int matured = await CultivateSystem.Grow(ctx, play.Player, 1);
+        if (matured > 0)
+            await Apply<DexterityPower>(ctx, play, play.Player.Creature, matured);
     }
 
     protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3m);

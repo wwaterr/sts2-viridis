@@ -55,9 +55,6 @@ public sealed class ViridisConfigData
                 _mode ??= value.Value ? CompendiumDebugMode.AllSeen : CompendiumDebugMode.Default;
         }
     }
-
-    /// <summary>单独控制隔离乐曲卡。</summary>
-    public bool ShowIsolatedSongCardsInLibrary { get; set; } = false;
 }
 
 /// <summary>
@@ -115,24 +112,6 @@ public static class ViridisSettings
         }
     }
 
-    public static bool ShowIsolatedSongCardsInLibrary
-    {
-        get
-        {
-            if (!_initialized)
-                return false;
-
-            try
-            {
-                return ModDataStore.For(ModEntry.ModId).Get<ViridisConfigData>(DataKey).ShowIsolatedSongCardsInLibrary;
-            }
-            catch
-            {
-                return false;
-            }
-        }
-    }
-
     public static void Initialize()
     {
         if (_initialized)
@@ -167,12 +146,6 @@ public static class ViridisSettings
                 DataKey,
                 data => data.CompendiumMode,
                 (data, value) => data.CompendiumMode = value);
-
-            var showIsolatedSongCardsBinding = ModSettingsBindings.Global<ViridisConfigData, bool>(
-                ModEntry.ModId,
-                DataKey,
-                data => data.ShowIsolatedSongCardsInLibrary,
-                (data, value) => data.ShowIsolatedSongCardsInLibrary = value);
 
             ModSettingsRegistry.Register(ModEntry.ModId, page =>
             {
@@ -265,23 +238,12 @@ public static class ViridisSettings
                                 description: ModSettingsText.LocString(
                                     "card_keywords", "VIRIDIS_SETTINGS_COMPENDIUM_SECTION.description",
                                     "仅影响小松绿内容，重新打开图鉴生效。重启后保留选择，不改写存档进度。"),
-                                presentation: ModSettingsChoicePresentation.Stepper)
-                            .AddToggle(
-                                "compendium_show_isolated_songs",
-                                ModSettingsText.LocString(
-                                    "card_keywords",
-                                    "VIRIDIS_SETTINGS_FUSION_COMPENDIUM_SHOW_ISOLATED_SONGS.label",
-                                    "显示隔离乐曲卡"),
-                                showIsolatedSongCardsBinding,
-                                description: ModSettingsText.LocString(
-                                    "card_keywords",
-                                    "VIRIDIS_SETTINGS_FUSION_COMPENDIUM_SHOW_ISOLATED_SONGS.description",
-                                    "特殊开关：开启后在百科大全的卡牌库中显示已隔离的 18 张乐曲卡；关闭时不在百科内显示（乐曲事件在游戏中触发率始终为 0%）。"));
+                                presentation: ModSettingsChoicePresentation.Stepper);
                     });
             }, SettingsPageId);
 
             _initialized = true;
-            Log.Info($"[{ModEntry.ModId}] Mod settings registered (CardArtSet={CurrentCardArtSet}, AllowMpCultivate={AllowMultiplayerCardsInCultivate}, CompendiumMode={CompendiumMode}, ShowIsolatedSongs={ShowIsolatedSongCardsInLibrary}).");
+            Log.Info($"[{ModEntry.ModId}] Mod settings registered (CardArtSet={CurrentCardArtSet}, AllowMpCultivate={AllowMultiplayerCardsInCultivate}, CompendiumMode={CompendiumMode}).");
         }
         catch (Exception ex)
         {

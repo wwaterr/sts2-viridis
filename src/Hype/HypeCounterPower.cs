@@ -7,7 +7,7 @@ using MegaCrit.Sts2.Core.Models;
 
 namespace Viridis.Hype;
 
-/// <summary>本回合已经累计的同接数；回合结束时清零。</summary>
+/// <summary>本回合已经累计的同接数（内部按 0.5 精度存储）；回合结束时清零。</summary>
 public sealed class FusionHypeCounterPower : PowerModel
 {
     public override PowerType Type => PowerType.Buff;
@@ -15,6 +15,15 @@ public sealed class FusionHypeCounterPower : PowerModel
     public override PowerStackType StackType => PowerStackType.Counter;
 
     protected override bool IsVisibleInternal => false;
+
+    /// <summary>按 0.5 为最小单位保存的同接值（1 代表 0.5 点同接）。</summary>
+    internal int HalfAmount { get; private set; }
+
+    internal void SetHalfAmount(int half)
+    {
+        HalfAmount = Math.Max(0, half);
+        SetAmount(HalfAmount / 2);
+    }
 
     // Damage after all multipliers is converted to Int32 by CreatureCmd.
     // The hidden counter belongs only to this character in this combat.
@@ -40,7 +49,7 @@ public sealed class FusionHypeCounterPower : PowerModel
         if (side != CombatSide.Player || !participants.Contains(Owner))
             return Task.CompletedTask;
 
-        SetAmount(0);
+        SetHalfAmount(0);
         if (Owner.Player is not null)
             HypeCounterUI.Refresh(Owner.Player);
 

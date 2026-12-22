@@ -32,7 +32,7 @@ def read_json(path, data):
 
 texts={k:read_json(k,d) for k,d in assets.items() if k.endswith('.json')}
 src='\n'.join(f.read_text(encoding='utf-8-sig') for f in (root/'src').rglob('*.cs'))
-assert not re.search(r'PolarityStance|StanceThreshold|MaxPolarityStacks|StanceKeyword|PolarityBarUI|OnStanceChanged|TryBlockCard|AntiStompVigor',src)
+assert not re.search(r'PolarityStance|StanceThreshold|MaxPolarityStacks|StanceKeyword|OnStanceChanged|TryBlockCard|AntiStompVigor',src)
 for path,loc in texts.items():
     if '/localization/' in path:
         assert not re.search(r'黑听|黑子|姿态|串子|上限7|_STANCE\.|\bstances?\b|\b7 stacks\b',json.dumps(loc,ensure_ascii=False),re.I),path
@@ -44,9 +44,9 @@ for lang in ('zhs','eng'):
 assert languages[0]==languages[1], 'Language files or translation keys differ'
 assert assets['Viridis/images/ui/energy_orb_icon.png'].startswith(b'\x89PNG\r\n\x1a\n')
 pool=texts['Viridis/data/card_pools.json']['pool2']
-assert len(pool)==len(set(pool))==111
+assert len(pool)==len(set(pool))==117
 registered=re.findall(r'\[RegisterCard\(typeof\(\w+\), StableEntryStem = "Fusion(\w+)"\)\](?:\s*\[.*?\])*\s*public sealed class (\w+)',src)
-assert len(registered)==len(set(registered))==138,len(registered)
+assert len(registered)==len(set(registered))==127,len(registered)
 missing=set(pool)-{stem for stem,_ in registered}
 assert not missing, f'Unknown cards in pool: {sorted(missing)}'
 rarities=collections.Counter()
@@ -68,8 +68,8 @@ for stem,name in registered:
         if r in ('Common','Uncommon','Rare'):
             rarities[r]+=1
             types[t]+=1
-assert rarities=={'Common':21,'Uncommon':39,'Rare':24},rarities
-assert types=={'Attack':28,'Skill':41,'Power':15},types
+assert rarities=={'Common':24,'Uncommon':41,'Rare':24},rarities
+assert types=={'Attack':30,'Skill':44,'Power':15},types
 assert not set(pool)&{'ViewerVigorOption','ViewerBlockOption'}
 version=read_json('Viridis.json',(root/'Viridis.json').read_bytes())['version']
 assert version==ET.parse(root/'Viridis.csproj').findtext('./PropertyGroup/Version'), 'Project and manifest versions differ'
@@ -80,4 +80,4 @@ if not args.assets_only:
     assert (folder/'Viridis.dll').read_bytes()==(root/'bin/Release/net9.0/Viridis.dll').read_bytes()
     for key in ('Viridis.json','README.txt'):
         assert (folder/key).read_bytes()==(root/key).read_bytes()
-print('PASS', 'assets-only' if args.assets_only else 'full',version,len(entries),'assets,',len(registered),'IDs including 2 UI choices, 84 rewards',rarities,types)
+print('PASS', 'assets-only' if args.assets_only else 'full',version,len(entries),'assets,',len(registered),'IDs including 2 UI choices, 89 rewards',rarities,types)

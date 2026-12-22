@@ -33,7 +33,7 @@ public sealed class ToiletPaper : PlaceholderArtCard
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new CardsVar(2),
-        new PowerVar<FusionAntiStompPower>(2m)
+        new PowerVar<FusionAntiStompPower>(3m)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
