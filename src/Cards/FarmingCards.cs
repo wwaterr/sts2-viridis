@@ -50,43 +50,6 @@ public sealed class FarmerForm : CultivateCard
     }
 }
 
-[RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionScaleInsect")]
-public sealed class ScaleInsect : CultivateCard
-{
-    public ScaleInsect()
-        : base(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
-    {
-    }
-
-    protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[]
-    {
-        new DamageVar(10m, ValueProp.Move),
-        new PowerVar<VulnerablePower>(2m)
-    };
-
-    protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
-    [
-        HoverTipFactory.FromKeyword(WitherKeyword.Value),
-        CultivateTips.Cultivate
-    ];
-
-    protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
-    {
-        bool withered = await CultivateSystem.Wither(ctx, play.Player);
-        if (ResolveEnemy(play) is not { } target)
-            return;
-        if (withered)
-            await Apply<VulnerablePower>(ctx, play, target, DynamicVars["VulnerablePower"].BaseValue);
-        await Hit(ctx, play, target, DynamicVars.Damage.BaseValue);
-    }
-
-    protected override void OnUpgrade()
-    {
-        DynamicVars.Damage.UpgradeValueBy(3m);
-        DynamicVars["VulnerablePower"].UpgradeValueBy(1m);
-    }
-}
-
 /// <summary>养术高超：1费-罕见-攻击。造成6点伤害。枯萎1以使本牌在本局游戏中的基础伤害提高【2】（3）点（若选择先古牌则提高【4】（5）点）。消耗。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionCultivationMastery")]
 public sealed class CultivationMastery : CultivateCard

@@ -15,26 +15,47 @@ using Viridis.Hype;
 
 namespace Viridis.Powers;
 
-/// <summary>每回合首次收获后，按能力层数栽培手牌。</summary>
+/// <summary>每层在首张收获后给能量，升级层在第二张收获后再给能量。</summary>
 public sealed class FusionSmugVillagerPower : CultivatePowerBase
 {
     public override PowerStackType StackType => PowerStackType.Counter;
+    public int UpgradedStacks { get; set; }
+
+    public override LocString Description
+    {
+        get
+        {
+            var text = base.Description;
+            text.Add("SecondEnergy", Math.Clamp(UpgradedStacks, 0, Math.Max(Amount, 0)));
+            return text;
+        }
+    }
+
     private int _lastHarvest = int.MinValue;
+    private int _triggers;
 
     public override async Task OnHarvested(PlayerChoiceContext ctx, Player player, CardModel card)
     {
-        if (player != Owner.Player || player.PlayerCombatState is not { } state ||
-            !SoloRules.Claim(ref _lastHarvest, state.TurnNumber))
+        if (player != Owner.Player || player.PlayerCombatState is not { } state)
+            return;
+        if (_lastHarvest != state.TurnNumber)
+        {
+            _lastHarvest = state.TurnNumber;
+            _triggers = 0;
+        }
+        if (_triggers >= 2)
+            return;
+
+        // 在能量事件前占用次数，追加层数不重置本回合的收获序号。
+        int energy = _triggers++ == 0 ? Amount : Math.Min(UpgradedStacks, Amount);
+        if (energy <= 0)
             return;
         Flash();
-        int count = Amount;
-        for (int i = 0; i < count; i++)
-            if (!await CultivateSystem.CultivateFromHand(ctx, player, this))
-                break;
+        await PlayerCmd.GainEnergy(energy, player);
     }
 }
 
-/// <summary>纪录片已报备：在接下来的若干回合开始时获得格挡。</summary>
+/// <summary>纪录片已报备：3费罕见技能。立即和下两回合开始时获得16（20）点格挡，加入红sc。</summary>
 public sealed class FusionDocumentaryFiledPower : CultivatePowerBase
 {
     public sealed class Entry

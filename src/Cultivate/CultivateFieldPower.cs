@@ -35,9 +35,8 @@ public sealed class FusionCultivateFieldPower : PowerModel
         if (side != CombatSide.Player || !participants.Contains(Owner) || Pending.Count == 0)
             return Task.CompletedTask;
 
-        var progress = 1 + (Owner.GetPower<FusionFarmerFormPower>()?.Amount ?? 0);
         foreach (var p in Pending.Where(p => !p.Permanent))
-            p.TurnsLeft = Math.Max(0, p.TurnsLeft - progress);
+            p.TurnsLeft = Math.Max(0, p.TurnsLeft - 1);
 
         if (Owner.Player is { } player)
             CultivatePileUI.Refresh(player);
@@ -45,13 +44,17 @@ public sealed class FusionCultivateFieldPower : PowerModel
         return Task.CompletedTask;
     }
 
-    /// <summary>回合开始时只负责收获倒计时已归 0 的牌。</summary>
+    /// <summary>老农形态在回合开始生长，Grow 已包含收获，避免重复结算。</summary>
     public override async Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player)
     {
         if (player != Owner.Player || Pending.Count == 0)
             return;
 
-        await CultivateSystem.HarvestAll(choiceContext, player, this);
+        int growth = Owner.GetPower<FusionFarmerFormPower>()?.Amount ?? 0;
+        if (growth > 0)
+            await CultivateSystem.Grow(choiceContext, player, growth);
+        else
+            await CultivateSystem.HarvestAll(choiceContext, player, this);
 
         // 收获后刷新栽培区显示
         CultivatePileUI.Refresh(player);

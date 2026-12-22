@@ -45,7 +45,7 @@ internal static class FusionCardTips
             yield return HoverTipFactory.FromPower<FrailPower>();
             yield return HoverTipFactory.FromPower<WeakPower>();
         }
-        if (card is ScaleInsect or Mulberry or MoeRadioStream)
+        if (card is Mulberry or MoeRadioStream)
             yield return HoverTipFactory.FromPower<VulnerablePower>();
         if (card is Mabaoer or MountainHedge)
             yield return HoverTipFactory.FromPower<PoisonPower>();

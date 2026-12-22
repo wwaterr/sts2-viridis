@@ -134,7 +134,7 @@ public sealed class Division : CultivateCard
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionTerminalBud")]
 public sealed class TerminalBud : CultivateCard
 {
-    public TerminalBud() : base(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy) { }
+    public TerminalBud() : base(1, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy) { }
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         new[] { new DamageVar(6m, ValueProp.Move) };
@@ -282,7 +282,6 @@ public sealed class ApicalGrowth : CultivateCard
         new DynamicVar[]
         {
             new DamageVar(14m, ValueProp.Move),
-            new PowerVar<StrengthPower>(1m),
             new IntVar("Grow", 1m),
         };
 
@@ -300,13 +299,13 @@ public sealed class ApicalGrowth : CultivateCard
         await Hit(ctx, play, play.Target, DynamicVars.Damage.BaseValue);
         await CultivateSystem.Grow(ctx, play.Player, (int)DynamicVars["Grow"].BaseValue);
         int harvested = play.Player.Creature.GetPower<FusionCultivateFieldPower>()?.HarvestCount ?? 0;
-        await Apply<StrengthPower>(ctx, play, play.Player.Creature, DynamicVars["StrengthPower"].BaseValue + harvested);
+        if (harvested > 0)
+            await Apply<StrengthPower>(ctx, play, play.Player.Creature, harvested);
     }
 
     protected override void OnUpgrade()
     {
         DynamicVars.Damage.UpgradeValueBy(4m);
-        DynamicVars["StrengthPower"].UpgradeValueBy(1m);
         DynamicVars["Grow"].UpgradeValueBy(1m);
     }
 }

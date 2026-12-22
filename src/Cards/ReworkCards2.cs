@@ -1,4 +1,3 @@
-using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -76,62 +75,35 @@ public sealed class FusionDormantEndlessGuard : PlaceholderArtCard
     protected override void OnUpgrade() => DynamicVars["StretchPower"].UpgradeValueBy(3m);
 }
 
-/// <summary>工作量不饱和。栽培其余手牌和此牌的复制品，再抽2张。不能栽培时仍抽牌。升级后保留。</summary>
+/// <summary>工作量不饱和：栽培本牌和其他所有手牌，结束回合。升级保留。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionUnderworked")]
 public sealed class Underworked : PlaceholderArtCard
 {
-    public Underworked() : base(1, CardType.Skill, CardRarity.Common, TargetType.Self) { }
+    public Underworked() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
 
     protected override bool ShowsCultivateKeyword => true;
 
-    public override IEnumerable<CardKeyword> CanonicalKeywords =>
-        base.CanonicalKeywords.Append(CardKeyword.Exhaust);
-
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        if (CultivateFlags.CanCultivate(play.Player))
-            await CultivateHandAndCopy(ctx, play);
-
-        await CardPileCmd.Draw(ctx, 2m, play.Player);
-    }
-
-    private async Task CultivateHandAndCopy(PlayerChoiceContext ctx, CardPlay play)
-    {
-        var hand = play.Player.PlayerCombatState?.Hand;
-        CardModel? kept = null;
-
-        if (hand is not null && hand.Cards.Count > 0)
+        var player = play.Player;
+        if (CultivateFlags.CanCultivate(player))
         {
-            var candidates = hand.Cards.ToList();
-            if (candidates.Count == 1)
-            {
-                kept = candidates[0];
-            }
-            else
-            {
-                var prefs = new CardSelectorPrefs(new LocString("cards", "VIRIDIS_CARD_FUSION_KEEP_HAND_PROMPT"), 1)
-                {
-                    Cancelable = false,
-                    RequireManualConfirmation = false
-                };
-                var selected = await CardSelectCmd.FromHand(ctx, play.Player, prefs, c => candidates.Contains(c), this);
-                kept = selected.FirstOrDefault();
-            }
-
-            foreach (var card in candidates)
-            {
-                if (!ReferenceEquals(card, kept) && card.Pile is { IsCombatPile: true })
-                    await CultivateSystem.Cultivate(ctx, play.Player, card);
-            }
+            // 只处理打出时的手牌，排除栽培途中生成的新牌。
+            var hand = player.PlayerCombatState?.Hand;
+            var others = hand?.Cards.Where(c => c != this).ToArray() ?? [];
+            await CultivateSystem.Cultivate(ctx, player, this);
+            foreach (var card in others)
+                if (card.Pile == hand)
+                    await CultivateSystem.Cultivate(ctx, player, card);
         }
 
-        await CultivateSystem.CultivateCopy(ctx, play.Player, this);
+        PlayerCmd.EndTurn(player, canBackOut: false);
     }
 
     protected override void OnUpgrade() => AddKeyword(CardKeyword.Retain);
 }
 
-/// <summary>去雄蕊：1费-罕见-攻击。使栽培库的一半(向上取整)枯萎，每张枯萎的牌造成【9】（12）点伤害。</summary>
+/// <summary>去雄：1费-罕见-攻击。使栽培库的一半(向上取整)枯萎，每张枯萎的牌造成【9】（12）点伤害。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionEmasculate")]
 public sealed class Emasculate : PlaceholderArtCard
 {
@@ -164,23 +136,21 @@ public sealed class Emasculate : PlaceholderArtCard
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);
 }
 
-/// <summary>得意的农村入：【1】（0）费-稀有-能力。每回合首次收获后栽培一张手牌。</summary>
+/// <summary>得意的农村入：1费稀有能力。每回合首次（前两次）收获后获得1点能量。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionSmugVillager")]
 public sealed class SmugVillager : PlaceholderArtCard
 {
     public SmugVillager() : base(1, CardType.Power, CardRarity.Rare, TargetType.Self) { }
 
-    protected override bool ShowsCultivateKeyword => true;
-
-    protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
-    [
-        CultivateTips.Harvest,
-    ];
+    protected override IEnumerable<IHoverTip> CardSpecificHoverTips => [CultivateTips.Harvest];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
-        => await Apply<FusionSmugVillagerPower>(ctx, play, play.Player.Creature, 1m);
-
-    protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
+    {
+        var owner = play.Player.Creature;
+        var power = await PowerCmd.Apply<FusionSmugVillagerPower>(ctx, owner, 1m, owner, this);
+        if (power is not null && IsUpgraded)
+            power.UpgradedStacks++;
+    }
 }
 
 /// <summary>人呢。。。：0费-罕见-技能。抽【2】（3）张牌，栽培其中耗能最高者。将一张笨拙置于抽牌堆顶。</summary>
@@ -224,7 +194,7 @@ public sealed class FusionDormantWhereIsEveryone : PlaceholderArtCard
     protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1m);
 }
 
-/// <summary>纪录片已报备：3费-普通-技能。打出后和下2回合开始时，获得【15】（19）点格挡。将一张红sc放入抽牌堆。</summary>
+/// <summary>纪录片已报备：3费罕见技能。立即和下两回合开始时获得16（20）点格挡，加入红sc。</summary>
 
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionDocumentaryFiled")]
 public sealed class DocumentaryFiled : PlaceholderArtCard
@@ -238,7 +208,7 @@ public sealed class DocumentaryFiled : PlaceholderArtCard
         HoverTipFactory.FromCard<RedSuperChat>(),
     ];
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(15m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(16m, ValueProp.Move)];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
@@ -317,15 +287,11 @@ public sealed class PermanentDemotion : PlaceholderArtCard
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);
 }
 
-/// <summary>人怎么这么坏：2费-罕见-技能。（栽培2。）选择栽培库中任意张牌，向栽培库中添加它们栽培计时+1回合的复制品，并获得等量反踩和格挡。</summary>
+/// <summary>人怎么这么坏：复制任意张栽培牌，复制品倒计时加1。升级先栽培2张。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionHowCouldPeopleBeSoMean")]
 public sealed class HowCouldPeopleBeSoMean : PlaceholderArtCard
 {
     public HowCouldPeopleBeSoMean() : base(2, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
-
-    public override bool GainsBlock => true;
-
-    public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { AntiStompKeyword.Value };
 
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
     [
@@ -339,13 +305,6 @@ public sealed class HowCouldPeopleBeSoMean : PlaceholderArtCard
             await CultivateSystem.CultivateMultiple(ctx, play.Player, this, 2);
 
         var selected = await CultivateSystem.SelectPlantingsAny(ctx, play.Player, "VIRIDIS_CARD_FUSION_DUPLICATE_CULTIVATE_PROMPT");
-        int count = CultivateSystem.DuplicatePlantings(play.Player, selected, extraTurns: 1);
-        if (count > 0)
-        {
-            await HypeSystem.GainAntiStomp(ctx, play.Player, count, this);
-            // One Block gain per duplicate, as on the other per-card effects.
-            for (int i = 0; i < count; i++)
-                await Block(ctx, play, 1m);
-        }
+        CultivateSystem.DuplicatePlantings(play.Player, selected, extraTurns: 1);
     }
 }

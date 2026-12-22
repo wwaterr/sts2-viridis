@@ -16,13 +16,13 @@ script=r'''
 record LocString(string File, string Key);
 class PlayerChoiceContext {}
 record ModelId(int Number);
-class CardModel { public ModelId Id=new(1); public bool Owned=true; }
+class CardModel { public State? Pile {get;set;} public ModelId Id=new(1); public bool Owned=true; }
 enum ModelVisibility { NotSeen, Visible }
 static class ModelDb { public static CardModel[] AllCards = [new(),new(){Id=new(2),Owned=false}]; }
 static class CompendiumScope { public static bool IsViridis(CardModel c)=>c.Owned; }
 static class ViridisSettings { public static CompendiumDebugMode CompendiumMode; }
 class RedSuperChat : CardModel {}
-class Planting {}
+class Planting { public bool Permanent; public int TurnsLeft; }
 class State {
     public int TurnNumber=1;
     public State Hand=>this;
@@ -52,14 +52,28 @@ class FusionCoinStreamPower : Power {public Task OnHypeGained(int n)=>Task.Compl
 static class TaskHelper {public static void RunSafely(Task t)=>t.GetAwaiter().GetResult();}
 static class HypeCounterUI {public static void Refresh(Player? p){}}
 static class LeafCompanion {public static void Dive(Player p){}}
+record CardPlay(Player Player);
+enum CombatSide { Player, Enemy }
+class FusionFarmerFormPower:Power {}
+static class CultivatePileUI { public static void Refresh(Player p){} }
+static class CultivateFlags {
+    public static bool Enabled=true;
+    public static bool CanCultivate(Player p)=>Enabled;
+}
+static class PlayerCmd {
+    public static int Energy,Ends;
+    public static Task GainEnergy(int n,Player p){Energy+=n;return Task.CompletedTask;}
+    public static void EndTurn(Player p,bool canBackOut){if(canBackOut)throw new Exception();Ends++;}
+}
 static class CultivateSystem {
-    public static int Planted;
-    public static Func<Task>? Nested;
-    public static async Task<bool> CultivateFromHand(PlayerChoiceContext ctx,Player p,Power power){
-        ++Planted;
-        if(Nested!=null)await Nested();
-        return true;
+    public static List<CardModel> Planted=new();
+    public static Task Cultivate(PlayerChoiceContext ctx,Player p,CardModel card){
+        Planted.Add(card);card.Pile?.Cards.Remove(card);card.Pile=null;
+        return Task.CompletedTask;
     }
+    public static int Grown,HarvestCalls;
+    public static Task Grow(PlayerChoiceContext ctx,Player p,int n){Grown+=n;return Task.CompletedTask;}
+    public static Task HarvestAll(PlayerChoiceContext ctx,Player p,Field f){HarvestCalls++;return Task.CompletedTask;}
 }
 static class PowerCmd {
     public static Task Remove(Power p){p.Owner.Powers.Remove(p.GetType());return Task.CompletedTask;}
@@ -79,9 +93,11 @@ script+=h[h.index('    public static async Task GainKaozi('):]
 for name in ('AntiStomp','Kaozi'):
     s=source('Hype/'+name+'Power.cs')
     script+='class Fusion'+name+'Power:Power{\n'+span(s,'    public override '+('Task AfterDamageReceived' if name=='AntiStomp' else 'async Task AfterPlayerTurnStart('),'    public override async Task AfterPowerAmountChanged').replace('public override','public')+'}\n'
-for name,field in [('FusionSmugVillagerPower','private int _lastHarvest')]:
-    text=body('Powers/ReworkPowers.cs',name)
-    script+='class '+name+':Power{\n'+text[text.index(field):].replace('public override','public')+'\n'
+smug=body('Powers/ReworkPowers.cs','FusionSmugVillagerPower')
+script+='class FusionSmugVillagerPower:Power{\n'+span(smug,'public int UpgradedStacks','    public override LocString')
+script+=smug[smug.index('private int _lastHarvest'):].replace('public override','public')+'\n'
+script+='class Underworked:CardModel{\n'+span(body('Cards/ReworkCards2.cs','Underworked'),'    protected override async Task OnPlay','    protected override void OnUpgrade').replace('protected override','public')+'}\n'
+script+='class Field:Power{public List<Planting> Pending=new();\n'+span(source('Cultivate/CultivateFieldPower.cs'),'    public override Task BeforeSideTurnEndVeryEarly','    /// <summary>永久栽培牌').replace('public override','public')+'\n}\n'
 settings=source('Config/ViridisSettings.cs')
 script+=span(settings,'public enum CardArtSet','public static class ViridisSettings')
 grid=span(source('Patches/CompendiumAllSeenPatch.cs'),'public static class CompendiumCardLibraryAllSeenPatch','/// <summary>')
@@ -148,9 +164,30 @@ class Check {
         await PowerCmd.Apply<FusionEssentialFlirtingPower>(ctx,c,1,c,null);
         await HypeSystem.GainAntiStomp(ctx,p,18);Eq(K(),18,"conversion");Eq(A(),0,"converted anti");
         var plant=new FusionSmugVillagerPower{Owner=c,Amount=1};
-        CultivateSystem.Nested=()=>plant.OnHarvested(ctx,p,new());
-        await plant.OnHarvested(ctx,p,new());
-        Eq(CultivateSystem.Planted,1,"recursive harvest");
+        async Task Harvest()=>await plant.OnHarvested(ctx,p,new());
+        await plant.OnHarvested(ctx,new Player(),new());Eq(PlayerCmd.Energy,0,"other player");
+        await Harvest();await Harvest();Eq(PlayerCmd.Energy,1,"normal first only");
+        plant.Amount=2;plant.UpgradedStacks=1;await Harvest();Eq(PlayerCmd.Energy,1,"no extra triggers");
+        p.PlayerCombatState.TurnNumber++;await Harvest();Eq(PlayerCmd.Energy,3,"mixed first");
+        await Harvest();Eq(PlayerCmd.Energy,4,"mixed second");
+        await Harvest();Eq(PlayerCmd.Energy,4,"mixed third");
+        plant.UpgradedStacks=2;p.PlayerCombatState.TurnNumber++;
+        await Harvest();await Harvest();await Harvest();Eq(PlayerCmd.Energy,8,"two upgraded");
+        var hand=p.PlayerCombatState.Hand;hand.Cards.Clear();
+        var work=new Underworked{Pile=new()};var one=new CardModel{Pile=hand};var two=new CardModel{Pile=hand};
+        hand.Cards.AddRange([one,two]);await work.OnPlay(ctx,new(p));
+        Eq(CultivateSystem.Planted.SequenceEqual([work,one,two])?1:0,1,"self then full hand");
+        Eq(PlayerCmd.Ends,1,"end after hand");
+        work=new(){Pile=new()};await work.OnPlay(ctx,new(p));Eq(CultivateSystem.Planted.Count,4,"only self");
+        CultivateFlags.Enabled=false;await work.OnPlay(ctx,new(p));Eq(CultivateSystem.Planted.Count,4,"blocked");
+        Eq(PlayerCmd.Ends,3,"end even if blocked");
+        var field=new Field{Owner=c,Pending=[new(){TurnsLeft=3},new(){Permanent=true,TurnsLeft=3}]};
+        await field.AfterPlayerTurnStart(ctx,p);Eq(CultivateSystem.HarvestCalls,1,"ordinary start");
+        await PowerCmd.Apply<FusionFarmerFormPower>(ctx,c,2,c,null);
+        await field.BeforeSideTurnEndVeryEarly(ctx,CombatSide.Player,[c]);
+        Eq(field.Pending[0].TurnsLeft,2,"only normal countdown");Eq(field.Pending[1].TurnsLeft,3,"permanent");
+        await field.AfterPlayerTurnStart(ctx,p);Eq(CultivateSystem.Grown,2,"stacked start growth");
+        Eq(CultivateSystem.HarvestCalls,1,"no duplicate harvest");
         Console.WriteLine($"{checks} checks passed");
     }
 }
