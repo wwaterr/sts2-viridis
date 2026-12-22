@@ -153,23 +153,18 @@ public sealed class FusionGreenFriendsPower : CultivatePowerBase
                 if (card.IsUpgraded && copy.IsUpgradable)
                     CardCmd.Upgrade(copy, CardPreviewStyle.None);
 
-                var otherHand = other.PlayerCombatState?.Hand;
-                var dest = otherHand is not null && otherHand.Cards.Count < CardPile.MaxCardsInHand
-                    ? PileType.Hand
-                    : PileType.Discard;
-
-                await CardPileCmd.AddGeneratedCardToCombat(copy, dest, other);
+                await CultivateSystem.AddReadyCardToPlayer(ctx, other, copy);
             }
         }
     }
 
-    public override async Task AfterPlayerTurnStartLate(PlayerChoiceContext ctx, Player player)
+    public override async Task AfterPlayerTurnStart(PlayerChoiceContext ctx, Player player)
     {
         if (player != Owner.Player)
             return;
 
         int currentTurn = player.PlayerCombatState?.TurnNumber ?? -1;
-        if (currentTurn >= TargetTurn)
+        if (currentTurn > TargetTurn)
             await PowerCmd.Remove(this);
     }
 }

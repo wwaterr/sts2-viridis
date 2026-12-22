@@ -102,9 +102,9 @@ public sealed class CuteCommotion : PlaceholderArtCard, IHypeCard
 
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
     [
-        HoverTipFactory.FromCard<NiangSmile>(),
-        HoverTipFactory.FromCard<NiangWave>(),
-        HoverTipFactory.FromCard<NiangCare>()
+        HoverTipFactory.FromCard<NiangSmile>(IsUpgraded),
+        HoverTipFactory.FromCard<NiangWave>(IsUpgraded),
+        HoverTipFactory.FromCard<NiangCare>(IsUpgraded)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)

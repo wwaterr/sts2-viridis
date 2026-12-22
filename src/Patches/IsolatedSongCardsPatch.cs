@@ -8,7 +8,7 @@ using Viridis.Config;
 namespace Viridis.Patches;
 
 /// <summary>
-/// 隔离乐曲事件与 18 张乐曲卡在百科卡牌库中的可见性：
+/// 隔离乐曲事件与 flos 模板卡在百科卡牌库中的可见性：
 /// 默认隐藏所有 <see cref="SongPlaceholderCard"/>；当开启特殊开关
 /// <see cref="ViridisSettings.ShowIsolatedSongCardsInLibrary"/> 时，在百科卡牌库中实时显现。
 /// </summary>

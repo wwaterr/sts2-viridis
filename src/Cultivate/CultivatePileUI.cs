@@ -1,10 +1,12 @@
 using Godot;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Entities.UI;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using Viridis.Characters;
@@ -77,11 +79,13 @@ public static class CultivatePileUI
             _player = player;
             if (_root is not null && GodotObject.IsInstanceValid(_root))
             {
+                ReadyHandUI.Attach(combatUi, player);
                 Refresh(player);
                 return;
             }
 
             BuildUi(combatUi);
+            ReadyHandUI.Attach(combatUi, player);
             Refresh(player);
         }
         catch (Exception e)
@@ -107,6 +111,8 @@ public static class CultivatePileUI
                 return;
 
             BuildUi(combatUi);
+            if (_player is not null)
+                ReadyHandUI.Attach(combatUi, _player);
         }
         catch (Exception e)
         {
@@ -326,8 +332,12 @@ public static class CultivatePileUI
             if (_countLabel is not null && GodotObject.IsInstanceValid(_countLabel))
                 _countLabel.Text = pending.Count.ToString();
 
-            RebuildPots(targetPlayer, pending);
-            UpdateShelfWidth(pending.Count, animate: _expanded);
+            var potList = pending.Where(p => !p.IsReady).ToList();
+            bool hasReadyCards = pending.Any(p => p.IsReady && p.ReadyCard is not null);
+
+            ReadyHandUI.Refresh(targetPlayer);
+            RebuildPots(targetPlayer, potList, hasReadyCards: hasReadyCards);
+            UpdateShelfWidth(potList.Count, animate: _expanded);
         }
         catch (Exception e)
         {
@@ -335,7 +345,13 @@ public static class CultivatePileUI
         }
     }
 
-    private static void RebuildPots(Player? player, List<Planting> pending)
+    public static void MarkPendingPlay(Planting planting) => ReadyHandUI.MarkPendingPlay(planting);
+
+    public static void ReleasePendingPlay(Planting planting) => ReadyHandUI.ReleasePendingPlay(planting);
+
+    public static void CancelActivePlay() => ReadyHandUI.CancelActivePlay();
+
+    private static void RebuildPots(Player? player, List<Planting> pending, bool hasReadyCards = false)
     {
         if (_potRow is null || !GodotObject.IsInstanceValid(_potRow))
             return;
@@ -348,7 +364,13 @@ public static class CultivatePileUI
         }
 
         if (_emptyLabel is not null && GodotObject.IsInstanceValid(_emptyLabel))
+        {
             _emptyLabel.Visible = pending.Count == 0;
+            _emptyLabel.Text = new LocString(
+                "card_keywords",
+                hasReadyCards ? "VIRIDIS_CULTIVATE_FUSION_PILE.all_ready" : "VIRIDIS_CULTIVATE_FUSION_PILE.empty"
+            ).GetFormattedText();
+        }
 
         if (_scroll is not null && GodotObject.IsInstanceValid(_scroll))
             _scroll.Visible = pending.Count > 0;
@@ -450,6 +472,7 @@ public static class CultivatePileUI
         potFrontRect.ZIndex = 2;
         slot.AddChild(potFrontRect);
 
+
         // 5. Hovering a pot shows the full card hover tip on the right
         slot.MouseEntered += () => ShowPotTip(slot, player, canonical, p);
         slot.MouseExited += () => NHoverTipSet.Remove(slot);
@@ -526,7 +549,6 @@ public static class CultivatePileUI
 
         var titleLbl = new Label
         {
-            // 已栽培的牌也按当前设置取名，不沿用切换前的标题快照。
             Text = canonical is Viridis.Cards.MountainHedge or Viridis.Cards.Mabaoer
                 ? canonical.Title + (p.Upgraded ? "+" : "")
                 : p.Title,
@@ -806,6 +828,8 @@ public static class CultivatePileUI
     {
         try
         {
+            ReadyHandUI.Reset();
+
             if (_root is not null && GodotObject.IsInstanceValid(_root))
             {
                 // 战斗结束立即隐藏，避免 QueueFree 延迟一帧时残留在屏幕上。

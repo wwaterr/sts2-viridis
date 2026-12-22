@@ -23,13 +23,11 @@ namespace Viridis.Cards;
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionLikeYou")]
 public sealed class LikeYou : PlaceholderArtCard, IHypeCard
 {
-    public LikeYou() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
-
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+    public LikeYou() : base(1, CardType.Power, CardRarity.Uncommon, TargetType.Self) { }
 
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
     [
-        HoverTipFactory.FromCard<Joy>(),
+        HoverTipFactory.FromCard<Joy>(IsUpgraded),
         HoverTipFactory.FromPower<FusionKaoziPower>(),
         HoverTipFactory.FromKeyword(ViewerCountKeyword.Value),
     ];
@@ -46,14 +44,30 @@ public sealed class LikeYou : PlaceholderArtCard, IHypeCard
             joys.Add(joy);
         }
         await CardPileCmd.AddGeneratedCardsToCombat(joys, PileType.Hand, play.Player);
-        await HypeSystem.GainKaozi(ctx, play.Player, 2, this);
+        await Apply<FusionLikeYouPower>(ctx, play, play.Player.Creature, 1m);
+    }
+}
+
+public sealed class FusionLikeYouPower : ModPowerTemplate
+{
+    public override PowerType Type => PowerType.Buff;
+    public override PowerStackType StackType => PowerStackType.Counter;
+    public override LocString Title => new("powers", "VIRIDIS_POWER_FUSION_LIKE_YOU_POWER.title");
+    public override LocString Description => new("powers", "VIRIDIS_POWER_FUSION_LIKE_YOU_POWER.description");
+    public override PowerAssetProfile AssetProfile =>
+        new("res://images/ui/emote/heart.png", "res://images/ui/emote/heart.png");
+
+    public override async Task AfterCardPlayed(PlayerChoiceContext ctx, CardPlay play)
+    {
+        if (play.Player == Owner.Player && play.Card is Joy)
+            await HypeSystem.GainKaozi(ctx, play.Player, Amount, play.Card);
     }
 }
 
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionHateYou")]
 public sealed class HateYou : PlaceholderArtCard, IHypeCard
 {
-    public HateYou() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.AnyEnemy) { }
+    public HateYou() : base(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy) { }
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
@@ -127,6 +141,9 @@ public sealed class EssentialFlirting : PlaceholderArtCard, IHypeCard
 
 public sealed class FusionEssentialFlirtingPower : ModPowerTemplate
 {
+    public override PowerAssetProfile AssetProfile =>
+        new("res://images/powers/friendship_power.png", "res://images/powers/friendship_power.png");
+
     public override PowerType Type => PowerType.Buff;
 
     public override PowerStackType StackType => PowerStackType.Single;
@@ -226,7 +243,9 @@ public sealed class StreetTreeStream : PlaceholderArtCard, IHypeCard
         {
             foreach (var planting in cultivate.Pending)
             {
-                var card = ModelDb.GetByIdOrNull<CardModel>(planting.SourceId);
+                var card = planting.IsReady && planting.ReadyCard is not null
+                    ? planting.ReadyCard
+                    : ModelDb.GetByIdOrNull<CardModel>(planting.SourceId);
                 if (card is not null && card.Rarity == CardRarity.Ancient && card.Pool is ViridisCardPool)
                     count++;
             }

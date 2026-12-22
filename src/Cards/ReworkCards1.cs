@@ -136,6 +136,11 @@ public sealed class TreatYourself : PlaceholderArtCard
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { CardKeyword.Exhaust };
 
+    protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
+    [
+        HoverTipFactory.FromCard<HeavenlyMelody>(),
+    ];
+
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         var combat = play.Player.Creature.CombatState;

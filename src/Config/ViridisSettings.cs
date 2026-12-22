@@ -316,7 +316,7 @@ public static class ViridisSettings
                                 description: ModSettingsText.LocString(
                                     "card_keywords",
                                     "VIRIDIS_SETTINGS_FUSION_COMPENDIUM_SHOW_ISOLATED_SONGS.description",
-                                    "特殊开关：开启后在百科大全的卡牌库中显示已隔离的 18 张乐曲卡；关闭时不在百科内显示（乐曲事件在游戏中触发率始终为 0%）。"));
+                                    "特殊开关：开启后在百科大全的卡牌库中显示已隔离的 flos 模板卡；关闭时不在百科内显示（乐曲事件在游戏中触发率始终为 0%）。"));
                     });
             }, SettingsPageId);
 

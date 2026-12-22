@@ -223,7 +223,10 @@ public sealed class SingAnywhere : PlaceholderArtCard
             1 => PileType.Hand,
             _ => PileType.Discard
         };
-        await CardPileCmd.AddGeneratedCardToCombat(melody, pile, play.Player);
+        var result = await CardPileCmd.AddGeneratedCardToCombat(melody, pile, play.Player);
+        // Hand placement (including overflow) already has a native animation.
+        if (pile != PileType.Hand && result.success && result.cardAdded.Pile?.Type is PileType.Draw or PileType.Discard)
+            CardCmd.PreviewCardPileAdd(result, 0.4f);
     }
 
     protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3m);

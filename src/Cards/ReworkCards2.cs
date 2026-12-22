@@ -116,7 +116,11 @@ public sealed class Emasculate : PlaceholderArtCard
         CultivateTips.Cultivate,
     ];
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(9m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new DamageVar(11m, ValueProp.Move),
+        new IntVar("Strength", 2m),
+    ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
@@ -128,12 +132,16 @@ public sealed class Emasculate : PlaceholderArtCard
         if (!await CultivateSystem.WitherExact(ctx, play.Player, toWither))
             return;
 
-        await Apply<StrengthPower>(ctx, play, play.Player.Creature, 2m * toWither);
+        await Apply<StrengthPower>(ctx, play, play.Player.Creature, DynamicVars["Strength"].BaseValue * toWither);
         if (play.Target is not null)
             await Hit(ctx, play, play.Target, DynamicVars.Damage.BaseValue, toWither);
     }
 
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);
+    protected override void OnUpgrade()
+    {
+        DynamicVars.Damage.UpgradeValueBy(1m);
+        DynamicVars["Strength"].UpgradeValueBy(1m);
+    }
 }
 
 /// <summary>得意的农村入：1费稀有能力。每回合首次（前两次）收获后获得1点能量。</summary>
@@ -277,7 +285,7 @@ public sealed class PermanentDemotion : PlaceholderArtCard
             return;
 
         var planting = await CultivateSystem.SelectPlanting(ctx, play.Player, "VIRIDIS_CARD_FUSION_DEMOTE_CULTIVATE_PROMPT");
-        if (planting is not null && !planting.Permanent)
+        if (planting is not null && !planting.Permanent && !planting.IsReady)
         {
             planting.TurnsLeft = 99;
             CultivatePileUI.Refresh(play.Player);
@@ -302,7 +310,10 @@ public sealed class HowCouldPeopleBeSoMean : PlaceholderArtCard
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         if (IsUpgraded)
-            await CultivateSystem.CultivateMultiple(ctx, play.Player, this, 2);
+        {
+            await CultivateSystem.EnqueueOptionalHandCultivate(ctx, play.Player, 2, this);
+            await CultivateSystem.FlushHandCultivateBatchNow(ctx, play.Player);
+        }
 
         var selected = await CultivateSystem.SelectPlantingsAny(ctx, play.Player, "VIRIDIS_CARD_FUSION_DUPLICATE_CULTIVATE_PROMPT");
         CultivateSystem.DuplicatePlantings(play.Player, selected, extraTurns: 1);

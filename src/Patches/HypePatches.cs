@@ -15,7 +15,7 @@ using ViridisCombat;
 
 namespace Viridis.Hype;
 
-/// <summary>战斗建立时给所有需要的玩家挂上隐藏的同接计数器。</summary>
+/// <summary>战斗建立时给所有需要的玩家挂上隐藏的同接计数器并清理栽培合批状态。</summary>
 [HarmonyPatch(typeof(CombatManager), nameof(CombatManager.SetUpCombat))]
 public static class HypeCombatSetupPatch
 {
@@ -23,6 +23,7 @@ public static class HypeCombatSetupPatch
     public static void Postfix(CombatState state)
     {
         HypeSystem.ResetTurnTriggers();
+        CultivateSystem.ResetHandCultivateBatches();
         foreach (var player in state.Players)
             if (CombatVariant.Owns(player))
                 HypeSystem.Ensure(player);
@@ -37,11 +38,14 @@ public static class HypeCombatUiPatch
     public static void Postfix(NCombatUi __instance, CombatState state)
     {
         var me = LocalContext.GetMe(state);
-        if (me is null || !CombatVariant.Owns(me))
+        if (me is null)
             return;
 
-        HypeCounterUI.Attach(__instance, me);
-        CultivatePileUI.Attach(__instance, me);
+        if (CombatVariant.Owns(me))
+            HypeCounterUI.Attach(__instance, me);
+
+        if (CombatVariant.Owns(me) || state.Players.Any(CombatVariant.Owns))
+            CultivatePileUI.Attach(__instance, me);
     }
 }
 
@@ -52,7 +56,9 @@ public static class HypeCombatUiResetPatch
     public static void Postfix()
     {
         HypeCounterUI.Reset();
+        CultivatePileUI.CancelActivePlay();
         CultivatePileUI.Reset();
+        CultivateSystem.ResetHandCultivateBatches();
     }
 }
 
@@ -60,7 +66,11 @@ public static class HypeCombatUiResetPatch
 public static class HypeCombatEndedResetPatch
 {
     [HarmonyPrefix]
-    public static void Prefix() => CultivatePileUI.Reset();
+    public static void Prefix()
+    {
+        CultivatePileUI.CancelActivePlay();
+        CultivatePileUI.Reset();
+    }
 }
 
 /// <summary>点开“园丁手套 / 园艺工具”遗物详情界面时，展示原版栽培详细长描述。</summary>

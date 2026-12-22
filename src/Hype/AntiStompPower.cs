@@ -31,11 +31,10 @@ public sealed class FusionAntiStompPower : ModPowerTemplate
         Creature? dealer,
         CardModel? cardSource)
     {
-        // Count each resolved enemy attack hit once. Blocked hits qualify, HP loss and thorns do not.
-        if (target == Owner && Owner.Player is { } player && dealer != null &&
-            dealer.Side != Owner.Side && SoloRules.IsAttackHit(props, Amount,
-                result.TotalDamage > 0 || result.BlockedDamage > 0 || result.UnblockedDamage > 0))
-            HypeSystem.Add(player, 1);
+        // Floor each damage event independently, including blocked hits and self-damage.
+        if (target == Owner && Owner.Player is { } player && Amount >= 2 &&
+            (result.TotalDamage > 0 || result.BlockedDamage > 0 || result.UnblockedDamage > 0))
+            HypeSystem.Add(player, Amount / 2);
 
         return Task.CompletedTask;
     }

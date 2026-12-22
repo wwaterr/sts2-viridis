@@ -8,7 +8,7 @@ using STS2RitsuLib.Scaffolding.Content;
 
 namespace Viridis.Powers;
 
-/// <summary>黄刺玫：每打出一张攻击牌，获得 1（2）点荆棘。</summary>
+/// <summary>黄刺玫：每打出一张牌，获得 1（2）点荆棘。</summary>
 public sealed class FusionYellowRosePower : ModPowerTemplate
 {
     public override PowerType Type => PowerType.Buff;
@@ -24,7 +24,7 @@ public sealed class FusionYellowRosePower : ModPowerTemplate
 
     public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        if (cardPlay.Card.Owner != Owner.Player || cardPlay.Card.Type != CardType.Attack)
+        if (cardPlay.Player != Owner.Player)
         {
             return;
         }

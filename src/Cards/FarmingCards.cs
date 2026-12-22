@@ -117,7 +117,8 @@ public sealed class CultivationMastery : CultivateCard
             "VIRIDIS_CARD_FUSION_SELECT_CULTIVATE_PROMPT");
         if (withered.Count > 0)
         {
-            bool anyAncient = withered.Any(p => p.SourceRarity == CardRarity.Ancient);
+            bool anyAncient = withered.Any(p =>
+                (p.IsReady && p.ReadyCard is not null ? p.ReadyCard.Rarity : p.SourceRarity) == CardRarity.Ancient);
             int delta = (int)(anyAncient ? DynamicVars["AncientGain"].BaseValue : DynamicVars["Gain"].BaseValue);
             BuffFromPlay(delta);
             if (DeckVersion is CultivationMastery deckCopy && !ReferenceEquals(deckCopy, this))

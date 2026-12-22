@@ -21,7 +21,7 @@ internal static class ViridisPowerIcons
         nameof(FusionOldTreeRootsPower) => $"{Root}/old_tree_roots.ctex",
         nameof(FusionRootNetworkPower) => $"{Root}/root_network.ctex",
         nameof(FusionMycorrhizaPower) => $"{Root}/mycorrhiza.ctex",
-        nameof(FusionFlowerBudPower) => $"{Root}/flower_bud.ctex",
+        nameof(FusionFlowerBudPower) => "res://images/relics/happy_flower.png",
         nameof(FusionLandedRootPower) => $"{Root}/landed_root.ctex",
         nameof(FusionLeafVeinPower) => $"{Root}/leaf_vein.ctex",
         nameof(FusionForestLordPower) => $"{Root}/forest_lord.ctex",
@@ -34,6 +34,16 @@ internal static class ViridisPowerIcons
         nameof(FusionSymbiosisPower) => $"{Root}/symbiosis.ctex",
         nameof(FusionAncientTreePower) => $"{Root}/ancient_tree.ctex",
         nameof(FusionTreeRingMarkPower) => $"{Root}/tree_ring_mark.ctex",
+        nameof(FusionMotherPlantPower) => "res://images/relics/ghost_seed.png",
+        nameof(FusionTundraPower) => "res://images/relics/permafrost.png",
+        nameof(FusionDeepRootPower) => "res://images/powers/hidden_roots_power.png",
+        nameof(FusionSpringCyclePower) => "res://images/relics/stone_calendar.png",
+        nameof(FusionWorldTreePower) => "res://images/relics/new_leaf.png",
+        nameof(FusionPrimordialSporePower) => "res://images/relics/big_mushroom.png",
+        nameof(FusionHumusCyclePower) => "res://images/powers/duplication_power.png",
+        nameof(FusionSmugVillagerPower) => "res://images/relics/lantern.png",
+        nameof(FusionDocumentaryFiledPower) => "res://images/powers/block_next_turn_power.png",
+        nameof(FusionGreenFriendsPower) => "res://images/powers/tag_team_power.png",
         _ => Fallback
     };
 }

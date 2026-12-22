@@ -145,7 +145,7 @@ public sealed class MeltToWater : PlaceholderArtCard
 
     public override bool GainsBlock => true;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(5m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(7m, ValueProp.Move)];
 
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips => new[]
     {
@@ -165,10 +165,10 @@ public sealed class MeltToWater : PlaceholderArtCard
         await CardPileCmd.Draw(ctx, n, play.Player);
     }
 
-    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3m);
+    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(2m);
 }
 
-/// <summary>荆刺：6（9）伤害，获得 2 格挡，每株作物额外 1 格挡。</summary>
+/// <summary>自由搏击：受到1点伤害并造成【3】（5）点伤害，重复3次。获得3点荆棘，直到下回合开始。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionThorns")]
 public sealed class Thorns : CultivateCard
 {
@@ -188,18 +188,35 @@ public sealed class Thorns : CultivateCard
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        if (play.Target is null)
-            return;
+        int hits = (int)DynamicVars["Hits"].BaseValue;
+        var target = play.Target;
 
-        await Hit(ctx, play, play.Target, DynamicVars.Damage.BaseValue, hits: (int)DynamicVars["Hits"].BaseValue);
-        await Apply<FusionViridisTempThornsPower>(ctx, play, play.Player.Creature, DynamicVars["Thorns"].BaseValue);
+        for (int i = 0; i < hits; i++)
+        {
+            if (play.Player.Creature.IsDead)
+                break;
+
+            await CreatureCmd.Damage(ctx, play.Player.Creature, 1m, ValueProp.Unpowered, null, play);
+            if (play.Player.Creature.IsDead)
+                break;
+
+            var hitTarget = CanStillHit(play, target) ? target : ResolveEnemy(play);
+            if (hitTarget is not null)
+            {
+                target = hitTarget;
+                await Hit(ctx, play, hitTarget, DynamicVars.Damage.BaseValue);
+            }
+        }
+
+        if (play.Player.Creature.IsAlive)
+        {
+            await Apply<FusionViridisTempThornsPower>(ctx, play, play.Player.Creature, DynamicVars["Thorns"].BaseValue);
+        }
     }
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(1m);
-        DynamicVars["Hits"].UpgradeValueBy(1m);
-        DynamicVars["Thorns"].UpgradeValueBy(1m);
+        DynamicVars.Damage.UpgradeValueBy(2m);
     }
 }
 

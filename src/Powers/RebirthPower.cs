@@ -30,15 +30,17 @@ public sealed class FusionRebirthPower : CultivatePowerBase
         if (Amount <= 0)
             await PowerCmd.Remove(this);
 
-        var canonical = ModelDb.GetByIdOrNull<CardModel>(planting.SourceId);
+        var sourceId = planting.IsReady && planting.ReadyCard is { } readyCard ? readyCard.Id : planting.SourceId;
+        bool upgraded = planting.IsReady && planting.ReadyCard is { } readyCard2 ? readyCard2.IsUpgraded : planting.Upgraded;
+        var canonical = ModelDb.GetByIdOrNull<CardModel>(sourceId);
         if (canonical is null)
         {
-            Log.Warn($"[Rebirth] missing card {planting.SourceId}");
+            Log.Warn($"[Rebirth] missing card {sourceId}");
             return;
         }
 
         var copy = player.RunState.CreateCard(canonical, player);
-        if (planting.Upgraded && copy.IsUpgradable)
+        if (upgraded && copy.IsUpgradable)
         {
             copy.UpgradeInternal();
             copy.FinalizeUpgradeInternal();

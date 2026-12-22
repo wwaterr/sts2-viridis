@@ -13,7 +13,7 @@ public sealed class KaoziKeyword
         ModContentRegistry.GetQualifiedKeywordId(ModEntry.ModId, "FusionKaozi").GetModCardKeyword();
 }
 
-/// <summary>反踩：每受到一次敌方攻击（含完全格挡）获得 1 同接，回合开始时失去 1 层反踩。</summary>
+/// <summary>反踩：每次受伤（含完全格挡）获得反踩层数一半的同接，逐次向下取整，回合开始时失去 1 层反踩。</summary>
 [RegisterOwnedCardKeyword("FusionAntiStomp", IconPath = "res://Viridis/images/powers/anti_stomp.ctex", CardDescriptionPlacement = ModKeywordCardDescriptionPlacement.None)]
 public sealed class AntiStompKeyword
 {

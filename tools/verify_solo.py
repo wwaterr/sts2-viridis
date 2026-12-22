@@ -46,7 +46,7 @@ assert assets['Viridis/images/ui/energy_orb_icon.png'].startswith(b'\x89PNG\r\n\
 pool=texts['Viridis/data/card_pools.json']['pool2']
 assert len(pool)==len(set(pool))==111
 registered=re.findall(r'\[RegisterCard\(typeof\(\w+\), StableEntryStem = "Fusion(\w+)"\)\](?:\s*\[.*?\])*\s*public sealed class (\w+)',src)
-assert len(registered)==len(set(registered))==138,len(registered)
+assert len(registered)==len(set(registered))==121,len(registered)
 missing=set(pool)-{stem for stem,_ in registered}
 assert not missing, f'Unknown cards in pool: {sorted(missing)}'
 rarities=collections.Counter()
@@ -69,7 +69,15 @@ for stem,name in registered:
             rarities[r]+=1
             types[t]+=1
 assert rarities=={'Common':21,'Uncommon':39,'Rare':24},rarities
-assert types=={'Attack':28,'Skill':41,'Power':15},types
+# Visible powers must resolve both combat and tooltip icons. Hidden counters have no UI.
+for name,base,body in re.findall(r'public sealed class (\w+Power) : ([^\n]+)\n\{(.*?)\n\}',src,re.S):
+    if 'IsVisibleInternal => false' in body or 'PowerAssetProfile AssetProfile' in body:
+        continue
+    assert base=='CultivatePowerBase' and f'nameof({name}) =>' in src, f'Missing power icon: {name}'
+for icon in set(re.findall(r'(?:\{Root\}/|images/powers/)(\w+\.ctex)',src)):
+    assert assets['Viridis/images/powers/'+icon].startswith(b'GST2'),icon
+assert assets['Viridis/images/ui/cultivate_pile.ctex'].startswith(b'GST2')
+assert types=={'Attack':29,'Skill':39,'Power':16},types
 assert not set(pool)&{'ViewerVigorOption','ViewerBlockOption'}
 version=read_json('Viridis.json',(root/'Viridis.json').read_bytes())['version']
 assert version==ET.parse(root/'Viridis.csproj').findtext('./PropertyGroup/Version'), 'Project and manifest versions differ'
