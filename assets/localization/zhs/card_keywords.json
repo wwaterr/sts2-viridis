@@ -40,6 +40,8 @@
   "VIRIDIS_CULTIVATE_FUSION_READY.drop_to_hand": "加入手牌",
   "VIRIDIS_CULTIVATE_FUSION_READY.hand_full": "手牌已满",
   "VIRIDIS_CULTIVATE_FUSION_READY.harvest_blocked": "无法收获",
+  "VIRIDIS_CULTIVATE_FUSION_READY.queue_label": "待\n收\n获",
+  "VIRIDIS_CULTIVATE_FUSION_SELECT.hand_column": "手牌",
   "VIRIDIS_CULTIVATE_FUSION_SELECT.cultivating_column": "栽培中",
   "VIRIDIS_CULTIVATE_FUSION_SELECT.ready_column": "待收获",
   "VIRIDIS_CULTIVATE_FUSION_SELECT.empty_column": "无",

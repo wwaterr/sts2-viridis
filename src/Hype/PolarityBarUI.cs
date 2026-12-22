@@ -39,6 +39,10 @@ public static class PolarityBarUI
     private static Texture2D? _thumbCalm;
     private static Texture2D? _thumbHappy;
 
+    private static readonly Color KaoziTextColor = new("6be675");
+    private static readonly Color AntiStompTextColor = new("ff5c5c");
+    private static readonly Color CountOutlineColor = new("1e100a");
+
     private sealed class Holder
     {
         public required NCreatureStateDisplay Display;
@@ -47,6 +51,7 @@ public static class PolarityBarUI
         public required Control Root;
         public required TextureRect Track;
         public required TextureRect Thumb;
+        public required Label CountLabel;
         public float BarWidth = FallbackWidth;
         public float BarHeight = FallbackHeight;
         public float ThumbSize = 25f;
@@ -126,6 +131,19 @@ public static class PolarityBarUI
             };
             root.AddChild(thumb);
 
+            var countLabel = new Label
+            {
+                Name = "PolarityCountLabel",
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Bottom,
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+                ZIndex = 1,
+                Visible = false
+            };
+            countLabel.AddThemeColorOverride("font_outline_color", CountOutlineColor);
+            countLabel.AddThemeConstantOverride("outline_size", 3);
+            thumb.AddChild(countLabel);
+
             healthBar.AddChild(root);
 
             var holder = new Holder
@@ -135,7 +153,8 @@ public static class PolarityBarUI
                 Player = player,
                 Root = root,
                 Track = track,
-                Thumb = thumb
+                Thumb = thumb,
+                CountLabel = countLabel
             };
             _holdersByDisplay[displayId] = holder;
             _holdersByHealthBar[hbId] = holder;
@@ -313,6 +332,13 @@ public static class PolarityBarUI
 
         h.Thumb.Size = new Vector2(h.ThumbSize, h.ThumbSize);
         h.Thumb.PivotOffset = new Vector2(h.ThumbSize * 0.5f, h.ThumbSize * 0.5f);
+
+        int fontSize = Mathf.Clamp(Mathf.RoundToInt(h.ThumbSize * 0.62f), 14, 22);
+        float labelW = Math.Max(36f, h.ThumbSize * 1.6f);
+        float labelH = fontSize + 4f;
+        h.CountLabel.AddThemeFontSizeOverride("font_size", fontSize);
+        h.CountLabel.Position = new Vector2((h.ThumbSize - labelW) * 0.5f, -labelH + 2f);
+        h.CountLabel.Size = new Vector2(labelW, labelH);
     }
 
     private static float ValueToLocalX(Holder h, float value)
@@ -384,6 +410,24 @@ public static class PolarityBarUI
     {
         int kaozi = HypeSystem.KaoziStacks(h.Player);
         int anti = HypeSystem.AntiStompStacks(h.Player);
+        int net = HypeSystem.NetPolarity(h.Player);
+
+        if (net > 0)
+        {
+            h.CountLabel.Text = net.ToString();
+            h.CountLabel.AddThemeColorOverride("font_color", KaoziTextColor);
+            h.CountLabel.Visible = true;
+        }
+        else if (net < 0)
+        {
+            h.CountLabel.Text = Math.Abs(net).ToString();
+            h.CountLabel.AddThemeColorOverride("font_color", AntiStompTextColor);
+            h.CountLabel.Visible = true;
+        }
+        else
+        {
+            h.CountLabel.Visible = false;
+        }
 
         if (anti >= HypeSystem.ReboundPoint)
         {

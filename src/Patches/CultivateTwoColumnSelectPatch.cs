@@ -31,6 +31,8 @@ public static class CultivateTwoColumnSelectPatch
         AccessTools.Field(typeof(NCardGridSelectionScreen), "_cards");
     private static readonly FieldInfo? GridField =
         AccessTools.Field(typeof(NCardGridSelectionScreen), "_grid");
+    private static readonly FieldInfo? SelectedCardsField =
+        AccessTools.Field(typeof(NSimpleCardSelectScreen), "_selectedCards");
     private static readonly MethodInfo? OnCardClickedMethod =
         AccessTools.Method(typeof(NSimpleCardSelectScreen), "OnCardClicked", [typeof(CardModel)]);
     private static readonly MethodInfo? ShowCardDetailMethod =
@@ -38,21 +40,44 @@ public static class CultivateTwoColumnSelectPatch
 
     private sealed class Session
     {
-        public required IReadOnlyList<CardModel> GrowingCards;
-        public required IReadOnlyList<CardModel> ReadyCards;
+        public required IReadOnlyList<CardModel> LeftCards;
+        public required IReadOnlyList<CardModel> RightCards;
         public required HashSet<CardModel> AllCards;
+        public required string LeftTitleKey;
+        public required string LeftTitleFallback;
+        public required string RightTitleKey;
+        public required string RightTitleFallback;
     }
 
     private static Session? _pending;
 
     public static void BeginSession(IReadOnlyList<CardModel> growingCards, IReadOnlyList<CardModel> readyCards)
+        => BeginSession(
+            growingCards,
+            readyCards,
+            "VIRIDIS_CULTIVATE_FUSION_SELECT.cultivating_column",
+            "栽培中",
+            "VIRIDIS_CULTIVATE_FUSION_SELECT.ready_column",
+            "待收获");
+
+    public static void BeginSession(
+        IReadOnlyList<CardModel> leftCards,
+        IReadOnlyList<CardModel> rightCards,
+        string leftTitleKey,
+        string leftTitleFallback,
+        string rightTitleKey,
+        string rightTitleFallback)
     {
-        var all = new HashSet<CardModel>(growingCards.Concat(readyCards));
+        var all = new HashSet<CardModel>(leftCards.Concat(rightCards));
         _pending = new Session
         {
-            GrowingCards = growingCards,
-            ReadyCards = readyCards,
-            AllCards = all
+            LeftCards = leftCards,
+            RightCards = rightCards,
+            AllCards = all,
+            LeftTitleKey = leftTitleKey,
+            LeftTitleFallback = leftTitleFallback,
+            RightTitleKey = rightTitleKey,
+            RightTitleFallback = rightTitleFallback
         };
     }
 
@@ -124,6 +149,7 @@ public static class CultivateTwoColumnSelectPatch
                 root.AddChild(columns);
 
                 var holders = new List<NGridCardHolder>();
+                var selectionVisuals = new List<(CardModel Card, Panel Highlight)>();
                 root.TreeExiting += () =>
                 {
                     foreach (var h in holders)
@@ -145,15 +171,17 @@ public static class CultivateTwoColumnSelectPatch
                 BuildColumn(
                     columns,
                     __instance,
-                    Localize("VIRIDIS_CULTIVATE_FUSION_SELECT.cultivating_column", "栽培中"),
-                    session.GrowingCards,
-                    holders);
+                    Localize(session.LeftTitleKey, session.LeftTitleFallback),
+                    session.LeftCards,
+                    holders,
+                    selectionVisuals);
                 BuildColumn(
                     columns,
                     __instance,
-                    Localize("VIRIDIS_CULTIVATE_FUSION_SELECT.ready_column", "待收获"),
-                    session.ReadyCards,
-                    holders);
+                    Localize(session.RightTitleKey, session.RightTitleFallback),
+                    session.RightCards,
+                    holders,
+                    selectionVisuals);
             }
             catch (Exception e)
             {
@@ -181,7 +209,8 @@ public static class CultivateTwoColumnSelectPatch
         NSimpleCardSelectScreen screen,
         string titleText,
         IReadOnlyList<CardModel> cards,
-        List<NGridCardHolder> holders)
+        List<NGridCardHolder> holders,
+        List<(CardModel Card, Panel Highlight)> selectionVisuals)
     {
         var panelStyle = new StyleBoxFlat
         {
@@ -324,6 +353,33 @@ public static class CultivateTwoColumnSelectPatch
             };
             cardNode.Ready += refreshVisuals;
 
+            var highlightStyle = new StyleBoxFlat
+            {
+                BgColor = new Color(GoldLight.R, GoldLight.G, GoldLight.B, 0.14f),
+                BorderColor = GoldLight,
+                BorderWidthLeft = 3,
+                BorderWidthTop = 3,
+                BorderWidthRight = 3,
+                BorderWidthBottom = 3,
+                CornerRadiusTopLeft = 14,
+                CornerRadiusTopRight = 14,
+                CornerRadiusBottomLeft = 14,
+                CornerRadiusBottomRight = 14,
+                ShadowColor = new Color(GoldLight.R, GoldLight.G, GoldLight.B, 0.45f),
+                ShadowSize = 10
+            };
+            var highlight = new Panel
+            {
+                Name = "SelectionHighlight",
+                Position = new Vector2(4f, 4f),
+                Size = new Vector2(cellW - 8f, cellH - 8f),
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+                Visible = false
+            };
+            highlight.AddThemeStyleboxOverride("panel", highlightStyle);
+            cell.AddChild(highlight);
+            selectionVisuals.Add((card, highlight));
+
             grid.AddChild(cell);
             cell.AddChild(holder);
             holder.Position = new Vector2(cellW * 0.5f, cellH * 0.5f);
@@ -336,7 +392,18 @@ public static class CultivateTwoColumnSelectPatch
                 Callable.From(refreshVisuals).CallDeferred();
 
             var capturedCard = card;
-            holder.Pressed += _ => OnCardClickedMethod?.Invoke(screen, [capturedCard]);
+            holder.Pressed += _ =>
+            {
+                OnCardClickedMethod?.Invoke(screen, [capturedCard]);
+                if (SelectedCardsField?.GetValue(screen) is HashSet<CardModel> selectedSet)
+                {
+                    foreach (var vis in selectionVisuals)
+                    {
+                        if (GodotObject.IsInstanceValid(vis.Highlight))
+                            vis.Highlight.Visible = selectedSet.Contains(vis.Card);
+                    }
+                }
+            };
             holder.AltPressed += _ => ShowCardDetailMethod?.Invoke(screen, [capturedCard]);
 
             holders.Add(holder);

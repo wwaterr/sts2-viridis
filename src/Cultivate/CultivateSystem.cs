@@ -240,6 +240,25 @@ public static class CultivateSystem
     public static Task<bool> CultivateNow(PlayerChoiceContext ctx, Player player, AbstractModel source)
         => PlantFromHand(ctx, player, source, extraTurns: 0, harvestImmediately: true);
 
+    private static List<(Planting Planting, CardModel DisplayCard)> BuildReadyCultivatePairs(Player player)
+    {
+        var result = new List<(Planting Planting, CardModel DisplayCard)>();
+        var power = player.Creature?.GetPower<FusionCultivateFieldPower>();
+        if (power is null || power.Pending.Count == 0)
+            return result;
+
+        foreach (var planting in power.Pending.ToList())
+        {
+            if (!planting.IsReady || planting.ReadyCard is null)
+                continue;
+
+            var display = CreateDisplayCard(player, planting);
+            if (display is not null)
+                result.Add((planting, display));
+        }
+        return result;
+    }
+
     private static async Task<int> PlantRangeFromHand(
         PlayerChoiceContext ctx,
         Player player,
@@ -255,13 +274,16 @@ public static class CultivateSystem
         }
 
         var hand = player.PlayerCombatState?.Hand;
-        if (hand is null || hand.Cards.Count == 0 || maxCount <= 0)
+        var handCards = hand?.Cards.ToList() ?? new List<CardModel>();
+        var readyPairs = BuildReadyCultivatePairs(player);
+        int totalCount = handCards.Count + readyPairs.Count;
+        if (totalCount == 0 || maxCount <= 0)
         {
-            Log.Info("[Cultivate] no cultivable card in hand");
+            Log.Info("[Cultivate] no cultivable card in hand or ready zone");
             return 0;
         }
 
-        int clampedMax = Math.Min(maxCount, hand.Cards.Count);
+        int clampedMax = Math.Min(maxCount, totalCount);
         int clampedMin = Math.Min(Math.Max(0, minCount), clampedMax);
 
         LocString prompt;
@@ -286,21 +308,53 @@ public static class CultivateSystem
             prompt.Add("Max", clampedMax);
         }
 
-        var candidates = hand.Cards.ToList();
         var prefs = new CardSelectorPrefs(prompt, clampedMin, clampedMax)
         {
             Cancelable = clampedMin == 0,
             RequireManualConfirmation = clampedMin != clampedMax || clampedMax > 1
         };
 
-        var selected = await CardSelectCmd.FromHand(ctx, player, prefs, c => candidates.Contains(c), source);
+        IReadOnlyList<CardModel>? selected;
+        if (readyPairs.Count == 0 && hand is not null)
+        {
+            selected = (await CardSelectCmd.FromHand(ctx, player, prefs, c => handCards.Contains(c), source))?.ToList();
+        }
+        else
+        {
+            var readyDisplayCards = readyPairs.Select(p => p.DisplayCard).ToList();
+            var allCards = handCards.Concat(readyDisplayCards).ToList();
+            CultivateTwoColumnSelectPatch.BeginSession(
+                handCards,
+                readyDisplayCards,
+                "VIRIDIS_CULTIVATE_FUSION_SELECT.hand_column",
+                "手牌",
+                "VIRIDIS_CULTIVATE_FUSION_SELECT.ready_column",
+                "待收获");
+            try
+            {
+                selected = (await CardSelectCmd.FromSimpleGrid(ctx, allCards, player, prefs))?.ToList();
+            }
+            finally
+            {
+                CultivateTwoColumnSelectPatch.ClearSession();
+            }
+        }
+
         if (selected is null)
             return 0;
 
         int planted = 0;
-        foreach (var card in selected.ToList())
+        foreach (var card in selected)
         {
-            if (card.Pile != hand)
+            var readyMatch = readyPairs.FirstOrDefault(p => ReferenceEquals(p.DisplayCard, card));
+            if (readyMatch.Planting is not null)
+            {
+                if (await PlantReadyPlanting(ctx, player, readyMatch.Planting, extraTurns, harvestImmediately: false, extraCopies: 0))
+                    planted++;
+                continue;
+            }
+
+            if (hand is null || card.Pile != hand)
                 continue;
             if (await PlantCard(ctx, player, card, hand, extraTurns, harvestImmediately: false, extraCopies: 0))
                 planted++;
@@ -318,27 +372,60 @@ public static class CultivateSystem
         }
 
         var hand = player.PlayerCombatState?.Hand;
-        if (hand is null || hand.Cards.Count == 0)
+        var handCards = hand?.Cards.ToList() ?? new List<CardModel>();
+        var readyPairs = BuildReadyCultivatePairs(player);
+        if (handCards.Count == 0 && readyPairs.Count == 0)
         {
-            Log.Info("[Cultivate] no cultivable card in hand");
+            Log.Info("[Cultivate] no cultivable card in hand or ready zone");
             return false;
         }
 
-        var candidates = hand.Cards.ToList();
         var prefs = new CardSelectorPrefs(new LocString("cards", "VIRIDIS_CARD_FUSION_CULTIVATE_HAND_PROMPT"), 1)
         {
             Cancelable = false,
             RequireManualConfirmation = false
         };
 
-        var selected = await CardSelectCmd.FromHand(ctx, player, prefs, c => candidates.Contains(c), source);
-        var target = selected?.FirstOrDefault();
+        CardModel? target;
+        if (readyPairs.Count == 0 && hand is not null)
+        {
+            var selected = await CardSelectCmd.FromHand(ctx, player, prefs, c => handCards.Contains(c), source);
+            target = selected?.FirstOrDefault();
+        }
+        else
+        {
+            var readyDisplayCards = readyPairs.Select(p => p.DisplayCard).ToList();
+            var allCards = handCards.Concat(readyDisplayCards).ToList();
+            CultivateTwoColumnSelectPatch.BeginSession(
+                handCards,
+                readyDisplayCards,
+                "VIRIDIS_CULTIVATE_FUSION_SELECT.hand_column",
+                "手牌",
+                "VIRIDIS_CULTIVATE_FUSION_SELECT.ready_column",
+                "待收获");
+            try
+            {
+                var selected = await CardSelectCmd.FromSimpleGrid(ctx, allCards, player, prefs);
+                target = selected?.FirstOrDefault();
+            }
+            finally
+            {
+                CultivateTwoColumnSelectPatch.ClearSession();
+            }
+        }
 
         if (target is null)
         {
             Log.Info("[Cultivate] nothing selected");
             return false;
         }
+
+        var readyMatch = readyPairs.FirstOrDefault(p => ReferenceEquals(p.DisplayCard, target));
+        if (readyMatch.Planting is not null)
+            return await PlantReadyPlanting(ctx, player, readyMatch.Planting, extraTurns, harvestImmediately, extraCopies);
+
+        if (hand is null)
+            return false;
 
         return await PlantCard(ctx, player, target, hand, extraTurns, harvestImmediately, extraCopies);
     }
@@ -1142,9 +1229,11 @@ public static class CultivateSystem
         if (state is null)
             return 0;
 
+        var readyPairs = BuildReadyCultivatePairs(player);
         var cards = state.Hand.Cards
             .Concat(state.DrawPile.Cards)
             .Concat(state.DiscardPile.Cards)
+            .Concat(readyPairs.Select(p => p.DisplayCard))
             .ToList();
         if (cards.Count == 0)
             return 0;
@@ -1159,6 +1248,14 @@ public static class CultivateSystem
         int done = 0;
         foreach (var card in selected.ToList())
         {
+            var readyMatch = readyPairs.FirstOrDefault(p => ReferenceEquals(p.DisplayCard, card));
+            if (readyMatch.Planting is not null)
+            {
+                if (await PlantReadyPlanting(ctx, player, readyMatch.Planting, extraTurns: 0, harvestImmediately: false, extraCopies: 0))
+                    done++;
+                continue;
+            }
+
             if (card.Pile is not { IsCombatPile: true })
                 continue;
 
@@ -1185,6 +1282,140 @@ public static class CultivateSystem
         => target.Pile is { IsCombatPile: true } pile
             ? PlantCard(ctx, player, target, pile)
             : Task.CompletedTask;
+
+    /// <summary>
+    /// 直接将停留在栽培区的待收获牌重新栽培：因为未离开栽培区，不触发收获（也不触发枯萎），
+    /// 按正常栽培规则重新进入倒计时并触发栽培相关效果。
+    /// </summary>
+    private static async Task<bool> PlantReadyPlanting(
+        PlayerChoiceContext ctx,
+        Player player,
+        Planting readyPlanting,
+        int extraTurns = 0,
+        bool harvestImmediately = false,
+        int extraCopies = 0)
+    {
+        try
+        {
+            if (!CultivateFlags.CanCultivate(player))
+            {
+                Log.Info("[Cultivate] blocked by FusionNoCultivatePower");
+                return false;
+            }
+
+            var power = player.Creature?.GetPower<FusionCultivateFieldPower>();
+            if (power is null || !readyPlanting.IsReady || readyPlanting.ReadyCard is not { } target)
+                return false;
+
+            if (!power.Pending.Remove(readyPlanting))
+                return false;
+
+            // 永久栽培：不进收获倒计时，而是留在栽培区里
+            if (target is CultivateCard { CultivatesPermanently: true } permanent)
+            {
+                var permPlanting = new Planting(
+                    target.Id,
+                    null,
+                    1,
+                    1,
+                    target.Rarity,
+                    target.IsUpgraded,
+                    PlantingTitle(target))
+                {
+                    Permanent = true,
+                    CultivatedOnTurn = player.PlayerCombatState?.TurnNumber,
+                    TurnsLeft = int.MaxValue,
+                    StoredBlock = permanent.PermanentBlockValue,
+                    StoredDamage = permanent.PermanentDamageValue,
+                    Card = target
+                };
+                power.Pending.Add(permPlanting);
+                CultivatePileUI.Refresh(player);
+                await NotifyCultivated(ctx, player);
+                for (int i = 0; i < extraCopies; i++)
+                    await CultivateCopy(ctx, player, target);
+                Log.Info($"[Cultivate] permanently re-planted ready card {target.Id} (no harvest)");
+                return true;
+            }
+
+            int x = XOf(target);
+            bool isAncient = target.Rarity == CardRarity.Ancient;
+
+            var planting = new Planting(
+                target.Id,
+                TargetRarity(target.Rarity),
+                x,
+                isAncient ? 2 : 1,
+                target.Rarity,
+                target.IsUpgraded,
+                PlantingTitle(target))
+            {
+                SourceUpgraded = target.IsUpgraded,
+                UpgradeLevel = target.CurrentUpgradeLevel,
+                CultivatedOnTurn = player.PlayerCombatState?.TurnNumber,
+                TargetedHarvestId = (target as CultivateCard)?.TargetedHarvestCardId
+            };
+
+            var fast = player.Creature?.GetPower<FusionNextCultivateFastPower>();
+            if (fast is not null)
+                planting.TurnsLeft = 1;
+
+            power.Pending.Add(planting);
+            if (fast is not null)
+                await PowerCmd.Remove(fast);
+            CultivatePileUI.Refresh(player);
+            await NotifyCultivated(ctx, player);
+
+            if (target is CultivateCard cultivatedCard)
+                await cultivatedCard.OnCultivated(ctx, player);
+
+            for (int i = 0; i < extraCopies; i++)
+            {
+                var copy = new Planting(
+                    target.Id,
+                    TargetRarity(target.Rarity),
+                    x,
+                    isAncient ? 2 : 1,
+                    target.Rarity,
+                    target.IsUpgraded,
+                    PlantingTitle(target))
+                {
+                    SourceUpgraded = planting.SourceUpgraded,
+                    UpgradeLevel = planting.UpgradeLevel,
+                    CultivatedOnTurn = planting.CultivatedOnTurn,
+                    TargetedHarvestId = planting.TargetedHarvestId
+                };
+                copy.TurnsLeft = planting.TurnsLeft;
+                power.Pending.Add(copy);
+                await NotifyCultivated(ctx, player);
+                if (target is CultivateCard sourceCard)
+                    await sourceCard.OnCultivated(ctx, player);
+            }
+            CultivatePileUI.Refresh(player);
+
+            Log.Info($"[Cultivate] re-planted ready card {target.Id} (no harvest) X={x} count={planting.Count} copies={extraCopies}");
+            if ((harvestImmediately || extraTurns != 0) && power.Pending.Contains(planting))
+            {
+                if (harvestImmediately)
+                {
+                    planting.TurnsLeft = 0;
+                    await MatureReady(ctx, player, power, [planting]);
+                }
+                else
+                {
+                    planting.TurnsLeft += extraTurns;
+                    CultivatePileUI.Refresh(player);
+                }
+            }
+
+            return true;
+        }
+        catch (Exception e)
+        {
+            Log.Error($"[Cultivate] re-plant ready card failed: {e}");
+            return false;
+        }
+    }
 
     private static async Task<bool> PlantCard(PlayerChoiceContext ctx, Player player, CardModel target,
         CardPile sourcePile, int extraTurns = 0, bool harvestImmediately = false, int extraCopies = 0)

@@ -40,6 +40,8 @@
   "VIRIDIS_CULTIVATE_FUSION_READY.drop_to_hand": "Add to Hand",
   "VIRIDIS_CULTIVATE_FUSION_READY.hand_full": "Hand Full",
   "VIRIDIS_CULTIVATE_FUSION_READY.harvest_blocked": "Cannot Harvest",
+  "VIRIDIS_CULTIVATE_FUSION_READY.queue_label": "Ready",
+  "VIRIDIS_CULTIVATE_FUSION_SELECT.hand_column": "Hand",
   "VIRIDIS_CULTIVATE_FUSION_SELECT.cultivating_column": "Cultivating",
   "VIRIDIS_CULTIVATE_FUSION_SELECT.ready_column": "Ready to Harvest",
   "VIRIDIS_CULTIVATE_FUSION_SELECT.empty_column": "None",

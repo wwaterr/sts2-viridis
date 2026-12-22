@@ -50,6 +50,8 @@ public static class ReadyHandUI
 
     private static NCombatUi? _combatUi;
     private static Control? _container;
+    private static PanelContainer? _queueLabelPanel;
+    private static Label? _queueLabel;
     private static PanelContainer? _dropBanner;
     private static Label? _dropBannerLabel;
     private static StyleBoxFlat? _dropBannerStyle;
@@ -116,6 +118,7 @@ public static class ReadyHandUI
             combatUi.AddChild(container);
             _container = container;
 
+            CreateQueueLabel(container);
             CreateDropBanner(combatUi);
             HookProcessFrame(combatUi.GetTree());
             Refresh(player);
@@ -123,6 +126,66 @@ public static class ReadyHandUI
         catch (Exception e)
         {
             Log.Error($"[Cultivate] ReadyHandUI.Attach failed: {e}");
+        }
+    }
+
+    private static void CreateQueueLabel(Control container)
+    {
+        var style = new StyleBoxFlat
+        {
+            BgColor = new Color(BannerBg.R, BannerBg.G, BannerBg.B, 0.90f),
+            BorderColor = new Color(0.68f, 0.96f, 0.76f, 0.55f),
+            BorderWidthLeft = 2,
+            BorderWidthTop = 2,
+            BorderWidthRight = 2,
+            BorderWidthBottom = 2,
+            CornerRadiusTopLeft = 10,
+            CornerRadiusTopRight = 10,
+            CornerRadiusBottomLeft = 10,
+            CornerRadiusBottomRight = 10,
+            ContentMarginLeft = 10,
+            ContentMarginRight = 10,
+            ContentMarginTop = 8,
+            ContentMarginBottom = 8,
+            ShadowColor = new Color(0f, 0f, 0f, 0.40f),
+            ShadowSize = 5
+        };
+
+        var panel = new PanelContainer
+        {
+            Name = "ReadyQueueLabel",
+            MouseFilter = Control.MouseFilterEnum.Ignore,
+            Visible = false
+        };
+        panel.AddThemeStyleboxOverride("panel", style);
+
+        var label = new Label
+        {
+            Text = GetQueueLabelText(),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
+        label.AddThemeFontSizeOverride("font_size", 20);
+        label.AddThemeColorOverride("font_color", GoldLight);
+        label.AddThemeColorOverride("font_outline_color", InkColor);
+        label.AddThemeConstantOverride("outline_size", 3);
+        panel.AddChild(label);
+
+        container.AddChild(panel);
+        _queueLabelPanel = panel;
+        _queueLabel = label;
+    }
+
+    private static string GetQueueLabelText()
+    {
+        try
+        {
+            return new LocString("card_keywords", "VIRIDIS_CULTIVATE_FUSION_READY.queue_label").GetFormattedText();
+        }
+        catch
+        {
+            return "待\n收\n获";
         }
     }
 
@@ -366,7 +429,7 @@ public static class ReadyHandUI
             ? _container.GetViewport().GetVisibleRect().Size
             : new Vector2(1920f, 1080f);
 
-        float baseX = Mathf.Clamp(vpSize.X * 0.105f, 130f, 230f);
+        float baseX = Mathf.Clamp(vpSize.X * 0.115f, 150f, 245f);
         float baseY = Mathf.Clamp(vpSize.Y * 0.305f, 255f, 340f);
 
         float step = count switch
@@ -400,6 +463,29 @@ public static class ReadyHandUI
         int hoveredIdx = overlayOpen ? -1 : resting.FindIndex(e => e.Hovered);
         bool dragging = InCardPlay;
 
+        if (_queueLabelPanel is not null && GodotObject.IsInstanceValid(_queueLabelPanel))
+        {
+            if (resting.Count > 0)
+            {
+                if (_queueLabel is not null && GodotObject.IsInstanceValid(_queueLabel))
+                    _queueLabel.Text = GetQueueLabelText();
+                _queueLabelPanel.Visible = true;
+                var firstPos = ComputeBasePosition(0, resting.Count);
+                var panelSize = _queueLabelPanel.GetCombinedMinimumSize();
+                float labelX = MathF.Max(12f, firstPos.X - 82f - panelSize.X);
+                float labelY = firstPos.Y - panelSize.Y * 0.5f;
+                _queueLabelPanel.Position = new Vector2(labelX, labelY);
+                if (_queueLabelPanel.GetParent() == _container)
+                    _container.MoveChild(_queueLabelPanel, 0);
+            }
+            else
+            {
+                _queueLabelPanel.Visible = false;
+            }
+        }
+
+        int childOffset = (_queueLabelPanel is not null && GodotObject.IsInstanceValid(_queueLabelPanel) && _queueLabelPanel.GetParent() == _container) ? 1 : 0;
+
         for (int i = 0; i < resting.Count; i++)
         {
             var entry = resting[i];
@@ -407,7 +493,7 @@ public static class ReadyHandUI
 
             // 从左到右排列子节点，使右侧卡牌自然覆盖左侧卡牌边缘。
             if (holder.GetParent() == _container)
-                _container.MoveChild(holder, i);
+                _container.MoveChild(holder, i + childOffset);
 
             var pos = ComputeBasePosition(i, resting.Count);
             float scale = RestScale;
@@ -977,6 +1063,8 @@ public static class ReadyHandUI
         {
             _combatUi = null;
             _container = null;
+            _queueLabelPanel = null;
+            _queueLabel = null;
             _dropBanner = null;
             _dropBannerLabel = null;
             _dropBannerStyle = null;
