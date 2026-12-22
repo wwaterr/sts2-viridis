@@ -377,13 +377,13 @@ public sealed class NeedleRain : CultivateCard
         new DynamicVar[]
         {
             new DamageVar(2m, ValueProp.Move),
-            new IntVar("Hits", 8m),
+            new IntVar("Hits", 7m),
         };
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
         => await HitAll(ctx, play, DynamicVars.Damage.BaseValue, hits: (int)DynamicVars["Hits"].BaseValue);
 
-    protected override void OnUpgrade() => DynamicVars["Hits"].UpgradeValueBy(4m);
+    protected override void OnUpgrade() => DynamicVars["Hits"].UpgradeValueBy(1m);
 }
 
 public sealed class FusionDormantTrunk : CultivateCard

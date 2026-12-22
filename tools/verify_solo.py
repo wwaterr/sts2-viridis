@@ -63,7 +63,7 @@ for stem,name in registered:
         if r in ('Common','Uncommon','Rare'):
             rarities[r]+=1
             types[t]+=1
-assert rarities=={'Common':22,'Uncommon':39,'Rare':24},rarities
+assert rarities=={'Common':21,'Uncommon':40,'Rare':24},rarities
 assert types=={'Attack':29,'Skill':41,'Power':15},types
 assert not set(pool)&{'ViewerVigorOption','ViewerBlockOption'}
 assert (folder/'Viridis.dll').read_bytes()==(root/'bin/Release/net9.0/Viridis.dll').read_bytes()

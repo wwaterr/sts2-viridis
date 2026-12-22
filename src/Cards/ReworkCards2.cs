@@ -229,7 +229,7 @@ public sealed class FusionDormantWhereIsEveryone : PlaceholderArtCard
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionDocumentaryFiled")]
 public sealed class DocumentaryFiled : PlaceholderArtCard
 {
-    public DocumentaryFiled() : base(3, CardType.Skill, CardRarity.Common, TargetType.Self) { }
+    public DocumentaryFiled() : base(3, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
 
     public override bool GainsBlock => true;
 
