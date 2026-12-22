@@ -1,5 +1,5 @@
 """Compile the production turn, stack and damage handlers against small deterministic game doubles."""
-import os, subprocess, tempfile
+import os, re, subprocess, tempfile
 from pathlib import Path
 root=Path(__file__).resolve().parents[1]
 def source(file):
@@ -34,6 +34,8 @@ class Player {
     public Player(){Creature=new(){Player=this};}
 }
 class Creature {
+    public bool IsAlive=true;
+    public int Vigor;
     public int Side;
     public Player? Player;
     public Dictionary<Type,Power> Powers=new();
@@ -52,7 +54,23 @@ class FusionCoinStreamPower : Power {public Task OnHypeGained(int n)=>Task.Compl
 static class TaskHelper {public static void RunSafely(Task t)=>t.GetAwaiter().GetResult();}
 static class HypeCounterUI {public static void Refresh(Player? p){}}
 static class LeafCompanion {public static void Dive(Player p){}}
-record CardPlay(Player Player);
+record CardPlay(Player Player, Creature? Target=null);
+class VigorPower {}
+class DamageData { public DamageData Damage=>this; public int BaseValue=RESIN_BASE; public void UpgradeValueBy(decimal n)=>BaseValue+=(int)n; }
+class ResinModel {
+    public int DamageDealt;
+    public bool Lethal;
+    public DamageData DynamicVars=new();
+    public Task Hit(PlayerChoiceContext ctx,CardPlay play,Creature target,int damage){
+        DamageDealt+=damage;
+        if(Lethal)target.IsAlive=false;
+        return Task.CompletedTask;
+    }
+    public Task Apply<T>(PlayerChoiceContext ctx,CardPlay play,Creature target,int amount){
+        if(DamageDealt==0)throw new Exception("Vigor before attack");
+        target.Vigor+=amount;return Task.CompletedTask;
+    }
+}
 enum CombatSide { Player, Enemy }
 class FusionFarmerFormPower:Power {}
 static class CultivatePileUI { public static void Refresh(Player p){} }
@@ -96,6 +114,13 @@ for name in ('AntiStomp','Kaozi'):
 smug=body('Powers/ReworkPowers.cs','FusionSmugVillagerPower')
 script+='class FusionSmugVillagerPower:Power{\n'+span(smug,'public int UpgradedStacks','    public override LocString')
 script+=smug[smug.index('private int _lastHarvest'):].replace('public override','public')+'\n'
+resin=body('Cards/PayoffCards.cs','ResinShell')
+for name,var,start,upgrade in [('LeafLitter','Block',9,4),('FlowerBud','Damage',4,2),('ResinShell','Damage',20,5)]:
+    card=resin if name=='ResinShell' else body('Cards/UncommonCards.cs',name)
+    assert f'new {var}Var({start}m,' in card and f'DynamicVars.{var}.UpgradeValueBy({upgrade}m)' in card
+    if name=='LeafLitter': assert 'base(2, CardType.Skill' in card
+script=script.replace('RESIN_BASE',re.search(r'DamageVar\((\d+)m',resin)[1])
+script+='class ResinShell:ResinModel{\n'+resin[resin.index('    protected override async Task OnPlay'):].replace('protected override','public')+'\n'
 script+='class Underworked:CardModel{\n'+span(body('Cards/ReworkCards2.cs','Underworked'),'    protected override async Task OnPlay','    protected override void OnUpgrade').replace('protected override','public')+'}\n'
 script+='class Field:Power{public List<Planting> Pending=new();\n'+span(source('Cultivate/CultivateFieldPower.cs'),'    public override Task BeforeSideTurnEndVeryEarly','    /// <summary>永久栽培牌').replace('public override','public')+'\n}\n'
 settings=source('Config/ViridisSettings.cs')
@@ -134,6 +159,12 @@ class Check {
             Eq(old.CardArtSet==CardArtSet.Alternate && old.AllowMultiplayerCardsInCultivate && old.ShowIsolatedSongCardsInLibrary?1:0,1,"other preferences");
         }
         var ctx=new PlayerChoiceContext();var p=new Player();var c=p.Creature;
+        var resin=new ResinShell();var victim=new Creature();
+        await resin.OnPlay(ctx,new(p,victim));
+        Eq(resin.DamageDealt,20,"resin still hits without stacks");
+        Eq(c.Vigor+victim.Vigor,0,"no free vigor");
+        resin.OnUpgrade();resin.DamageDealt=0;await resin.OnPlay(ctx,new(p,victim));
+        Eq(resin.DamageDealt,25,"resin upgraded hit");
         await PowerCmd.Apply<FusionHypeCounterPower>(ctx,c,0,c,null);
         int A()=>HypeSystem.AntiStompStacks(p);
         int K()=>HypeSystem.KaoziStacks(p);
@@ -146,6 +177,10 @@ class Check {
         await HypeSystem.GainAntiStomp(ctx,p,6);Eq(K(),7,"partial cancel");Eq(A(),0,"partial no negative");
         await HypeSystem.GainAntiStomp(ctx,p,20);Eq(A(),13,"cross zero");Eq(K(),0,"old removed");
         await HypeSystem.GainAntiStomp(ctx,p,100);Eq(A(),113,"anti stack");
+        await resin.OnPlay(ctx,new(p,victim));
+        Eq(c.Vigor,113,"resin owner");Eq(victim.Vigor,113,"resin target");
+        resin.Lethal=true;await resin.OnPlay(ctx,new(p,victim));
+        Eq(c.Vigor,226,"resin on lethal");Eq(victim.Vigor,113,"skip dead enemy");Eq(A(),113,"stacks kept");
         var power=c.GetPower<FusionAntiStompPower>()!;
         await power.AfterPlayerTurnStartLate(ctx,p);Eq(A(),112,"anti decay");Eq(V(),14,"no start bonus");
         var enemy=new Creature{Side=1};

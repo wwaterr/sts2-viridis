@@ -27,7 +27,7 @@ internal static class FusionCardTips
             yield return HoverTipFactory.FromKeyword(ViewerCountKeyword.Value);
         if (card is FruitSmash or FullGreen or Mabaoer)
             yield return HoverTipFactory.FromKeyword(KaoziKeyword.Value);
-        if (card is StreamEmperor || (card is Mabaoer && card.IsUpgraded))
+        if (card is StreamEmperor or ResinShell || (card is Mabaoer && card.IsUpgraded))
             yield return HoverTipFactory.FromKeyword(AntiStompKeyword.Value);
         if (card is TrueGymnosperm)
             yield return HoverTipFactory.FromKeyword(GymnospermKeyword.Value);

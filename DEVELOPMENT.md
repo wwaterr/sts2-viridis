@@ -10,6 +10,12 @@
 2. 执行 python -B -X utf8 tests/solo_checks.py。用实际源码中的层数和事件处理方法搭配游戏替身测试，需另行实机验证。
 3. 游戏退出后仅用 dist/Viridis 的四项更新游戏 mods/Viridis。执行 python -B -X utf8 tools/verify_solo.py "游戏目录/mods/Viridis" 逐项复核。
 
+## 0.6.6
+
+- 得意的农村入与养啥死啥的卡面和能力描述使用 energyIcons。养啥死啥用 EnergyVar 同步显示和叠层值，得意的农村入仅有升级层时显示第二次收益。
+- 落叶层 2 费 9/13 格挡，花芽分化每段 4/6。树脂！！！先造成 20/25 伤害，再按反踩层数给双方活力。击杀时仍给自己，不消耗反踩。
+- 制作卡图可查原双版工程 design/IMAGE_ASSETS.md 和 design/卡面提示词.txt，注意按当前卡牌 ID 核对旧名称。单版默认卡图目录 assets/images/cards，横图 500×380，先古竖图 832×1248。
+
 ## 0.6.5
 
 - 介壳虫退出注册和奖励池，旧代码、卡绘和双语词条在本地 archive/retired-C/scale_insect。顶芽改普通，工作量不饱和改罕见。现在共 138 个注册项，名单 111 项，单人常规奖励 84 张（攻击 28、技能 41、能力 15）。

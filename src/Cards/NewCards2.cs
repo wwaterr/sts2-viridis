@@ -100,13 +100,13 @@ public sealed class Overwater : PlaceholderArtCard
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new PowerVar<FusionOverwaterPower>(1m),
+        new EnergyVar(1),
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
-        => await Apply<FusionOverwaterPower>(ctx, play, play.Player.Creature, DynamicVars["FusionOverwaterPower"].BaseValue);
+        => await Apply<FusionOverwaterPower>(ctx, play, play.Player.Creature, DynamicVars.Energy.BaseValue);
 
-    protected override void OnUpgrade() => DynamicVars["FusionOverwaterPower"].UpgradeValueBy(1m);
+    protected override void OnUpgrade() => DynamicVars.Energy.UpgradeValueBy(1m);
 }
 
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionWowXiaolv")]

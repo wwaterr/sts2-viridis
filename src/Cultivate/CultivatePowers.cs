@@ -267,7 +267,7 @@ public sealed class FusionDeepRootPower : CultivatePowerBase
     }
 }
 
-/// <summary>花芽分化：每回合第一次栽培时，生长 1。</summary>
+/// <summary>花芽分化：回合开始时，按栽培区牌数及累计收获数随机造成伤害。</summary>
 public sealed class FusionFlowerBudPower : CultivatePowerBase
 {
     public override PowerStackType StackType => PowerStackType.Counter;

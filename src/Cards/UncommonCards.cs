@@ -318,7 +318,7 @@ public sealed class FlowerBud : CultivateCard
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips => [CultivateTips.Cultivate, CultivateTips.Harvest];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        new[] { new DamageVar(6m, ValueProp.Move) };
+        new[] { new DamageVar(4m, ValueProp.Move) };
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
@@ -403,14 +403,14 @@ public sealed class FusionDormantTrunk : CultivateCard
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionLeafLitter")]
 public sealed class LeafLitter : CultivateCard
 {
-    public LeafLitter() : base(3, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
+    public LeafLitter() : base(2, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
 
     public override bool GainsBlock => true;
 
     protected override bool ShowsGrowKeyword => true;
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        new[] { new BlockVar(15m, ValueProp.Move) };
+        new[] { new BlockVar(9m, ValueProp.Move) };
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {

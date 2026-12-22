@@ -203,7 +203,7 @@ public sealed class Thorns : CultivateCard
     }
 }
 
-/// <summary>树脂！！！：造成 28（34）点伤害，给予目标 4 点活力。</summary>
+/// <summary>树脂！！！：造成 20（25）点伤害，双方获得等同于反踩层数的活力。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionResinShell")]
 public sealed class ResinShell : CultivateCard
 {
@@ -216,8 +216,7 @@ public sealed class ResinShell : CultivateCard
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(28m, ValueProp.Move),
-        new PowerVar<VigorPower>(4m),
+        new DamageVar(20m, ValueProp.Move),
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
@@ -226,11 +225,17 @@ public sealed class ResinShell : CultivateCard
             return;
 
         await Hit(ctx, play, play.Target, DynamicVars.Damage.BaseValue);
+        // 伤害结算后只取一次反踩层数。目标被击杀不影响自身收益。
+        int vigor = HypeSystem.AntiStompStacks(play.Player);
+        if (vigor <= 0)
+            return;
+
         if (play.Target.IsAlive)
-            await Apply<VigorPower>(ctx, play, play.Target, DynamicVars["VigorPower"].BaseValue);
+            await Apply<VigorPower>(ctx, play, play.Target, vigor);
+        await Apply<VigorPower>(ctx, play, play.Player.Creature, vigor);
     }
 
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(6m);
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(5m);
 }
 
 /// <summary>枼绿素爆发：按当前同接造成伤害，每有 1 层考子重复 1 次。</summary>

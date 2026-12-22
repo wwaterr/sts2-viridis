@@ -25,8 +25,10 @@ public sealed class FusionSmugVillagerPower : CultivatePowerBase
     {
         get
         {
-            var text = base.Description;
-            text.Add("SecondEnergy", Math.Clamp(UpgradedStacks, 0, Math.Max(Amount, 0)));
+            if (UpgradedStacks <= 0)
+                return base.Description;
+            var text = new LocString("powers", $"VIRIDIS_POWER_{Id.Entry}.upgradedDescription");
+            text.Add("SecondEnergy", Math.Min(UpgradedStacks, Amount));
             return text;
         }
     }
