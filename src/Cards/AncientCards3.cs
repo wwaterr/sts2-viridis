@@ -1,7 +1,6 @@
 using System.Linq;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
-using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
@@ -52,15 +51,14 @@ public sealed class Ginkgo : AncientPlaceholderArtCard
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(25m, ValueProp.Move),
+        new DamageVar(30m, ValueProp.Move),
         new IntVar("Multiplier", 3m),
     ];
 
-    protected override bool ShouldGlowGoldInternal => IsOnlyPlayableCard(Owner);
-
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        var onlyCard = IsOnlyPlayableCard(play.Player);
+        var hand = play.Player.PlayerCombatState?.Hand.Cards;
+        var onlyCard = hand is not null && hand.All(c => c == this);
         var damage = onlyCard
             ? DynamicVars.Damage.BaseValue * DynamicVars["Multiplier"].BaseValue
             : DynamicVars.Damage.BaseValue;
@@ -70,31 +68,7 @@ public sealed class Ginkgo : AncientPlaceholderArtCard
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(8m);
-    }
-
-    private bool IsOnlyPlayableCard(Player? player)
-    {
-        if (player is null)
-            return false;
-
-        var hand = player.PlayerCombatState?.Hand.Cards;
-        if (hand is not null && hand.Any(c => c != this && !c.Keywords.Contains(CardKeyword.Unplayable)))
-            return false;
-
-        var pending = player.Creature?.GetPower<FusionCultivateFieldPower>()?.Pending;
-        if (pending is not null)
-        {
-            foreach (var p in pending)
-            {
-                var card = p.IsReady && p.ReadyCard is not null
-                    ? p.ReadyCard
-                    : ModelDb.GetByIdOrNull<CardModel>(p.SourceId);
-                if (card is not null && card != this && !card.Keywords.Contains(CardKeyword.Unplayable))
-                    return false;
-            }
-        }
-
-        return true;
+        DynamicVars.Damage.UpgradeValueBy(10m);
+        DynamicVars["Multiplier"].UpgradeValueBy(1m);
     }
 }

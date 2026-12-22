@@ -32,6 +32,9 @@ public enum CompendiumDebugMode
 /// <summary>小松绿模组持久化配置数据。</summary>
 public sealed class ViridisConfigData
 {
+    // 没有此字段的旧配置与全新配置都使用默认名称。
+    public bool StreamerMode { get; set; } = true;
+
     public CardArtSet CardArtSet { get; set; } = CardArtSet.Default;
 
     /// <summary>是否允许通过栽培收获获得多人模式专属卡。</summary>
@@ -55,6 +58,9 @@ public sealed class ViridisConfigData
                 _mode ??= value.Value ? CompendiumDebugMode.AllSeen : CompendiumDebugMode.Default;
         }
     }
+
+    /// <summary>单独控制隔离乐曲卡。</summary>
+    public bool ShowIsolatedSongCardsInLibrary { get; set; } = false;
 }
 
 /// <summary>
@@ -68,6 +74,24 @@ public static class ViridisSettings
 
     private static bool _initialized;
     internal static bool IsInitialized => _initialized;
+
+    public static bool StreamerMode
+    {
+        get
+        {
+            if (!_initialized)
+                return true;
+
+            try
+            {
+                return ModDataStore.For(ModEntry.ModId).Get<ViridisConfigData>(DataKey).StreamerMode;
+            }
+            catch
+            {
+                return true;
+            }
+        }
+    }
 
     public static CardArtSet CurrentCardArtSet
     {
@@ -112,6 +136,24 @@ public static class ViridisSettings
         }
     }
 
+    public static bool ShowIsolatedSongCardsInLibrary
+    {
+        get
+        {
+            if (!_initialized)
+                return false;
+
+            try
+            {
+                return ModDataStore.For(ModEntry.ModId).Get<ViridisConfigData>(DataKey).ShowIsolatedSongCardsInLibrary;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+    }
+
     public static void Initialize()
     {
         if (_initialized)
@@ -128,6 +170,12 @@ public static class ViridisSettings
 
             if (!store.IsGlobalInitialized)
                 store.InitializeGlobal();
+
+            var streamerBinding = ModSettingsBindings.Global<ViridisConfigData, bool>(
+                ModEntry.ModId,
+                DataKey,
+                data => data.StreamerMode,
+                (data, value) => data.StreamerMode = value);
 
             var artSetBinding = ModSettingsBindings.Global<ViridisConfigData, CardArtSet>(
                 ModEntry.ModId,
@@ -147,6 +195,12 @@ public static class ViridisSettings
                 data => data.CompendiumMode,
                 (data, value) => data.CompendiumMode = value);
 
+            var showIsolatedSongCardsBinding = ModSettingsBindings.Global<ViridisConfigData, bool>(
+                ModEntry.ModId,
+                DataKey,
+                data => data.ShowIsolatedSongCardsInLibrary,
+                (data, value) => data.ShowIsolatedSongCardsInLibrary = value);
+
             ModSettingsRegistry.Register(ModEntry.ModId, page =>
             {
                 page.WithModDisplayName(ModSettingsText.LocString(
@@ -161,6 +215,19 @@ public static class ViridisSettings
                         "card_keywords",
                         "VIRIDIS_SETTINGS_FUSION_PAGE_DESC",
                         "调整小松绿模组的外观与显示偏好。"))
+                    .AddSection("streamer", section =>
+                    {
+                        section.WithTitle(ModSettingsText.LocString(
+                                "card_keywords", "VIRIDIS_SETTINGS_STREAMER_SECTION.title", "直播设置"))
+                            .AddToggle(
+                                "streamer_mode",
+                                ModSettingsText.LocString(
+                                    "card_keywords", "VIRIDIS_SETTINGS_STREAMER_MODE.label", "主播模式"),
+                                streamerBinding,
+                                description: ModSettingsText.LocString(
+                                    "card_keywords", "VIRIDIS_SETTINGS_STREAMER_MODE.description",
+                                    "假如你是主播，千万千万千万千万不要关闭该模式，否则可能造成严重后果。"));
+                    })
                     .AddSection("card_art", section =>
                     {
                         section.WithTitle(ModSettingsText.LocString(
@@ -238,12 +305,23 @@ public static class ViridisSettings
                                 description: ModSettingsText.LocString(
                                     "card_keywords", "VIRIDIS_SETTINGS_COMPENDIUM_SECTION.description",
                                     "仅影响小松绿内容，重新打开图鉴生效。重启后保留选择，不改写存档进度。"),
-                                presentation: ModSettingsChoicePresentation.Stepper);
+                                presentation: ModSettingsChoicePresentation.Stepper)
+                            .AddToggle(
+                                "compendium_show_isolated_songs",
+                                ModSettingsText.LocString(
+                                    "card_keywords",
+                                    "VIRIDIS_SETTINGS_FUSION_COMPENDIUM_SHOW_ISOLATED_SONGS.label",
+                                    "显示隔离乐曲卡"),
+                                showIsolatedSongCardsBinding,
+                                description: ModSettingsText.LocString(
+                                    "card_keywords",
+                                    "VIRIDIS_SETTINGS_FUSION_COMPENDIUM_SHOW_ISOLATED_SONGS.description",
+                                    "特殊开关：开启后在百科大全的卡牌库中显示已隔离的 flos 模板卡；关闭时不在百科内显示（乐曲事件在游戏中触发率始终为 0%）。"));
                     });
             }, SettingsPageId);
 
             _initialized = true;
-            Log.Info($"[{ModEntry.ModId}] Mod settings registered (CardArtSet={CurrentCardArtSet}, AllowMpCultivate={AllowMultiplayerCardsInCultivate}, CompendiumMode={CompendiumMode}).");
+            Log.Info($"[{ModEntry.ModId}] Mod settings registered (CardArtSet={CurrentCardArtSet}, AllowMpCultivate={AllowMultiplayerCardsInCultivate}, CompendiumMode={CompendiumMode}, ShowIsolatedSongs={ShowIsolatedSongCardsInLibrary}).");
         }
         catch (Exception ex)
         {

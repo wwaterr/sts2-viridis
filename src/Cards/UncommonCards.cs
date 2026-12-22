@@ -1,8 +1,8 @@
+using MegaCrit.Sts2.Core.Entities.Players;
 using System.Linq;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
-using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
@@ -340,14 +340,14 @@ public sealed class FlowerBud : CultivateCard
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips => [CultivateTips.Cultivate, CultivateTips.Harvest];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        new[] { new DamageVar(4m, ValueProp.Move) };
+        new[] { new IntVar("BudDamage", 4m) };
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        await Apply<FusionFlowerBudPower>(ctx, play, play.Player.Creature, DynamicVars.Damage.BaseValue);
+        await Apply<FusionFlowerBudPower>(ctx, play, play.Player.Creature, DynamicVars["BudDamage"].BaseValue);
     }
 
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2m);
+    protected override void OnUpgrade() => DynamicVars["BudDamage"].UpgradeValueBy(2m);
 }
 
 public sealed class FusionDormantMyceliumSpread : CultivateCard
@@ -390,30 +390,21 @@ public sealed class FusionDormantMyceliumSpread : CultivateCard
 }
 
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionNeedleRain")]
-public sealed class NeedleRain : CultivateCard, IHypeCard
+public sealed class NeedleRain : CultivateCard
 {
     public NeedleRain() : base(2, CardType.Attack, CardRarity.Uncommon, TargetType.AllEnemies) { }
-
-    protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
-    [
-        HoverTipFactory.FromKeyword(ViewerCountKeyword.Value),
-        CultivateTips.Harvest,
-    ];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         new DynamicVar[]
         {
-            new DamageVar(3m, ValueProp.Move),
-            new IntVar("Hits", 3m),
+            new DamageVar(2m, ValueProp.Move),
+            new IntVar("Hits", 7m),
         };
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
-    {
-        int bonusHits = (HypeSystem.GetAmount(play.Player) / 5) + CultivateSystem.ReadyCount(play.Player);
-        await HitAll(ctx, play, DynamicVars.Damage.BaseValue, hits: (int)DynamicVars["Hits"].BaseValue + bonusHits);
-    }
+        => await HitAll(ctx, play, DynamicVars.Damage.BaseValue, hits: (int)DynamicVars["Hits"].BaseValue);
 
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(1m);
+    protected override void OnUpgrade() => DynamicVars["Hits"].UpgradeValueBy(1m);
 }
 
 public sealed class FusionDormantTrunk : CultivateCard

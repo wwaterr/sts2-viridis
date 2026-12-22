@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Interop.AutoRegistration;
 using STS2RitsuLib.Scaffolding.Content;
 using Viridis.Characters;
+using Viridis.Config;
 using Viridis.Cultivate;
 using Viridis.Pools;
 using MegaCrit.Sts2.Core.HoverTips;
@@ -90,8 +91,12 @@ public sealed class MountainHedge : CultivateCard
 {
     public MountainHedge() : base(4, CardType.Power, CardRarity.Ancient, TargetType.Self) { }
 
-    public override CardAssetProfile AssetProfile =>
-        new(PortraitPath: CultivateCard.PortraitFor(GetType()));
+    internal const string SpecialPortrait = "res://Viridis/images/cards_special/mountain_hedge.ctex";
+    internal static string CurrentPortrait => ViridisSettings.StreamerMode
+        ? PortraitFor(typeof(MountainHedge))
+        : SpecialPortrait;
+
+    public override CardAssetProfile AssetProfile => new(PortraitPath: CurrentPortrait);
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         new DynamicVar[]

@@ -311,7 +311,7 @@ public sealed class HowCouldPeopleBeSoMean : PlaceholderArtCard
     {
         if (IsUpgraded)
         {
-            await CultivateSystem.CultivateMultiple(ctx, play.Player, this, 2);
+            await CultivateSystem.EnqueueOptionalHandCultivate(ctx, play.Player, 2, this);
             await CultivateSystem.FlushHandCultivateBatchNow(ctx, play.Player);
         }
 

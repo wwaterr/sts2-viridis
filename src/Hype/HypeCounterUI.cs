@@ -96,7 +96,7 @@ public static class HypeCounterUI
         if (!_panel.Visible || _label is null)
             return;
 
-        _label.Text = $"{Title} {HypeSystem.FormatAmount(player)}";
+        _label.Text = $"{Title} {HypeSystem.GetAmount(player)}";
     }
 
     private static string Title

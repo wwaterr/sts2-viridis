@@ -26,9 +26,6 @@ public sealed class FusionCultivateFieldPower : PowerModel
     /// <summary>内部计数器，不显示在角色能力栏。</summary>
     protected override bool IsVisibleInternal => false;
 
-    /// <summary>回合结束弃牌前是否被《忘记浇水！》阻止收获。</summary>
-    private bool _harvestBlockedAtTurnEnd;
-
     /// <summary>回合结束时更新倒计时，不在此刻转为待收获。</summary>
     public override Task BeforeSideTurnEndVeryEarly(
         PlayerChoiceContext choiceContext,
@@ -38,7 +35,6 @@ public sealed class FusionCultivateFieldPower : PowerModel
         if (side != CombatSide.Player || !participants.Contains(Owner))
             return Task.CompletedTask;
 
-        _harvestBlockedAtTurnEnd = false;
         if (Pending.Count == 0)
             return Task.CompletedTask;
 
@@ -67,26 +63,6 @@ public sealed class FusionCultivateFieldPower : PowerModel
         CultivatePileUI.Refresh(player);
     }
 
-    /// <summary>己方回合结束时：先自动收获本回合未打出的待收获牌进入弃牌堆（若被阻止则枯萎），再触发永久栽培牌。</summary>
-    public override Task BeforeSideTurnEnd(
-        PlayerChoiceContext choiceContext,
-        CombatSide side,
-        IEnumerable<Creature> participants)
-    {
-        if (side == CombatSide.Player && participants.Contains(Owner) && Owner.Player is { } player)
-            _harvestBlockedAtTurnEnd = _harvestBlockedAtTurnEnd || CultivateSystem.IsHarvestBlocked(player);
-
-        return Task.CompletedTask;
-    }
-
-    public override Task BeforeFlush(PlayerChoiceContext choiceContext, Player player)
-    {
-        if (player == Owner.Player)
-            _harvestBlockedAtTurnEnd = _harvestBlockedAtTurnEnd || CultivateSystem.IsHarvestBlocked(player);
-
-        return Task.CompletedTask;
-    }
-
     public override async Task AfterSideTurnEnd(
         PlayerChoiceContext choiceContext,
         CombatSide side,
@@ -99,17 +75,11 @@ public sealed class FusionCultivateFieldPower : PowerModel
         if (player is null)
             return;
 
-        bool blocked = _harvestBlockedAtTurnEnd || CultivateSystem.IsHarvestBlocked(player);
-        _harvestBlockedAtTurnEnd = false;
-
         CultivatePileUI.CancelActivePlay();
 
         if (Pending.Any(p => p.IsReady))
         {
-            if (blocked)
-                await CultivateSystem.WitherReadyCards(choiceContext, player, this);
-            else
-                await CultivateSystem.AutoHarvestReadyToDiscard(choiceContext, player, this);
+            await CultivateSystem.AutoHarvestReadyToDiscard(choiceContext, player, this);
         }
 
         if (Pending.Any(p => p.Permanent))

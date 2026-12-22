@@ -16,39 +16,25 @@ namespace Viridis.Cards;
 // ---------- 普通牌（第二组） ----------
 
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionVineWhip")]
-public sealed class VineWhip : CultivateCard, IHypeCard
+public sealed class VineWhip : CultivateCard
 {
     public VineWhip() : base(1, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy) { }
 
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
     [
-        HoverTipFactory.FromKeyword(AntiStompKeyword.Value),
         HoverTipFactory.FromPower<VulnerablePower>(),
     ];
 
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-    [
-        new PowerVar<FusionAntiStompPower>(2m),
-        new DamageVar(4m, ValueProp.Move),
-        new PowerVar<VulnerablePower>(2m),
-    ];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(4m, ValueProp.Move)];
 
-    protected override void OnUpgrade()
-    {
-        DynamicVars["FusionAntiStompPower"].UpgradeValueBy(1m);
-        DynamicVars.Damage.UpgradeValueBy(3m);
-    }
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(4m);
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        await HypeSystem.GainAntiStomp(ctx, play.Player, (int)DynamicVars["FusionAntiStompPower"].BaseValue, this);
-        if (play.Player.Creature.IsAlive)
-            await CreatureCmd.Damage(ctx, play.Player.Creature, 2m, ValueProp.Unpowered, null, play);
-
-        if (play.Player.Creature.IsAlive && ResolveEnemy(play) is { } target)
+        if (play.Target is not null)
         {
-            await Hit(ctx, play, target, DynamicVars.Damage.BaseValue);
-            await Apply<VulnerablePower>(ctx, play, target, DynamicVars["VulnerablePower"].BaseValue);
+            await Hit(ctx, play, play.Target, DynamicVars.Damage.BaseValue);
+            await Apply<VulnerablePower>(ctx, play, play.Target, 2m);
         }
     }
 }

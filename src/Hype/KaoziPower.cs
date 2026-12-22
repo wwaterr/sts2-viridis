@@ -15,9 +15,6 @@ public sealed class FusionKaoziPower : ModPowerTemplate
 
     public override PowerStackType StackType => PowerStackType.Counter;
 
-    /// <summary>隐藏原生状态栏图标，统一由血条上方极性滑条展示。</summary>
-    protected override bool IsVisibleInternal => false;
-
     public override LocString Title => new("powers", "VIRIDIS_POWER_FUSION_KAOZI_POWER.title");
 
     public override LocString Description => new("powers", "VIRIDIS_POWER_FUSION_KAOZI_POWER.description");
@@ -29,9 +26,6 @@ public sealed class FusionKaoziPower : ModPowerTemplate
     {
         if (player != Owner.Player)
             return;
-
-        // 回合外若因某些效果导致考子 >= 10，先检定溢流并将可选栽培合并进回合开始批次。
-        await HypeSystem.ResolveKaoziOverflow(choiceContext, player, this, forceResolveEvenOffTurn: true);
 
         int stacks = Amount;
         if (stacks <= 0)

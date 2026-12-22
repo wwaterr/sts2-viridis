@@ -33,7 +33,7 @@ public sealed class ToiletPaper : PlaceholderArtCard
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new CardsVar(2),
-        new PowerVar<FusionAntiStompPower>(3m)
+        new PowerVar<FusionAntiStompPower>(2m)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
@@ -223,7 +223,10 @@ public sealed class SingAnywhere : PlaceholderArtCard
             1 => PileType.Hand,
             _ => PileType.Discard
         };
-        await CardPileCmd.AddGeneratedCardToCombat(melody, pile, play.Player);
+        var result = await CardPileCmd.AddGeneratedCardToCombat(melody, pile, play.Player);
+        // Hand placement (including overflow) already has a native animation.
+        if (pile != PileType.Hand && result.success && result.cardAdded.Pile?.Type is PileType.Draw or PileType.Discard)
+            CardCmd.PreviewCardPileAdd(result, 0.4f);
     }
 
     protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3m);

@@ -1,14 +1,5 @@
 {
   "VIRIDIS_ENCHANTMENT_FUSION_STICKY.title": "黏住",
   "VIRIDIS_ENCHANTMENT_FUSION_STICKY.description": "打出此牌后，有{Amount}%的概率将其返回[gold]手牌[/gold]。每次打出后，概率降低15个百分点。",
-  "VIRIDIS_ENCHANTMENT_FUSION_STICKY.extraCardText": "打出后有{Amount}%的概率返回[gold]手牌[/gold]。",
-  "VIRIDIS_ENCHANTMENT_FUSION_GRAFT_CHIMERA.title": "嵌合体",
-  "VIRIDIS_ENCHANTMENT_FUSION_GRAFT_CHIMERA.description": "这张牌打出时会连同[gold]{Card}[/gold]一同打出。",
-  "VIRIDIS_ENCHANTMENT_FUSION_GRAFT_CHIMERA.extraCardText": "连同[gold]{Card}[/gold]一同打出。",
-  "VIRIDIS_ENCHANTMENT_FUSION_GRAFT_CHIMERA.defaultCard": "嫁接对象",
-  "VIRIDIS_ENCHANTMENT_FUSION_GRAFT_CHIMERA.separator": "、",
-  "VIRIDIS_ENCHANTMENT_FUSION_BACKCROSS_HYBRID.title": "回交种",
-  "VIRIDIS_ENCHANTMENT_FUSION_BACKCROSS_HYBRID.description": "这张牌打出时会连同[gold]{Card}[/gold]一同打出。",
-  "VIRIDIS_ENCHANTMENT_FUSION_BACKCROSS_HYBRID.extraCardText": "连同[gold]{Card}[/gold]一同打出。",
-  "VIRIDIS_ENCHANTMENT_FUSION_BACKCROSS_HYBRID.defaultCard": "其亲本"
+  "VIRIDIS_ENCHANTMENT_FUSION_STICKY.extraCardText": "打出后有{Amount}%的概率返回[gold]手牌[/gold]。"
 }

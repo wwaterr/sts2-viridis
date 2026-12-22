@@ -79,6 +79,53 @@ public static class ReadyHandUI
     public static bool IsActivePlay(NMouseCardPlay play) =>
         _activePlay is not null && ReferenceEquals(_activePlay, play);
 
+    internal static Vector2? GetDiscardOrigin(CardModel card)
+    {
+        var holder = _entries.FirstOrDefault(e => ReferenceEquals(e.Card, card))?.Holder;
+        return holder is not null && GodotObject.IsInstanceValid(holder) && holder.IsVisibleInTree()
+            ? holder.GlobalPosition : null;
+    }
+
+    internal static void FlyToDiscard(CardModel card, Vector2 origin)
+    {
+        if (_combatUi is null || !GodotObject.IsInstanceValid(_combatUi) || !_combatUi.IsInsideTree())
+            return;
+
+        // A refresh can free the original holder while the flight is still running.
+        NCard? visual = null;
+        try
+        {
+            // NCard is pooled. The game does not reset ZIndex or MouseFilter on reuse.
+            var vfx = card.Owner.Creature.GetVfxContainer();
+            if (vfx is null || !GodotObject.IsInstanceValid(vfx) || !vfx.IsInsideTree())
+                return;
+            visual = NCard.Create(card, ModelVisibility.Visible);
+            if (visual is null)
+                return;
+            vfx.AddChild(visual);
+            visual.UpdateVisuals(PileType.Discard, CardPreviewMode.Normal);
+            visual.GlobalPosition = origin;
+            visual.Scale = Vector2.One * RestScale;
+            var flight = MegaCrit.Sts2.Core.Nodes.Vfx.NCardFlyVfx.Create(
+                visual, PileType.Discard, true, card.Owner.Character.TrailPath);
+            if (flight is null)
+                return;
+            vfx.AddChild(flight);
+            visual = null; // The native flight frees its card.
+            var holder = _entries.FirstOrDefault(e => ReferenceEquals(e.Card, card))?.Holder;
+            if (holder is not null && GodotObject.IsInstanceValid(holder))
+                holder.Hide();
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[Cultivate] discard animation skipped: {ex.Message}");
+        }
+        finally
+        {
+            visual?.QueueFree();
+        }
+    }
+
     public static bool IsReadyHolder(NCardHolder? holder) =>
         holder is not null && _entries.Any(e => ReferenceEquals(e.Holder, holder));
 
@@ -245,8 +292,6 @@ public static class ReadyHandUI
     {
         string key = handFull
             ? "VIRIDIS_CULTIVATE_FUSION_READY.hand_full"
-            : CultivateSystem.IsHarvestBlocked(_player)
-                ? "VIRIDIS_CULTIVATE_FUSION_READY.harvest_blocked"
                 : "VIRIDIS_CULTIVATE_FUSION_READY.drop_to_hand";
         try
         {
@@ -256,8 +301,6 @@ public static class ReadyHandUI
         {
             return handFull
                 ? "手牌已满"
-                : CultivateSystem.IsHarvestBlocked(_player)
-                    ? "无法收获"
                     : "加入手牌";
         }
     }
@@ -649,9 +692,6 @@ public static class ReadyHandUI
 
     private static bool CanAddToHand()
     {
-        if (CultivateSystem.IsHarvestBlocked(_player))
-            return false;
-
         var hand = _player?.PlayerCombatState?.Hand;
         return hand is not null && hand.Cards.Count < CardPile.MaxCardsInHand;
     }
@@ -873,9 +913,8 @@ public static class ReadyHandUI
             return;
         }
 
-        bool harvestBlocked = CultivateSystem.IsHarvestBlocked(_player);
-        bool handFull = !harvestBlocked && !CanAddToHand();
-        bool alert = harvestBlocked || handFull;
+        bool handFull = !CanAddToHand();
+        bool alert = handFull;
         if (_dropBannerLabel is not null && GodotObject.IsInstanceValid(_dropBannerLabel))
         {
             _dropBannerLabel.Text = GetDropBannerText(handFull);

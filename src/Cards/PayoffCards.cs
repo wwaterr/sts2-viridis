@@ -168,16 +168,15 @@ public sealed class MeltToWater : PlaceholderArtCard
     protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(2m);
 }
 
-/// <summary>自由搏击：受到1点伤害并造成【3】（5）点伤害，重复3次。获得3点荆棘，每次触发荆棘时获得【1】（2）层反踩，直到下回合开始。</summary>
+/// <summary>自由搏击：受到1点伤害并造成【3】（5）点伤害，重复3次。获得3点荆棘，直到下回合开始。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionThorns")]
-public sealed class Thorns : CultivateCard, IHypeCard
+public sealed class Thorns : CultivateCard
 {
     public Thorns() : base(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy) { }
 
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
     [
         HoverTipFactory.FromPower<ThornsPower>(),
-        HoverTipFactory.FromKeyword(AntiStompKeyword.Value),
     ];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
@@ -185,7 +184,6 @@ public sealed class Thorns : CultivateCard, IHypeCard
         new DamageVar(3m, ValueProp.Move),
         new IntVar("Hits", 3m),
         new IntVar("Thorns", 3m),
-        new PowerVar<FusionThornsAntiStompPower>(1m),
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
@@ -213,14 +211,12 @@ public sealed class Thorns : CultivateCard, IHypeCard
         if (play.Player.Creature.IsAlive)
         {
             await Apply<FusionViridisTempThornsPower>(ctx, play, play.Player.Creature, DynamicVars["Thorns"].BaseValue);
-            await Apply<FusionThornsAntiStompPower>(ctx, play, play.Player.Creature, DynamicVars["FusionThornsAntiStompPower"].BaseValue);
         }
     }
 
     protected override void OnUpgrade()
     {
         DynamicVars.Damage.UpgradeValueBy(2m);
-        DynamicVars["FusionThornsAntiStompPower"].UpgradeValueBy(1m);
     }
 }
 

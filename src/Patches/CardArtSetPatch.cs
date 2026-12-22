@@ -62,6 +62,13 @@ public static class CardArtSetResolver
 
     public static bool TryResolveOverridePath(CultivateCard card, string? currentPath, out string resolvedPath)
     {
+        // Use the live setting even if the original portrait was already cached.
+        if (card is MountainHedge)
+        {
+            resolvedPath = MountainHedge.CurrentPortrait;
+            return true;
+        }
+
         if (ViridisSettings.UseAlternateCardArt
             && TryGetAlternatePortraitPath(card, out string altPath))
         {
@@ -139,6 +146,9 @@ public static class CardArtSetAllPortraitPathsPatch
             extra ??= new List<string>(2);
             extra.Add(altPath);
         }
+
+        if (__instance is MountainHedge && !ViridisSettings.StreamerMode)
+            (extra ??= new List<string>()).Add(MountainHedge.SpecialPortrait);
 
         if (extra is null)
             return;

@@ -113,8 +113,9 @@ public sealed class TinySeed : CultivateCard
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(1m);
-        DynamicVars.Block.UpgradeValueBy(1m);
+        decimal bonus = CurrentUpgradeLevel == 1 ? 2m : 3m;
+        DynamicVars.Damage.UpgradeValueBy(bonus);
+        DynamicVars.Block.UpgradeValueBy(bonus);
     }
 
     private async Task Trigger(PlayerChoiceContext ctx, Player player, CardPlay? play)

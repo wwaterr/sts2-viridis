@@ -472,116 +472,12 @@ public static class CultivatePileUI
         potFrontRect.ZIndex = 2;
         slot.AddChild(potFrontRect);
 
-        // 4b. 栽培产物将要获得的战斗内附魔：图标叠放在花盆上，鼠标移入显示附魔注释
-        if (p.PendingEnchantment is { } pendingSpec && !p.Permanent)
-            AddPendingEnchantmentBadge(slot, pendingSpec, potW, potY, potH);
 
         // 5. Hovering a pot shows the full card hover tip on the right
         slot.MouseEntered += () => ShowPotTip(slot, player, canonical, p);
         slot.MouseExited += () => NHoverTipSet.Remove(slot);
 
         return slot;
-    }
-
-    private static void AddPendingEnchantmentBadge(Control slot, PendingEnchantmentSpec spec, float potW, float potY, float potH)
-    {
-        try
-        {
-            var preview = spec.CreateMutableEnchantment();
-            if (preview is null)
-                return;
-
-            const float badge = 30f;
-            var badgePos = new Vector2(potW - badge * 0.55f, potY + potH * 0.5f - badge * 0.1f);
-
-            var frameStyle = new StyleBoxFlat
-            {
-                BgColor = SpruceDark,
-                BorderColor = GoldLight,
-                BorderWidthLeft = 2,
-                BorderWidthTop = 2,
-                BorderWidthRight = 2,
-                BorderWidthBottom = 2,
-                CornerRadiusTopLeft = 7,
-                CornerRadiusTopRight = 7,
-                CornerRadiusBottomLeft = 7,
-                CornerRadiusBottomRight = 7,
-                ShadowColor = new Color(0f, 0f, 0f, 0.5f),
-                ShadowSize = 3
-            };
-            var frame = new Panel
-            {
-                Name = "PotEnchantmentBadge",
-                Position = badgePos,
-                Size = new Vector2(badge, badge),
-                ZIndex = 4,
-                MouseFilter = Control.MouseFilterEnum.Stop,
-                MouseDefaultCursorShape = Control.CursorShape.Help
-            };
-            frame.AddThemeStyleboxOverride("panel", frameStyle);
-
-            var icon = preview.Icon;
-            if (icon is not null)
-            {
-                var iconRect = new TextureRect
-                {
-                    Name = "Icon",
-                    Texture = icon,
-                    Position = new Vector2(3f, 3f),
-                    Size = new Vector2(badge - 6f, badge - 6f),
-                    ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-                    StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-                    MouseFilter = Control.MouseFilterEnum.Ignore
-                };
-                frame.AddChild(iconRect);
-            }
-
-            if (preview.ShowAmount)
-            {
-                var amountLabel = new Label
-                {
-                    Text = preview.DisplayAmount.ToString(),
-                    Position = new Vector2(0f, badge - 14f),
-                    Size = new Vector2(badge - 2f, 14f),
-                    HorizontalAlignment = HorizontalAlignment.Right,
-                    VerticalAlignment = VerticalAlignment.Bottom,
-                    MouseFilter = Control.MouseFilterEnum.Ignore
-                };
-                amountLabel.AddThemeFontSizeOverride("font_size", 11);
-                amountLabel.AddThemeColorOverride("font_color", Parchment);
-                amountLabel.AddThemeColorOverride("font_outline_color", InkColor);
-                amountLabel.AddThemeConstantOverride("outline_size", 2);
-                frame.AddChild(amountLabel);
-            }
-
-            frame.MouseEntered += () =>
-            {
-                try
-                {
-                    NHoverTipSet.Remove(slot);
-                    NHoverTipSet.Remove(frame);
-                    var tips = spec.CreateMutableEnchantment()?.HoverTips;
-                    if (tips is null)
-                        return;
-
-                    var tipSet = NHoverTipSet.CreateAndShow(frame, tips, HoverTipAlignment.Right);
-                    if (tipSet is not null && frame.IsInsideTree())
-                        tipSet.SetAlignment(frame.GetGlobalRect(), HoverTipAlignment.Right);
-                }
-                catch (Exception e)
-                {
-                    Log.Error($"[Cultivate] enchantment badge tip failed: {e.Message}");
-                }
-            };
-            frame.MouseExited += () => NHoverTipSet.Remove(frame);
-            frame.TreeExiting += () => NHoverTipSet.Remove(frame);
-
-            slot.AddChild(frame);
-        }
-        catch (Exception e)
-        {
-            Log.Error($"[Cultivate] AddPendingEnchantmentBadge failed: {e.Message}");
-        }
     }
 
     private static Control BuildMiniCardNode(CardModel? canonical, Planting p)
@@ -653,7 +549,9 @@ public static class CultivatePileUI
 
         var titleLbl = new Label
         {
-            Text = p.Title,
+            Text = canonical is Viridis.Cards.MountainHedge or Viridis.Cards.Mabaoer
+                ? canonical.Title + (p.Upgraded ? "+" : "")
+                : p.Title,
             Position = new Vector2(4f, 2f),
             Size = new Vector2((cw - 8f) * 1.5f, 16f * 1.5f),
             Scale = new Vector2(1f / 1.5f, 1f / 1.5f),

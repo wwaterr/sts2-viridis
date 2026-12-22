@@ -56,7 +56,6 @@ public static class HypeCombatUiResetPatch
     public static void Postfix()
     {
         HypeCounterUI.Reset();
-        PolarityBarUI.Reset();
         CultivatePileUI.CancelActivePlay();
         CultivatePileUI.Reset();
         CultivateSystem.ResetHandCultivateBatches();
@@ -69,121 +68,8 @@ public static class HypeCombatEndedResetPatch
     [HarmonyPrefix]
     public static void Prefix()
     {
-        PolarityBarUI.Reset();
         CultivatePileUI.CancelActivePlay();
         CultivatePileUI.Reset();
-    }
-}
-
-/// <summary>人物 HP 条正上方挂载并同步定位「反踩 (-10) ← 0 → 考子 (+10)」四区段滑条。</summary>
-[HarmonyPatch(typeof(NCreatureStateDisplay))]
-public static class PolarityBarDisplayPatch
-{
-    [HarmonyPostfix]
-    [HarmonyPatch(nameof(NCreatureStateDisplay.SetCreature))]
-    public static void AfterSetCreature(
-        NCreatureStateDisplay __instance,
-        NHealthBar ____healthBar,
-        NPowerContainer ____powerContainer,
-        Creature creature)
-    {
-        PolarityBarUI.Attach(__instance, ____healthBar, ____powerContainer, creature);
-    }
-
-    [HarmonyPostfix]
-    [HarmonyPatch(nameof(NCreatureStateDisplay.SetCreatureBounds))]
-    public static void AfterSetCreatureBounds(
-        NCreatureStateDisplay __instance,
-        NHealthBar ____healthBar,
-        NPowerContainer ____powerContainer)
-    {
-        PolarityBarUI.Reposition(__instance, ____healthBar, ____powerContainer);
-    }
-
-    [HarmonyPostfix]
-    [HarmonyPatch("RefreshValues")]
-    public static void AfterRefreshValues(
-        NCreatureStateDisplay __instance,
-        NHealthBar ____healthBar,
-        NPowerContainer ____powerContainer,
-        Creature? ____creature)
-    {
-        PolarityBarUI.Reposition(__instance, ____healthBar, ____powerContainer);
-        if (____creature?.Player is { } player)
-            PolarityBarUI.Refresh(player);
-    }
-}
-
-/// <summary>当血条容器重新计算布局或宽度时，立即同步极性滑条的位置与尺寸。</summary>
-[HarmonyPatch(typeof(NHealthBar))]
-public static class PolarityBarHealthBarLayoutPatch
-{
-    [HarmonyPostfix]
-    [HarmonyPatch(nameof(NHealthBar.UpdateLayoutForCreatureBounds))]
-    public static void AfterUpdateLayout(NHealthBar __instance)
-    {
-        PolarityBarUI.RepositionForHealthBar(__instance);
-    }
-
-    [HarmonyPostfix]
-    [HarmonyPatch("SetHpBarContainerSizeWithOffsetsImmediately")]
-    public static void AfterSetSizeImmediately(NHealthBar __instance)
-    {
-        PolarityBarUI.RepositionForHealthBar(__instance);
-    }
-
-    [HarmonyPostfix]
-    [HarmonyPatch(nameof(NHealthBar.RefreshValues))]
-    public static void AfterRefreshValues(NHealthBar __instance)
-    {
-        PolarityBarUI.RepositionForHealthBar(__instance);
-    }
-}
-
-/// <summary>考子 / 反踩层数变化时实时刷新人物血条上方极性滑条。</summary>
-[HarmonyPatch(typeof(NCreature))]
-public static class PolarityBarCreaturePowerPatch
-{
-    [HarmonyPostfix]
-    [HarmonyPatch("OnPowerApplied")]
-    public static void AfterPowerApplied(NCreature __instance, PowerModel power)
-    {
-        if (power is FusionKaoziPower or FusionAntiStompPower && __instance.Entity?.Player is { } player)
-            PolarityBarUI.Refresh(player);
-    }
-
-    [HarmonyPostfix]
-    [HarmonyPatch("OnPowerIncreased")]
-    public static void AfterPowerIncreased(NCreature __instance, PowerModel power)
-    {
-        if (power is FusionKaoziPower or FusionAntiStompPower && __instance.Entity?.Player is { } player)
-            PolarityBarUI.Refresh(player);
-    }
-
-    [HarmonyPostfix]
-    [HarmonyPatch("OnPowerRemoved")]
-    public static void AfterPowerRemoved(NCreature __instance, PowerModel power)
-    {
-        if (power is FusionKaoziPower or FusionAntiStompPower && __instance.Entity?.Player is { } player)
-            PolarityBarUI.Refresh(player);
-    }
-}
-
-/// <summary>将考子/反踩层数与说明合入角色的 Buff 悬停提示，移入角色或血条区域即可一同显示。</summary>
-[HarmonyPatch(typeof(Creature), nameof(Creature.HoverTips), MethodType.Getter)]
-public static class CreaturePolarityHoverTipsPatch
-{
-    [HarmonyPostfix]
-    public static void Postfix(Creature __instance, ref IEnumerable<IHoverTip> __result)
-    {
-        if (!__instance.IsPlayer
-            || __instance.Player is not { } player
-            || !CombatVariant.Owns(player)
-            || !PolarityBarUI.ShouldShow(player))
-            return;
-
-        var polarityTips = PolarityBarUI.BuildHoverTips(player);
-        __result = __result is null ? polarityTips : polarityTips.Concat(__result);
     }
 }
 

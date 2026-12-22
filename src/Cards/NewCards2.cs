@@ -29,8 +29,8 @@ public sealed class ClimbHill : PlaceholderArtCard, IHypeCard
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
         [
             HoverTipFactory.FromPower<FusionFlightPower>(),
-            HoverTipFactory.FromKeyword(KaoziKeyword.Value),
-            HoverTipFactory.FromKeyword(AntiStompKeyword.Value),
+            HoverTipFactory.FromPower<FusionKaoziPower>(),
+            HoverTipFactory.FromPower<FusionAntiStompPower>(),
         ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
@@ -72,7 +72,7 @@ public sealed class FruitSmash : PlaceholderArtCard, IHypeCard
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new IntVar("KaoziGain", 5m),
-        new IntVar("Multiplier", 3m),
+        new IntVar("Multiplier", 2m),
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)

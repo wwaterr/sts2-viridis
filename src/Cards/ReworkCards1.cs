@@ -20,7 +20,7 @@ using Viridis.Powers;
 
 namespace Viridis.Cards;
 
-/// <summary>晚上好！：0费-衍生-技能。获得1能量和2同接。获得【3】（4）层考子。消耗。</summary>
+/// <summary>晚上好！：0费-衍生-技能。获得1能量和2同接。获得【2】（3）层考子。消耗。</summary>
 [RegisterCard(typeof(TokenCardPool), StableEntryStem = "FusionGoodEvening")]
 public sealed class GoodEvening : PlaceholderArtCard, IHypeCard
 {
@@ -37,7 +37,7 @@ public sealed class GoodEvening : PlaceholderArtCard, IHypeCard
     [
         new EnergyVar(1),
         new IntVar("Viewer", 2m),
-        new PowerVar<FusionKaoziPower>(3m)
+        new PowerVar<FusionKaoziPower>(2m)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)

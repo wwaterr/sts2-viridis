@@ -201,7 +201,7 @@ public sealed class EveningPrimrose : AncientPlaceholderArtCard
     }
 }
 
-/// <summary>黄刺玫：每打出一张攻击牌，获得荆棘。</summary>
+/// <summary>黄刺玫：每打出一张牌，获得荆棘。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionYellowRose")]
 public sealed class YellowRose : AncientPlaceholderArtCard
 {

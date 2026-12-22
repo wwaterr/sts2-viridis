@@ -14,8 +14,7 @@ using MegaCrit.Sts2.Core.Nodes.Screens.CardSelection;
 namespace Viridis.Patches;
 
 /// <summary>
-/// 回交/嫁接选择栽培区牌时，将 NSimpleCardSelectScreen 改为两列展示：
-/// 左列为「栽培中」，右列为「待收获」。
+/// 选择栽培对象时，左列为手牌或栽培中，右列为待收获。
 /// </summary>
 public static class CultivateTwoColumnSelectPatch
 {

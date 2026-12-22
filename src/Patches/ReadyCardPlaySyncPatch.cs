@@ -54,24 +54,6 @@ public static class ReadyCardCombatStatePatch
     }
 }
 
-[HarmonyPatch(typeof(CardModel), nameof(CardModel.CanPlay), new[] { typeof(UnplayableReason), typeof(AbstractModel) }, new[] { ArgumentType.Out, ArgumentType.Out })]
-public static class ReadyCardCanPlayPatch
-{
-    [HarmonyPostfix]
-    public static void Postfix(CardModel __instance, ref bool __result, ref UnplayableReason reason, ref AbstractModel? preventer)
-    {
-        if (!__result || __instance is null || !__instance.IsMutable)
-            return;
-
-        if (CultivateSystem.IsReadyCard(__instance) && CultivateSystem.IsHarvestBlocked(__instance.Owner))
-        {
-            __result = false;
-            reason = UnplayableReason.BlockedByCardLogic;
-            preventer = __instance.Owner?.PlayerCombatState?.Hand.Cards.FirstOrDefault(c => c is Viridis.Cards.ForgotToWater);
-        }
-    }
-}
-
 [HarmonyPatch(typeof(PlayCardAction))]
 public static class ReadyCardPlayActionPatch
 {
@@ -133,11 +115,10 @@ public static class ReadyCardPlayActionPatch
                 return;
             }
 
-            if (CultivateSystem.IsHarvestBlocked(player)
-                || !card.CanPlay(out var reason, out _)
+            if (!card.CanPlay(out var reason, out _)
                 || !card.IsValidTarget(target))
             {
-                Log.Warn($"[Cultivate] synced ready card play rejected: {card.Id} blocked={CultivateSystem.IsHarvestBlocked(player)}");
+                Log.Warn($"[Cultivate] synced ready card play rejected: {card.Id}");
                 action.Cancel();
                 return;
             }
@@ -200,7 +181,6 @@ public static class ReadyCardPlayActionPatch
             var field = player.Creature.GetPower<FusionCultivateFieldPower>();
             var hand = player.PlayerCombatState?.Hand;
             if (field is null
-                || CultivateSystem.IsHarvestBlocked(player)
                 || !field.Pending.Contains(planting)
                 || !planting.IsReady
                 || !ReferenceEquals(planting.ReadyCard, card)

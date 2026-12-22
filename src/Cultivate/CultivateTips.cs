@@ -13,13 +13,6 @@ public sealed class HarvestKeyword
         ModContentRegistry.GetQualifiedKeywordId(ModEntry.ModId, "FusionHarvest").GetModCardKeyword();
 }
 
-[RegisterOwnedCardKeyword("FusionParent", CardDescriptionPlacement = ModKeywordCardDescriptionPlacement.None)]
-public sealed class ParentKeyword
-{
-    public static readonly CardKeyword Value =
-        ModContentRegistry.GetQualifiedKeywordId(ModEntry.ModId, "FusionParent").GetModCardKeyword();
-}
-
 // Referenced mechanics belong in hover tips. Only the card's own keywords belong in CanonicalKeywords.
 internal static class CultivateTips
 {
@@ -29,5 +22,4 @@ internal static class CultivateTips
     internal static IHoverTip Wither => HoverTipFactory.FromKeyword(WitherKeyword.Value);
     internal static IHoverTip WitherXTo => HoverTipFactory.FromKeyword(WitherXToKeyword.Value);
     internal static IHoverTip TargetedHarvest => HoverTipFactory.FromKeyword(TargetedHarvestKeyword.Value);
-    internal static IHoverTip Parent => HoverTipFactory.FromKeyword(ParentKeyword.Value);
 }
