@@ -359,6 +359,10 @@ public static class CultivateSystem
     public static int ReadyCount(Player? player)
         => player?.Creature?.GetPower<FusionCultivateFieldPower>()?.Pending.Count(p => p.IsReady) ?? 0;
 
+    /// <summary>当前是否因手牌中的《忘记浇水！》而禁止收获。</summary>
+    public static bool IsHarvestBlocked(Player? player)
+        => player?.PlayerCombatState?.Hand.Cards.Any(c => c is ForgotToWater) == true;
+
     /// <summary>生长 N：所有栽培牌剩余回合 -N，到 0 立即变为待收获。</summary>
     public static Task<int> Grow(PlayerChoiceContext ctx, Player player, int n)
         => Grow(ctx, player, n, cultivatedOnTurn: null);
@@ -395,6 +399,31 @@ public static class CultivateSystem
             p.TurnsLeft = Math.Max(0, turns);
 
         await MatureAll(ctx, player, power);
+        CultivatePileUI.Refresh(player);
+    }
+
+    /// <summary>回合结束时若无法收获（如手牌中有《忘记浇水！》），使所有待收获牌枯萎。</summary>
+    public static async Task WitherReadyCards(
+        PlayerChoiceContext ctx,
+        Player player,
+        FusionCultivateFieldPower power)
+    {
+        var readyList = power.Pending.Where(p => p.IsReady).ToList();
+        if (readyList.Count == 0)
+            return;
+
+        foreach (var planting in readyList)
+            power.Pending.Remove(planting);
+
+        CultivatePileUI.Refresh(player);
+        foreach (var planting in readyList)
+            await ReadyExtraHand.Retire(planting);
+
+        Log.Info($"[Cultivate] withered {readyList.Count} ready cards due to ForgotToWater");
+
+        foreach (var planting in readyList)
+            await NotifyWithered(ctx, player, planting);
+
         CultivatePileUI.Refresh(player);
     }
 
@@ -679,7 +708,7 @@ public static class CultivateSystem
         }
     }
 
-    private static CardModel? CreateDisplayCard(Player player, Planting planting)
+    internal static CardModel? CreateDisplayCard(Player player, Planting planting)
     {
         if (planting.IsReady && planting.ReadyCard is { } readyCard)
         {
@@ -1524,7 +1553,7 @@ public static class CultivateSystem
         Planting planting,
         MegaCrit.Sts2.Core.Entities.Creatures.Creature? target)
     {
-        if (!planting.IsReady || planting.ReadyCard is not { } card)
+        if (!planting.IsReady || planting.ReadyCard is not { } card || IsHarvestBlocked(player))
             return false;
 
         if (!card.CanPlayTargeting(target))
@@ -1541,7 +1570,7 @@ public static class CultivateSystem
     /// <summary>将一张待收获牌通过 PlayCardAction（哨兵 TargetId=63）同步入队并收获至手牌。</summary>
     public static bool TryEnqueueReadyCardHarvestToHand(Player player, Planting planting)
     {
-        if (!planting.IsReady || planting.ReadyCard is not { } card)
+        if (!planting.IsReady || planting.ReadyCard is not { } card || IsHarvestBlocked(player))
             return false;
 
         var field = player.Creature?.GetPower<FusionCultivateFieldPower>();

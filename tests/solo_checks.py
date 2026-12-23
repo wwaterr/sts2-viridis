@@ -118,7 +118,7 @@ static class CreatureCmd {
 static class Log {public static void Error(string message)=>throw new Exception(message);public static void Info(string message){}}
 static class SfxCmd {public static void Play(string sound){}}
 static class AttackProps {public static bool IsPoweredAttack(this ValueProp v)=>v==ValueProp.Move;}
-class VigorPower {}
+class VigorPower : Power {}
 class DamageData { public DamageData Damage=>this; public int BaseValue=RESIN_BASE; public void UpgradeValueBy(decimal n)=>BaseValue+=(int)n; }
 class ResinModel {
     public int DamageDealt;
@@ -172,6 +172,10 @@ static class CultivateSystem {
     public static Task TriggerPermanents(PlayerChoiceContext ctx,Player p,Field f){
         PermanentTriggers++;return Task.CompletedTask;
     }
+    public static bool IsHarvestBlocked(Player? p)=>false;
+    public static Task WitherReadyCards(PlayerChoiceContext ctx,Player p,Field f){
+        f.Pending.RemoveAll(x=>x.IsReady);return Task.CompletedTask;
+    }
     static class ReadyExtraHand {
         public static List<CardModel> Hand=new();
         public static Task Enter(IEnumerable<CardModel> cards){Hand.AddRange(cards);return Task.CompletedTask;}
@@ -183,7 +187,9 @@ static class PowerCmd {
     public static Task Remove(Power p){p.Owner.Powers.Remove(p.GetType());return Task.CompletedTask;}
     public static Task Apply<T>(PlayerChoiceContext ctx, Creature c, decimal n,Creature owner,CardModel? card) where T:Power,new(){
         var x=c.GetPower<T>()??new T{Owner=c};
-        x.Amount+=(int)n;c.Powers[typeof(T)]=x;return Task.CompletedTask;
+        x.Amount+=(int)n;c.Powers[typeof(T)]=x;
+        if(typeof(T)==typeof(VigorPower))c.Vigor+=(int)n;
+        return Task.CompletedTask;
     }
 }
 record DamageResult(int TotalDamage,int BlockedDamage,int UnblockedDamage);
@@ -205,12 +211,12 @@ script+=h[h.index('    public static void Add('):]
 for name in ('AntiStomp','Kaozi'):
     s=source('Hype/'+name+'Power.cs')
     assert 'protected override bool IsVisibleInternal => false;' in s
-    script+='class Fusion'+name+'Power:Power{\n'+span(s,'    public override '+('Task AfterDamageReceived' if name=='AntiStomp' else 'async Task AfterPlayerTurnStart('),'    public override async Task AfterPowerAmountChanged').replace('public override','public')+'}\n'
+    script+='class Fusion'+name+'Power:Power{\n'+span(s,'    public override '+('async Task AfterDamageReceived' if name=='AntiStomp' else 'async Task AfterPlayerTurnStart('),'    public override async Task AfterPowerAmountChanged').replace('public override','public')+'}\n'
 smug=body('Powers/ReworkPowers.cs','FusionSmugVillagerPower')
 script+='class FusionSmugVillagerPower:Power{\n'+span(smug,'public int UpgradedStacks','    public override LocString')
 script+=smug[smug.index('private int _lastHarvest'):].replace('public override','public')+'\n'
 bud=body('Cards/UncommonCards.cs','FlowerBud')
-assert 'new IntVar("BudDamage", 4m)' in bud and 'DynamicVars["BudDamage"].UpgradeValueBy(2m)' in bud
+assert 'new IntVar("BudDamage", 3m)' in bud and 'DynamicVars["BudDamage"].UpgradeValueBy(2m)' in bud
 assert 'DynamicVars["BudDamage"].BaseValue' in bud and 'DamageVar(' not in bud
 resin=body('Cards/PayoffCards.cs','ResinShell')
 for name,var,start,upgrade in [('LeafLitter','Block',9,4),('ResinShell','Damage',20,5)]:
@@ -546,44 +552,45 @@ class Check {
         void Panel(int sign,string text)=>Eq(HypeCounterUI.Display==(sign,text)?1:0,1,"counter "+text);
         Panel(1,"考子 14");
         await c.GetPower<FusionKaoziPower>()!.AfterPlayerTurnStart(ctx,p);
-        Eq(K(),13,"kaozi decay"); Eq(V(),14,"kaozi viewers");
+        Eq(K(),13,"kaozi decay"); Eq(V(),14,"kaozi viewers"); Eq(c.Block,1,"kaozi loss block");
         Panel(1,"考子 13");
-        await HypeSystem.GainAntiStomp(ctx,p,6);Eq(K(),7,"partial cancel");Eq(A(),0,"partial no negative");
-        Panel(1,"考子 7");
-        await HypeSystem.GainAntiStomp(ctx,p,20);Eq(A(),13,"cross zero");Eq(K(),0,"old removed");
-        Panel(-1,"反踩 13");
-        await HypeSystem.GainAntiStomp(ctx,p,100);Eq(A(),113,"anti stack");
-        Panel(-1,"反踩 113");
+        await HypeSystem.GainAntiStomp(ctx,p,6);Eq(K(),1,"doubled anti cancels kaozi");Eq(A(),0,"partial no negative");Eq(c.Block,13,"kaozi cancel block");
+        Panel(1,"考子 1");
+        await HypeSystem.GainAntiStomp(ctx,p,20);Eq(A(),39,"cross zero");Eq(K(),0,"old removed");Eq(c.Block,14,"kaozi cancel block");
+        Panel(-1,"反踩 39");
+        await HypeSystem.GainAntiStomp(ctx,p,100);Eq(A(),139,"anti stack");
+        Panel(-1,"反踩 139");
         await resin.OnPlay(ctx,new(p,victim));
-        Eq(c.Vigor,113,"resin owner");Eq(victim.Vigor,113,"resin target");
+        Eq(c.Vigor,139,"resin owner");Eq(victim.Vigor,139,"resin target");
         resin.Lethal=true;await resin.OnPlay(ctx,new(p,victim));
-        Eq(c.Vigor,226,"resin on lethal");Eq(victim.Vigor,113,"skip dead enemy");Eq(A(),113,"stacks kept");
+        Eq(c.Vigor,278,"resin on lethal");Eq(victim.Vigor,139,"skip dead enemy");Eq(A(),139,"stacks kept");
         var power=c.GetPower<FusionAntiStompPower>()!;
-        await power.AfterPlayerTurnStartLate(ctx,p);Eq(A(),112,"anti decay");Eq(V(),14,"no start bonus");
-        Panel(-1,"反踩 112");
+        Eq(A(),139,"no turn-start anti decay");Eq(V(),14,"no start bonus");
+        Panel(-1,"反踩 139");
         var enemy=new Creature{Side=1};
         Task Hit(Creature? from,ValueProp prop,int hp,int block=0)=>power.AfterDamageReceived(ctx,c,new(hp+block,block,hp),prop,from,null);
-        await Hit(enemy,ValueProp.Move,0,9);Eq(V(),70,"fully blocked");
-        await Hit(enemy,ValueProp.Move,3,2);await Hit(enemy,ValueProp.Move|ValueProp.IsAoe,1);Eq(V(),182,"each hit");
+        await Hit(enemy,ValueProp.Move,0,9);Eq(V(),83,"fully blocked");Eq(A(),138,"blocked hit still loses");Eq(c.Vigor,279,"anti loss vigor");
+        await Hit(enemy,ValueProp.Move,3,2);await Hit(enemy,ValueProp.Move|ValueProp.IsAoe,1);Eq(V(),220,"each hit");
         await Hit(enemy,ValueProp.Move,0);await Hit(c,ValueProp.Move,3);await Hit(null,ValueProp.Move,1);
         await Hit(enemy,ValueProp.Unblockable,3);await Hit(enemy,ValueProp.Unpowered,2);await Hit(enemy,ValueProp.Move|ValueProp.Unblockable,2);
-        Eq(V(),462,"self and other damage count, zero ignored");
+        Eq(V(),554,"self and other damage count, zero ignored");Eq(A(),131,"each hit loses one anti");
         power.SetAmount(3);
         await Hit(c,ValueProp.Unpowered,1);await Hit(c,ValueProp.Unpowered,1);
-        Eq(V(),464,"each hit rounds down independently");
-        power.SetAmount(1);await Hit(c,ValueProp.Unpowered,1);Eq(V(),464,"one stack gives zero");
-        power.SetAmount(112);
+        Eq(V(),556,"each hit rounds down independently");Eq(A(),1,"two hits lose two anti");
+        power.SetAmount(1);await Hit(c,ValueProp.Unpowered,1);Eq(V(),556,"one stack gives zero");Eq(A(),0,"last anti lost");
+        await HypeSystem.GainAntiStomp(ctx,p,112);power=c.GetPower<FusionAntiStompPower>()!;
         p.PlayerCombatState.Cards.Add(new RedSuperChat());await Hit(enemy,ValueProp.Move,5);
-        Eq(V(),464,"red sc");p.PlayerCombatState.Cards.Clear();
-        Eq(SoloRules.Exchange(HypeSystem.ConsumeViewer(p),true),467,"upgraded exchange");Eq(V(),0,"spent");
+        Eq(V(),556,"red sc");Eq(A(),111,"red sc still loses anti");p.PlayerCombatState.Cards.Clear();
+        Eq(SoloRules.Exchange(HypeSystem.ConsumeViewer(p),true),559,"upgraded exchange");Eq(V(),0,"spent");
         Eq(SoloRules.Exchange(8,false),8,"normal exchange");Eq(SoloRules.Exchange(0,true),3,"empty upgrade");
-        Eq(await HypeSystem.ClearPolarity(ctx,p),112,"clear for heal");Eq(A()+K(),0,"cleared");
+        Eq(await HypeSystem.ClearPolarity(ctx,p),111,"clear for heal");Eq(A()+K(),0,"cleared");
         Panel(0,"");
-        await HypeSystem.GainAntiStomp(ctx,p,23);await HypeSystem.GainKaozi(ctx,p,23);Eq(A()+K(),0,"exact cancel");
-        Panel(0,"");
+        await HypeSystem.GainAntiStomp(ctx,p,23);await HypeSystem.GainKaozi(ctx,p,23);
+        Eq(A(),0,"anti cancelled");Eq(K(),23,"doubled kaozi");
+        Panel(1,"考子 23");
         await PowerCmd.Apply<FusionEssentialFlirtingPower>(ctx,c,1,c,null);
-        await HypeSystem.GainAntiStomp(ctx,p,18);Eq(K(),18,"conversion");Eq(A(),0,"converted anti");
-        Panel(1,"考子 18");
+        await HypeSystem.GainAntiStomp(ctx,p,18);Eq(K(),59,"conversion");Eq(A(),0,"converted anti");Eq(c.Vigor,424,"vigor from every anti loss");
+        Panel(1,"考子 59");
         var plant=new FusionSmugVillagerPower{Owner=c,Amount=1};
         async Task Harvest()=>await plant.OnHarvested(ctx,p,new());
         await plant.OnHarvested(ctx,new Player(),new());Eq(PlayerCmd.Energy,0,"other player");

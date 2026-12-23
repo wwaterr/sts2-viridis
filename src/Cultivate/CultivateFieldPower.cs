@@ -63,6 +63,28 @@ public sealed class FusionCultivateFieldPower : PowerModel
         CultivatePileUI.Refresh(player);
     }
 
+    private bool _harvestBlockedAtTurnEnd;
+
+    /// <summary>己方回合结束时：先记录《忘记浇水！》是否阻止收获，再决定自动收获或枯萎。</summary>
+    public override Task BeforeSideTurnEnd(
+        PlayerChoiceContext choiceContext,
+        CombatSide side,
+        IEnumerable<Creature> participants)
+    {
+        if (side == CombatSide.Player && participants.Contains(Owner) && Owner.Player is { } player)
+            _harvestBlockedAtTurnEnd = _harvestBlockedAtTurnEnd || CultivateSystem.IsHarvestBlocked(player);
+
+        return Task.CompletedTask;
+    }
+
+    public override Task BeforeFlush(PlayerChoiceContext choiceContext, Player player)
+    {
+        if (player == Owner.Player)
+            _harvestBlockedAtTurnEnd = _harvestBlockedAtTurnEnd || CultivateSystem.IsHarvestBlocked(player);
+
+        return Task.CompletedTask;
+    }
+
     public override async Task AfterSideTurnEnd(
         PlayerChoiceContext choiceContext,
         CombatSide side,
@@ -75,11 +97,17 @@ public sealed class FusionCultivateFieldPower : PowerModel
         if (player is null)
             return;
 
+        bool blocked = _harvestBlockedAtTurnEnd || CultivateSystem.IsHarvestBlocked(player);
+        _harvestBlockedAtTurnEnd = false;
+
         CultivatePileUI.CancelActivePlay();
 
         if (Pending.Any(p => p.IsReady))
         {
-            await CultivateSystem.AutoHarvestReadyToDiscard(choiceContext, player, this);
+            if (blocked)
+                await CultivateSystem.WitherReadyCards(choiceContext, player, this);
+            else
+                await CultivateSystem.AutoHarvestReadyToDiscard(choiceContext, player, this);
         }
 
         if (Pending.Any(p => p.Permanent))

@@ -340,7 +340,7 @@ public sealed class FlowerBud : CultivateCard
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips => [CultivateTips.Cultivate, CultivateTips.Harvest];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        new[] { new IntVar("BudDamage", 4m) };
+        new[] { new IntVar("BudDamage", 3m) };
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
@@ -397,8 +397,8 @@ public sealed class NeedleRain : CultivateCard
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         new DynamicVar[]
         {
-            new DamageVar(2m, ValueProp.Move),
-            new IntVar("Hits", 7m),
+            new DamageVar(4m, ValueProp.Move),
+            new IntVar("Hits", 4m),
         };
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)

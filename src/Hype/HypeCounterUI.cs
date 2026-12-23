@@ -112,6 +112,8 @@ public static class HypeCounterUI
             || _viewers is null || _polarity is null)
             return;
 
+        HypeCardPreview.RefreshIfPolarityChanged(player);
+
         var (sign, text) = Status(HypeSystem.KaoziStacks(player), HypeSystem.AntiStompStacks(player),
             Title("KAOZI"), Title("ANTI_STOMP"));
         _stack.Visible = sign != 0 || HypeSystem.ShouldShow(player);
@@ -143,7 +145,10 @@ public static class HypeCounterUI
                 return;
             else
                 keyword = _sign > 0 ? KaoziKeyword.Value : AntiStompKeyword.Value;
-            NHoverTipSet.CreateAndShow(owner, HoverTipFactory.FromKeyword(keyword));
+            NHoverTipSet.Remove(owner);
+            var tipSet = NHoverTipSet.CreateAndShow(owner, HoverTipFactory.FromKeyword(keyword), HoverTipAlignment.Right);
+            if (tipSet is not null && owner.IsInsideTree())
+                tipSet.SetAlignment(owner.GetGlobalRect(), HoverTipAlignment.Right);
         }
         catch (Exception e)
         {
@@ -170,6 +175,7 @@ public static class HypeCounterUI
             _viewers = _polarity = null;
             _player = null;
             _sign = int.MinValue;
+            HypeCardPreview.Reset();
         }
     }
 }

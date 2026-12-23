@@ -5,7 +5,7 @@ using STS2RitsuLib.Keywords;
 
 namespace Viridis.Hype;
 
-/// <summary>考子：回合开始时获得 X 同接并失去 1 层考子。</summary>
+/// <summary>考子：回合开始时获得等于考子的同接并失去 1 点；每失去 1 点获得 1 格挡；与反踩互相抵消，处在考子时反踩翻倍。</summary>
 [RegisterOwnedCardKeyword("FusionKaozi", IconPath = "res://Viridis/images/powers/kaozi.ctex", CardDescriptionPlacement = ModKeywordCardDescriptionPlacement.None)]
 public sealed class KaoziKeyword
 {
@@ -13,7 +13,7 @@ public sealed class KaoziKeyword
         ModContentRegistry.GetQualifiedKeywordId(ModEntry.ModId, "FusionKaozi").GetModCardKeyword();
 }
 
-/// <summary>反踩：每次受伤（含完全格挡）获得反踩层数一半的同接，逐次向下取整，回合开始时失去 1 层反踩。</summary>
+/// <summary>反踩：受到伤害时获得反踩层数一半的同接（向下取整）并失去 1 点；每失去 1 点获得 1 活力；与考子互相抵消，处在反踩时考子翻倍。</summary>
 [RegisterOwnedCardKeyword("FusionAntiStomp", IconPath = "res://Viridis/images/powers/anti_stomp.ctex", CardDescriptionPlacement = ModKeywordCardDescriptionPlacement.None)]
 public sealed class AntiStompKeyword
 {

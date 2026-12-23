@@ -14,9 +14,9 @@
   "VIRIDIS_KEYWORD_FUSION_VIEWER_COUNT.title": "Viewer",
   "VIRIDIS_KEYWORD_FUSION_VIEWER_COUNT.description": "Gain 1 [gold]Viewer[/gold] after each card you play resolves.\nYour [gold]Viewer[/gold] count resets at the end of your turn.",
   "VIRIDIS_KEYWORD_FUSION_KAOZI.title": "Kaozi",
-  "VIRIDIS_KEYWORD_FUSION_KAOZI.description": "At the start of your turn, gain [gold]Viewers[/gold] equal to your [gold]Kaozi[/gold], then lose 1 [gold]Kaozi[/gold]. Cancels [gold]Anti-Stomp[/gold] one for one.",
+  "VIRIDIS_KEYWORD_FUSION_KAOZI.description": "At the start of your turn, gain [gold]Viewers[/gold] equal to your [gold]Kaozi[/gold] and lose 1 [gold]Kaozi[/gold].\nCancels [gold]Anti-Stomp[/gold] one for one; while you have [gold]Kaozi[/gold], [gold]Anti-Stomp[/gold] is doubled.\nWhenever you lose 1 [gold]Kaozi[/gold], gain 1 [gold]Block[/gold].",
   "VIRIDIS_KEYWORD_FUSION_ANTI_STOMP.title": "Anti-Stomp",
-  "VIRIDIS_KEYWORD_FUSION_ANTI_STOMP.description": "Whenever you take damage, even if fully [gold]Blocked[/gold], gain [gold]Viewers[/gold] equal to half your Anti-Stomp, rounded down. Lose 1 stack at the start of your turn. Cancels [gold]Kaozi[/gold] one for one.",
+  "VIRIDIS_KEYWORD_FUSION_ANTI_STOMP.description": "Whenever you take damage, gain [gold]Viewers[/gold] equal to half your [gold]Anti-Stomp[/gold] and lose 1 [gold]Anti-Stomp[/gold].\nCancels [gold]Kaozi[/gold] one for one; while you have [gold]Anti-Stomp[/gold], [gold]Kaozi[/gold] is doubled.\nWhenever you lose 1 [gold]Anti-Stomp[/gold], gain 1 [gold]Vigor[/gold].",
   "VIRIDIS_KEYWORD_FUSION_FARMER_FORM.title": "Farmer Form",
   "VIRIDIS_KEYWORD_FUSION_FARMER_FORM.description": "At the start of your turn, [gold]Grow[/gold] 1.\nWhenever a cultivated card becomes [gold]Ready to Harvest[/gold], produce 1 extra [gold]Ready to Harvest[/gold] card.",
   "VIRIDIS_KEYWORD_FUSION_GROW.title": "Grow",
@@ -60,5 +60,7 @@
   "VIRIDIS_CULTIVATE_FUSION_SELECT.hand_column": "Hand",
   "VIRIDIS_CULTIVATE_FUSION_SELECT.cultivating_column": "Cultivating",
   "VIRIDIS_CULTIVATE_FUSION_SELECT.ready_column": "Ready to Harvest",
-  "VIRIDIS_CULTIVATE_FUSION_SELECT.empty_column": "None"
+  "VIRIDIS_CULTIVATE_FUSION_SELECT.empty_column": "None",
+  "VIRIDIS_KEYWORD_FUSION_NAILONG_EXTRA.description": "Gain {Amount} [gold]Anti-Stomp[/gold].",
+  "VIRIDIS_CULTIVATE_FUSION_READY.harvest_blocked": "Cannot Harvest"
 }

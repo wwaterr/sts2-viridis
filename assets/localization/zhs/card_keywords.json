@@ -14,9 +14,9 @@
   "VIRIDIS_KEYWORD_FUSION_VIEWER_COUNT.title": "同接",
   "VIRIDIS_KEYWORD_FUSION_VIEWER_COUNT.description": "你打出的每张牌结算后，获得1点[gold]同接[/gold]。你的回合结束时，[gold]同接[/gold]清零。",
   "VIRIDIS_KEYWORD_FUSION_KAOZI.title": "考子",
-  "VIRIDIS_KEYWORD_FUSION_KAOZI.description": "回合开始时，获得等同于[gold]考子[/gold]层数的[gold]同接[/gold]，随后失去1层[gold]考子[/gold]。与[gold]反踩[/gold]逐层抵消。",
+  "VIRIDIS_KEYWORD_FUSION_KAOZI.description": "回合开始时，获得等于[gold]考子[/gold]的[gold]同接[/gold]并失去1点[gold]考子[/gold]。\n会被[gold]反踩[/gold]抵消，且处在[gold]考子[/gold]时[gold]反踩[/gold]翻倍。\n每失去1点，获得1[gold]格挡[/gold]。",
   "VIRIDIS_KEYWORD_FUSION_ANTI_STOMP.title": "反踩",
-  "VIRIDIS_KEYWORD_FUSION_ANTI_STOMP.description": "每次受到伤害时，获得等同于反踩层数一半的[gold]同接[/gold]（向下取整）。完全[gold]格挡[/gold]也会触发。回合开始时失去1层。与[gold]考子[/gold]逐层抵消。",
+  "VIRIDIS_KEYWORD_FUSION_ANTI_STOMP.description": "受到伤害时，获得一半于[gold]反踩[/gold]的[gold]同接[/gold]并失去1点[gold]反踩[/gold]。\n会被[gold]考子[/gold]抵消，且处在[gold]反踩[/gold]时[gold]考子[/gold]翻倍。\n每失去1点，获得1[gold]活力[/gold]。",
   "VIRIDIS_KEYWORD_FUSION_FARMER_FORM.title": "老农形态",
   "VIRIDIS_KEYWORD_FUSION_FARMER_FORM.description": "你的回合开始时，[gold]生长[/gold]1。\n每张栽培牌变为[gold]待收获[/gold]时，额外产出1张[gold]待收获[/gold]牌。",
   "VIRIDIS_KEYWORD_FUSION_GROW.title": "生长",
@@ -60,5 +60,7 @@
   "VIRIDIS_CULTIVATE_FUSION_SELECT.hand_column": "手牌",
   "VIRIDIS_CULTIVATE_FUSION_SELECT.cultivating_column": "栽培中",
   "VIRIDIS_CULTIVATE_FUSION_SELECT.ready_column": "待收获",
-  "VIRIDIS_CULTIVATE_FUSION_SELECT.empty_column": "无"
+  "VIRIDIS_CULTIVATE_FUSION_SELECT.empty_column": "无",
+  "VIRIDIS_KEYWORD_FUSION_NAILONG_EXTRA.description": "获得{Amount}层[gold]反踩[/gold]。",
+  "VIRIDIS_CULTIVATE_FUSION_READY.harvest_blocked": "无法收获"
 }

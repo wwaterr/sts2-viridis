@@ -3,6 +3,7 @@ using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
@@ -23,6 +24,9 @@ internal static class ReadyExtraHand
         typeof(NModExtraHand), "RemoveHolderForPileMove", [typeof(CardModel), typeof(NHandCardHolder)]);
     private static readonly MethodInfo? Payment = typeof(NModExtraHand).Assembly.GetType("STS2RitsuLib.CardPiles.ModExtraHandPlayCoordinator")
         ?.GetMethod("SpendResourcesWithHandSemantics", BindingFlags.NonPublic | BindingFlags.Static);
+    private static readonly FieldInfo? FocusedHolderField = AccessTools.Field(typeof(NModExtraHand), "_focusedHolder");
+    private static readonly FieldInfo? CardLayerField = AccessTools.Field(typeof(NModExtraHand), "_cardLayer");
+    private static readonly MethodInfo? ArrangeCardsMethod = AccessTools.Method(typeof(NModExtraHand), "ArrangeCards");
 
     internal static void Register()
     {
@@ -48,7 +52,11 @@ internal static class ReadyExtraHand
                 Behaviors = ModExtraHandBehavior.None,
                 LayoutResolver = Layout
             },
-            VisibleWhen = ctx => ctx.Player is not null && ctx.Pile?.Cards.Count > 0
+            // Growing crops are previews in the same row, so keep the row alive
+            // even when there is no ready card to mount yet.
+            VisibleWhen = ctx => ctx.Player is not null
+                && (ctx.Pile?.Cards.Count > 0
+                    || ctx.Player.Creature?.GetPower<FusionCultivateFieldPower>()?.Pending.Count > 0)
         });
         _type = definition.PileType;
         Log.Info($"[Cultivate] Ready extra hand enabled: {_type}.");
@@ -93,22 +101,176 @@ internal static class ReadyExtraHand
                     parent.MoveChild(hand, sibling.GetIndex());
             }).CallDeferred();
         }
-        var size = hand.GetViewportRect().Size;
-        var original = ctx.DefaultTransform;
-        var offset = original.Position - hand.Size * 0.5f;
-        float x = offset.X * 0.76f;
-        float y = RowY(size.Y, offset.Y, ctx.IsFocused) - hand.Position.Y;
-        var position = new Vector2(hand.Size.X * 0.5f + x, y);
-        if (ctx.Index == 0)
+        var player = ctx.Card.Owner;
+        var pending = player?.Creature?.GetPower<FusionCultivateFieldPower>()?.Pending;
+        if (pending is null || !pending.Any(p => !p.IsReady))
         {
-            // The live transform includes both hover lift and neighbour push.
-            // Anchor the badge to the resting fan instead.
-            float left = hand.Size.X * 0.5f + HandPosHelper.GetPosition(ctx.Count, 0).X * 0.76f;
-            float top = RowY(size.Y, -50f, false) - hand.Position.Y - 32f;
-            ReadyHandUI.PlaceExtraLabel(hand, new Vector2(left, top));
+            // With no growing previews in the row, keep RitsuLib's own live
+            // transform (including its hover/neighbour push) untouched.
+            var original = ctx.DefaultTransform;
+            var offset = original.Position - hand.Size * 0.5f;
+            var size = hand.GetViewportRect().Size;
+            var position = new Vector2(hand.Size.X * 0.5f + offset.X * 0.76f,
+                RowY(size.Y, offset.Y, ctx.IsFocused) - hand.Position.Y);
+            var scale = Vector2.One * RowScale(ctx.Index, ctx.Count, ctx.IsFocused, HandPosHelper.GetScale(ctx.Count).X);
+            return new ModExtraHandCardTransform(position, scale, original.RotationDegrees * 0.7f, ctx.IsFocused ? 10 : 0);
         }
-        var scale = Vector2.One * RowScale(ctx.Index, ctx.Count, ctx.IsFocused, HandPosHelper.GetScale(ctx.Count).X);
-        return new ModExtraHandCardTransform(position, scale, original.RotationDegrees * 0.7f, ctx.IsFocused ? 10 : 0);
+
+        int index = CombinedIndexOf(player, ctx.Card, out int count);
+        if (index < 0)
+            index = ctx.Index;
+        if (count <= 0)
+        {
+            index = ctx.Index;
+            count = Math.Max(1, ctx.Count);
+        }
+
+        int focusedIndex = FocusedRowIndex(hand, player);
+        if (ctx.IsFocused)
+            focusedIndex = index;
+        var row = ComputeRow(hand, index, count, ctx.IsFocused, focusedIndex);
+        return new ModExtraHandCardTransform(row.Position, row.Scale, row.Rotation, ctx.IsFocused ? 10 : 0);
+    }
+
+    // Growing crops and ready cards share one row. These helpers translate a
+    // pending-queue position into the RitsuLib extra-hand container's layout.
+    private static int CombinedIndexOf(Player? player, CardModel? card, out int count)
+    {
+        count = 0;
+        var pending = player?.Creature?.GetPower<FusionCultivateFieldPower>()?.Pending;
+        if (pending is null)
+            return -1;
+
+        int found = -1;
+        foreach (var p in pending)
+        {
+            if (p.IsReady && p.ReadyCard is null)
+                continue;
+            if (p.IsReady && ReferenceEquals(p.ReadyCard, card))
+                found = count;
+            count++;
+        }
+        return found;
+    }
+
+    private static int FocusedRowIndex(NModExtraHand hand, Player? player)
+    {
+        if (FocusedHolderField?.GetValue(hand) is not NHandCardHolder holder)
+            return -1;
+        return CombinedIndexOf(player, holder.CardModel, out _);
+    }
+
+    private static (Vector2 Position, Vector2 Scale, float Rotation) ComputeRow(
+        NModExtraHand hand, int index, int count, bool focused, int focusedIndex)
+    {
+        var size = hand.GetViewportRect().Size;
+        var position = HandPosHelper.GetPosition(count, index);
+        if (focusedIndex >= 0)
+        {
+            float distance = Mathf.Abs(focusedIndex - index);
+            float displacement = Mathf.Lerp(100f, 0f, Mathf.Min(1f, distance / 4f));
+            position += Vector2.Left * Mathf.Sign(focusedIndex - index) * displacement;
+        }
+        // HandPosHelper returns the fan offset from the hand centre; the native
+        // layout adds the container half-size. Keep that same convention here so
+        // combined rows line up with the unmodified extra-hand rows.
+        var local = new Vector2(hand.Size.X * 0.5f + position.X * 0.76f,
+            RowY(size.Y, position.Y, focused) - hand.Position.Y);
+        var scale = Vector2.One * RowScale(index, count, focused, HandPosHelper.GetScale(count).X);
+        float rotation = (focused ? 0f : HandPosHelper.GetAngle(count, index)) * 0.7f;
+        return (local, scale, rotation);
+    }
+
+    internal static NModExtraHand? Local
+    {
+        get
+        {
+            if (_local is { } existing && GodotObject.IsInstanceValid(existing) && existing.IsInsideTree())
+                return existing;
+            _local = null;
+            if (!_type.HasValue)
+                return null;
+            var tree = NPlayerHand.Instance?.GetTree();
+            if (tree is null)
+                return null;
+            foreach (var node in tree.Root.FindChildren("*", "", true, false))
+            {
+                if (node is NModExtraHand hand && hand.Definition.PileType == _type)
+                {
+                    _local = hand;
+                    return hand;
+                }
+            }
+            return null;
+        }
+    }
+
+    internal static Control? CardLayer =>
+        Local is { } hand && CardLayerField?.GetValue(hand) is Control layer ? layer : null;
+
+    internal static void RefreshLayout()
+    {
+        if (ArrangeCardsMethod is null || Local is not { } hand)
+            return;
+        try
+        {
+            ArrangeCardsMethod.Invoke(hand, null);
+        }
+        catch (Exception e)
+        {
+            Log.Warn($"[Cultivate] Extra-hand relayout failed: {e.Message}");
+        }
+    }
+
+    internal static (Vector2 Position, Vector2 Scale, float Rotation) RowTransform(Player player, int index, int count)
+    {
+        if (Local is not { } hand || count <= 0)
+            return (Vector2.Zero, Vector2.One, 0f);
+
+        index = Math.Clamp(index, 0, count - 1);
+        int focusedIndex = FocusedRowIndex(hand, player);
+        var row = ComputeRow(hand, index, count, focused: false, focusedIndex);
+        return (row.Position, row.Scale, row.Rotation);
+    }
+
+    /// <summary>Global-space version used when the preview layer lives in ReadyHandUI's overlay.</summary>
+    internal static (Vector2 Position, Vector2 Scale, float Rotation) RowGlobalTransform(Player player, int index, int count)
+    {
+        if (Local is { } hand)
+        {
+            var row = RowTransform(player, index, count);
+            return (hand.GlobalPosition + row.Position, row.Scale, row.Rotation);
+        }
+
+        if (count <= 0)
+            return (Vector2.Zero, Vector2.One, 0f);
+        index = Math.Clamp(index, 0, count - 1);
+        var size = NPlayerHand.Instance?.GetViewportRect().Size ?? new Vector2(1920f, 1080f);
+        var fan = HandPosHelper.GetPosition(count, index);
+        var position = new Vector2(size.X * 0.5f + fan.X * 0.76f, RowY(size.Y, fan.Y, false));
+        float scale = RowScale(index, count, false, HandPosHelper.GetScale(count).X);
+        float rotation = HandPosHelper.GetAngle(count, index) * 0.7f;
+        return (position, new Vector2(scale, scale), rotation);
+    }
+
+    internal static void RefreshCardPreviews(Player player)
+    {
+        if (Local is not { } hand)
+            return;
+
+        var pending = player.Creature?.GetPower<FusionCultivateFieldPower>()?.Pending;
+        if (pending is null)
+            return;
+
+        foreach (var planting in pending)
+        {
+            if (!planting.IsReady || planting.ReadyCard is not { } card)
+                continue;
+
+            var node = hand.GetCard(card);
+            if (node is not null && GodotObject.IsInstanceValid(node))
+                node.UpdateVisuals(PileType.Hand, CardPreviewMode.Normal);
+        }
     }
 
     internal static bool Contains(CardModel? card) => _type is { } type && card?.Pile?.Type == type;

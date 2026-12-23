@@ -57,7 +57,7 @@ public sealed class Mabaoer : AncientPlaceholderArtCard
         if (creature.GetPower<FusionKaoziPower>() is { } kaozi)
         {
             total += kaozi.Amount;
-            await PowerCmd.Remove(kaozi);
+            await HypeSystem.LoseKaozi(ctx, play.Player, kaozi.Amount);
         }
 
         if (creature.GetPower<PoisonPower>() is { } poison)
@@ -69,7 +69,7 @@ public sealed class Mabaoer : AncientPlaceholderArtCard
         if (IsUpgraded && creature.GetPower<FusionAntiStompPower>() is { } antiStomp)
         {
             total += antiStomp.Amount;
-            await PowerCmd.Remove(antiStomp);
+            await HypeSystem.LoseAntiStomp(ctx, play.Player, antiStomp.Amount);
         }
 
         HypeSystem.RefreshPolarityDependents(play.Player);

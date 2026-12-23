@@ -37,7 +37,7 @@ public sealed class GoodEvening : PlaceholderArtCard, IHypeCard
     [
         new EnergyVar(1),
         new IntVar("Viewer", 2m),
-        new PowerVar<FusionKaoziPower>(2m)
+        new KaoziGainVar(2m)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
@@ -325,7 +325,7 @@ public sealed class FusionDormantPhoneIsSoFun : PlaceholderArtCard
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new PowerVar<ArtifactPower>(1m),
-        new PowerVar<FusionAntiStompPower>(2m)
+        new AntiStompGainVar(2m)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)

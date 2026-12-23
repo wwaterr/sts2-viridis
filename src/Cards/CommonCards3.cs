@@ -33,7 +33,7 @@ public sealed class ToiletPaper : PlaceholderArtCard
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new CardsVar(2),
-        new PowerVar<FusionAntiStompPower>(2m)
+        new AntiStompGainVar(2m)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
@@ -124,7 +124,7 @@ public sealed class Documentary : PlaceholderArtCard
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new BlockVar(13m, ValueProp.Move),
-        new PowerVar<FusionKaoziPower>(1m),
+        new KaoziGainVar(1m),
         new EnergyVar(1)
     ];
 
@@ -170,7 +170,8 @@ public sealed class Confrontation : PlaceholderArtCard
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new DamageVar(5m, ValueProp.Move),
-        new PowerVar<FusionAntiStompPower>(2m)
+        new AntiStompGainVar(2m),
+        new PowerVar<FusionTempStrengthPower>(2m),
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
@@ -180,17 +181,14 @@ public sealed class Confrontation : PlaceholderArtCard
 
         await Hit(ctx, play, play.Target, DynamicVars.Damage.BaseValue);
         await HypeSystem.GainAntiStomp(ctx, play.Player, (int)DynamicVars["FusionAntiStompPower"].BaseValue, this);
-        int stacks = HypeSystem.AntiStompStacks(play.Player);
-        if (stacks > 0)
-        {
-            await Apply<FusionTempStrengthPower>(ctx, play, play.Player.Creature, stacks);
-        }
+        await Apply<FusionTempStrengthPower>(ctx, play, play.Player.Creature, DynamicVars["FusionTempStrengthPower"].BaseValue);
     }
 
     protected override void OnUpgrade()
     {
         DynamicVars.Damage.UpgradeValueBy(2m);
         DynamicVars["FusionAntiStompPower"].UpgradeValueBy(1m);
+        DynamicVars["FusionTempStrengthPower"].UpgradeValueBy(1m);
     }
 }
 

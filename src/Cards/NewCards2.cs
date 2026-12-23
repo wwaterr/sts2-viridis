@@ -58,6 +58,11 @@ public sealed class StreamEmperor : PlaceholderArtCard
 {
     public StreamEmperor() : base(2, CardType.Power, CardRarity.Rare, TargetType.Self) { }
 
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new AntiStompGainVar(3m),
+    ];
+
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
         => await Apply<FusionEmperorPower>(ctx, play, play.Player.Creature, 1m);
 
@@ -71,7 +76,7 @@ public sealed class FruitSmash : PlaceholderArtCard, IHypeCard
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new IntVar("KaoziGain", 5m),
+        new KaoziGainIntVar(5m),
         new IntVar("Multiplier", 2m),
     ];
 
