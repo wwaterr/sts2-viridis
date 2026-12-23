@@ -74,6 +74,57 @@ public static class ReadyHandUI
     private static bool _lastOverlayOpen;
     private static ulong _lastRefreshMs;
 
+    private static CardModel? _draggingExtra;
+    private static PanelContainer? _extraLabel;
+
+    internal static bool IsDragging(CardModel card) => ReferenceEquals(card, _draggingExtra);
+
+    internal static NHandCardHolder? OriginalHolder(CardModel card) =>
+        ReadyExtraHand.OriginalHolder(card) ?? _entries.FirstOrDefault(e => ReferenceEquals(e.Card, card))?.Holder;
+
+    internal static void PlaceExtraLabel(Control hand, Vector2 anchor)
+    {
+        if (_extraLabel is null || !GodotObject.IsInstanceValid(_extraLabel) || _extraLabel.GetParent() != hand)
+            _extraLabel = CreateQueueLabel(hand);
+        var size = _extraLabel.GetCombinedMinimumSize();
+        _extraLabel.Position = new Vector2(Math.Max(12f - hand.Position.X, anchor.X - size.X - 198f), anchor.Y - size.Y * 0.5f);
+        _extraLabel.Visible = true;
+    }
+
+    // RitsuLib owns the holder, queue and cancellation. Only intercept dragging
+    // into the normal hand, which is a harvest action rather than a card play.
+    internal static void TrackExtraDrag(NMouseCardPlay play)
+    {
+        if (play.Holder?.CardModel is not { } card || !ReadyExtraHand.Contains(card)
+            || !CultivateSystem.TryFindReadyPlanting(card.Owner, card, out var planting))
+            return;
+
+        var owner = card.Owner;
+        _draggingExtra = card;
+        _activePlay = play;
+        _dragStartPos = play.GetViewport().GetMousePosition();
+        _hasLeftOriginOnce = _explicitCancel = _dropToHandCommitted = _handFullFeedback = _unplayableReleased = false;
+        _dragCardPlayable = card.CanPlay(out _, out _);
+        play.Finished += success =>
+        {
+            if (!IsActivePlay(play))
+                return;
+            var drop = !success && !_explicitCancel && _dropToHandCommitted;
+            _draggingExtra = null;
+            _activePlay = null;
+            HideDropBanner();
+            // Let the framework restore the cancelled holder before moving the card.
+            if (drop)
+                Callable.From(() =>
+                {
+                    if (CombatManager.Instance.IsInProgress && !CombatManager.Instance.PlayerActionsDisabled
+                        && owner.Creature?.CombatState?.CurrentSide == CombatSide.Player
+                        && ReadyExtraHand.Contains(card) && ReferenceEquals(planting.ReadyCard, card))
+                        CultivateSystem.TryEnqueueReadyCardHarvestToHand(owner, planting);
+                }).CallDeferred();
+        };
+    }
+
     public static bool InCardPlay => _activePlay is not null && GodotObject.IsInstanceValid(_activePlay);
 
     public static bool IsActivePlay(NMouseCardPlay play) =>
@@ -165,7 +216,7 @@ public static class ReadyHandUI
             combatUi.AddChild(container);
             _container = container;
 
-            CreateQueueLabel(container);
+            _queueLabelPanel = CreateQueueLabel(container);
             CreateDropBanner(combatUi);
             HookProcessFrame(combatUi.GetTree());
             Refresh(player);
@@ -176,7 +227,7 @@ public static class ReadyHandUI
         }
     }
 
-    private static void CreateQueueLabel(Control container)
+    private static PanelContainer CreateQueueLabel(Control container)
     {
         var style = new StyleBoxFlat
         {
@@ -220,8 +271,9 @@ public static class ReadyHandUI
         panel.AddChild(label);
 
         container.AddChild(panel);
-        _queueLabelPanel = panel;
-        _queueLabel = label;
+        if (container == _container)
+            _queueLabel = label;
+        return panel;
     }
 
     private static string GetQueueLabelText()
@@ -321,8 +373,11 @@ public static class ReadyHandUI
 
             var pending = targetPlayer.Creature?.GetPower<FusionCultivateFieldPower>()?.Pending ?? new List<Planting>();
             var readyList = pending
-                .Where(p => p.IsReady && p.ReadyCard is not null && !_pendingPlay.Contains(p))
+                .Where(p => p.IsReady && p.ReadyCard is not null && !ReadyExtraHand.Contains(p.ReadyCard) && !_pendingPlay.Contains(p))
                 .ToList();
+
+            if (_extraLabel is not null && GodotObject.IsInstanceValid(_extraLabel))
+                _extraLabel.Visible = pending.Any(p => p.IsReady && ReadyExtraHand.Contains(p.ReadyCard));
 
             // 1. 移除已不在待收获列表中的 holder（正在拖拽中的条目由 OnCardPlayFinished 处理）
             for (int i = _entries.Count - 1; i >= 0; i--)
@@ -539,7 +594,8 @@ public static class ReadyHandUI
                 _container.MoveChild(holder, i + childOffset);
 
             var pos = ComputeBasePosition(i, resting.Count);
-            float scale = RestScale;
+            bool edge = ReadyExtraHand.IsCrowdedEdge(i, resting.Count);
+            float scale = edge ? RestScale : 0.56f;
             bool isHoveredCard = false;
 
             if (!dragging && !overlayOpen && hoveredIdx >= 0)
@@ -548,7 +604,7 @@ public static class ReadyHandUI
                 if (dist == 0)
                 {
                     pos.Y += HoverLiftY;
-                    scale = HoverScale;
+                    if (!edge) scale = HoverScale;
                     isHoveredCard = true;
                 }
                 else if (Math.Abs(dist) == 1)
@@ -698,7 +754,9 @@ public static class ReadyHandUI
 
     private static bool IsMouseInHandDropZone(Vector2 mousePos, Vector2 vpSize)
     {
-        return mousePos.Y >= vpSize.Y * 0.74f
+        float threshold = _draggingExtra is null ? vpSize.Y * 0.74f
+            : Math.Max(vpSize.Y - 202f, _dragStartPos.Y + LeaveOriginDistancePx);
+        return mousePos.Y >= threshold
             && mousePos.X >= vpSize.X * 0.14f
             && mousePos.X <= vpSize.X * 0.86f;
     }
@@ -735,6 +793,8 @@ public static class ReadyHandUI
 
                 if (IsMouseInHandDropZone(mousePos, vpSize))
                 {
+                    if (_draggingExtra is not null && !_hasLeftOriginOnce)
+                        return true;
                     if (mb.IsReleased() || (mb.IsPressed() && _hasLeftOriginOnce))
                     {
                         if (CanAddToHand())
@@ -753,6 +813,14 @@ public static class ReadyHandUI
                             return false;
                         }
                     }
+                }
+                else if (_draggingExtra is not null && mb.IsReleased() && _hasLeftOriginOnce
+                    && (mousePos.Y > _dragStartPos.Y + 24f || mousePos.DistanceTo(_dragStartPos) < PlayEnterDistancePx))
+                {
+                    _explicitCancel = true;
+                    play.CancelPlayCard();
+                    vp.SetInputAsHandled();
+                    return false;
                 }
                 else if (!_dragCardPlayable && mb.IsReleased())
                 {
@@ -869,6 +937,9 @@ public static class ReadyHandUI
             _hasLeftOriginOnce = true;
 
         if (IsMouseInHandDropZone(mousePos, vpSize) || mousePos.Y < CancelTopEdgePx)
+            return false;
+
+        if (_draggingExtra is not null && mousePos.Y > _dragStartPos.Y + 24f)
             return false;
 
         if (!_dragCardPlayable)
@@ -1102,6 +1173,11 @@ public static class ReadyHandUI
         {
             _combatUi = null;
             _container = null;
+            if (_extraLabel is not null && GodotObject.IsInstanceValid(_extraLabel))
+                _extraLabel.QueueFree();
+            _extraLabel = null;
+            _draggingExtra = null;
+            ReadyExtraHand.Reset();
             _queueLabelPanel = null;
             _queueLabel = null;
             _dropBanner = null;

@@ -39,7 +39,7 @@ class ModDataStore {
 }
 class PlayerChoiceContext {}
 record ModelId(int Number);
-class CardModel { public bool IsUpgraded {get;set;} public State? Pile {get;set;} public ModelId Id=new(1); public bool Owned=true; }
+class CardModel { public bool IsUpgraded {get;set;} public State? Pile {get;set;} public ModelId Id=new(1); public bool Owned=true; public void InvokeEnergyCostChanged(){} }
 enum ModelVisibility { NotSeen, Visible }
 static class ModelDb { public static CardModel[] AllCards = [new(),new(){Id=new(2),Owned=false}]; }
 static class CompendiumScope { public static bool IsViridis(CardModel c)=>c.Owned; }
@@ -94,8 +94,13 @@ class FusionTempStrengthPower : Power {}
 class FusionEssentialFlirtingPower : Power {}
 class FusionCoinStreamPower : Power {public Task OnHypeGained(int n)=>Task.CompletedTask;}
 static class TaskHelper {public static void RunSafely(Task t)=>t.GetAwaiter().GetResult();}
-static class HypeCounterUI {public static void Refresh(Player? p){}}
-static class LeafCompanion {public static void Dive(Player p){}}
+static class HypeCounterUI {
+    public static (int Sign,string Text) Display;
+    public static void Refresh(Player? p) => Display=Status(HypeSystem.KaoziStacks(p),HypeSystem.AntiStompStacks(p),"考子","反踩");
+    STATUS_METHOD
+}
+class RedCoin : CardModel {}
+static class LeafCompanion {public static void Dive(Player p){} public static void Refresh(Player p){}}
 record CardPlay(Player Player, Creature? Target=null) {
     public CardModel Card=new();
 }
@@ -167,6 +172,11 @@ static class CultivateSystem {
     public static Task TriggerPermanents(PlayerChoiceContext ctx,Player p,Field f){
         PermanentTriggers++;return Task.CompletedTask;
     }
+    static class ReadyExtraHand {
+        public static List<CardModel> Hand=new();
+        public static Task Enter(IEnumerable<CardModel> cards){Hand.AddRange(cards);return Task.CompletedTask;}
+    }
+    public static int ReadyCount=>ReadyExtraHand.Hand.Count;
     READY_HANDLERS
 }
 static class PowerCmd {
@@ -190,11 +200,11 @@ assert 'CardType.Attack' in body('Cards/NewHypeCards.cs','HateYou')
 script+=source('Hype/SoloRules.cs').split('namespace Viridis.Hype;')[1]
 h=source('Hype/HypeSystem.cs')
 script+=span(h,'public static class HypeSystem','    internal static string LeafMood').replace('public static class','static class')
-script+=span(h,'    public static void Add(','    public static void RefreshPolarityDependents(')
-script+='static void RefreshPolarityDependents(Player? p){}\n'
-script+=h[h.index('    public static async Task GainKaozi('):]
+script=script.replace('STATUS_METHOD',span(source('Hype/HypeCounterUI.cs'),'    internal static (int Sign, string Text) Status','    private static string Title'))
+script+=h[h.index('    public static void Add('):]
 for name in ('AntiStomp','Kaozi'):
     s=source('Hype/'+name+'Power.cs')
+    assert 'protected override bool IsVisibleInternal => false;' in s
     script+='class Fusion'+name+'Power:Power{\n'+span(s,'    public override '+('Task AfterDamageReceived' if name=='AntiStomp' else 'async Task AfterPlayerTurnStart('),'    public override async Task AfterPowerAmountChanged').replace('public override','public')+'}\n'
 smug=body('Powers/ReworkPowers.cs','FusionSmugVillagerPower')
 script+='class FusionSmugVillagerPower:Power{\n'+span(smug,'public int UpgradedStacks','    public override LocString')
@@ -254,11 +264,220 @@ for lang in ('eng','zhs'):
         for stem in ('TINY_SEED','VINE_ENTANGLE'):
             assert 'green]' not in cards['VIRIDIS_CARD_FUSION_'+stem+suffix]
         assert ('至多2张' if lang=='zhs' else 'up to 2 cards') in cards['VIRIDIS_CARD_FUSION_HOW_COULD_PEOPLE_BE_SO_MEAN'+suffix]
+# Exercise the production pile transitions with a deterministic card movement double.
+adapter=source('Cultivate/ReadyExtraHand.cs')
 script+=r'''
+static class ReadyTest {
+    enum PileType {Ready, Hand, Discard, Other}
+    class CardPile(PileType type) {
+        public readonly PileType Type=type;
+        public List<CardModel> Cards=new();
+    }
+    class CardModel {
+        public CardPile? Pile=new(PileType.Ready);
+        public string Id=>"test";
+    }
+    class Player {
+        public Player Creature=>this;
+        public Player CombatState=>this;
+        public bool ContainsCard(CardModel card)=>true;
+        public Player PlayerCombatState=>this;
+        public CardPile Hand=new(PileType.Hand);
+    }
+    class Planting(CardModel card) {public bool IsReady=true;public CardModel ReadyCard=card;}
+    class FusionCultivateFieldPower {public List<Planting> Pending=new();}
+    static class Log {public static void Warn(string s){} public static void Error(string s){} }
+    static class CardPileCmd {
+        public static int moves,fail;
+        public static Task Add(CardModel card,PileType dest){
+            moves++;
+            if(fail==1)return Task.CompletedTask;
+            if(fail==2)throw new Exception();
+            card.Pile=new(dest);
+            if(fail==3)throw new Exception();
+            return Task.CompletedTask;
+        }
+        public static Task AddGeneratedCardToCombat(CardModel card,PileType dest,Player player)=>Add(card,dest);
+    }
+    static PileType? _type=PileType.Ready;
+'''
+script+=span(adapter,'    internal static bool Contains','    internal static async Task Enter').replace('internal static','private static')
+script+=span(adapter,'    internal static async Task<bool> TryMove','    internal static Task<(int, int)> Spend').replace('internal static','private static')
+script+=span(adapter,'        private static void Postfix','\n    }\n}')
+script+=r'''
+    public static async Task Run(Action<int,int,string> eq) {
+        var player=new Player();
+        foreach(var dest in new[]{PileType.Hand,PileType.Discard})
+        foreach(int mode in new[]{0,1,2,3}){
+            CardPileCmd.fail=mode;
+            var card=new CardModel();var entry=new Planting(card);
+            var field=new FusionCultivateFieldPower{Pending=[new(new()),entry,new(new())]};
+            bool success=mode==0||mode==3;
+            eq(await TryMove(player,field,entry,card,dest)?1:0,success?1:0,"transfer result");
+            eq(field.Pending.IndexOf(entry),success?-1:1,"claim or rollback in place");
+            CardPileCmd.fail=0;
+            int calls=CardPileCmd.moves;
+            eq(await TryMove(player,field,entry,card,dest)?1:0,success?0:1,"repeat or retry");
+            eq(CardPileCmd.moves-calls,success?0:1,"move once");
+        }
+        var query=new CardPile(PileType.Hand){Cards=[new()]};
+        Postfix(PileType.Hand,player,ref query);
+        eq(query==player.Hand?1:0,1,"ready alone is empty");
+        query=new CardPile(PileType.Hand){Cards=[new(),new(){Pile=new(PileType.Other)}]};
+        Postfix(PileType.Hand,player,ref query);
+        eq(query.Cards.Count,2,"other mod hand preserved");
+        player.Hand.Cards.Add(new(){Pile=player.Hand});
+        query=new CardPile(PileType.Hand){Cards=[new()]};
+        Postfix(PileType.Hand,player,ref query);
+        eq(query==player.Hand?1:0,0,"normal nonempty hand untouched");
+    }
+}
+'''
+selection=source('Cultivate/CultivateHandSelection.cs')
+plant_range=span(source('Cultivate/CultivateSystem.cs'),'private static async Task<int> PlantRangeFromHand','private static async Task<bool> PlantFromHand')
+assert 'CultivateHandSelection.Choose' in plant_range and 'FromSimpleGrid' not in plant_range and 'TwoColumn' not in plant_range
+script+=r'''
+static class HandSelectionTest {
+    class AbstractModel {}
+    class CardSelectorPrefs {}
+    class Control {
+        public bool Visible=true;
+        public enum MouseFilterEnum { Stop, Pass, Ignore }
+        public MouseFilterEnum MouseFilter;
+    }
+    class NHandCardHolder { public Control Hitbox=new(); }
+    class Owner { public Owner PlayerCombatState=>this; public State Hand=new(); }
+    class CardModel {
+        public Owner Owner=new(); public State? Pile; public bool Ready; public Control Original=new();
+        public CardModel? PreviewOf;
+        public CardModel MutableClone()=>new(){Owner=Owner,PreviewOf=this};
+    }
+    static class CultivateSystem { public static bool IsReadyCard(CardModel c)=>c.Ready; }
+    static class ReadyHandUI {
+        public static bool InCardPlay;
+        public static void CancelActivePlay(){}
+        public static Control OriginalHolder(CardModel c)=>c.Original;
+    }
+    static class GodotObject { public static bool IsInstanceValid(object o)=>true; }
+    class NCard(CardModel card) {
+        public CardModel Model=card;
+        public static int Released;
+        public static NCard Create(CardModel c)=>new(c);
+        public object? GetParent()=>null;
+        public void QueueFreeSafely()=>Released++;
+    }
+    class Holder(NCard node) { public NCard CardNode=node; public int Position,TargetPosition=1; public bool InSelectMode; }
+    class NPlayerHand {
+        public static NPlayerHand Instance=new();
+        public bool IsInCardSelection;
+        public Dictionary<CardModel,Holder> Views=new();
+        public List<CardModel> Pick=new();
+        public bool Fail;
+        public bool IsInsideTree()=>true;
+        public void CancelAllCardPlay(){}
+        // RitsuLib intercepts NPlayerHand.Add for models still in the extra hand,
+        // even if their existing holders are invisible. Also applies on deselection.
+        public Holder Add(NCard n,int i){
+            if(n.Model.Pile!=null && n.Model.Pile!=n.Model.Owner.Hand)
+                throw new InvalidOperationException("The extra hand already contains another node for the card.");
+            return Views[n.Model]=new(n);
+        }
+        public Holder? GetCardHolder(CardModel c)=>Views.GetValueOrDefault(c);
+        public void RemoveCardHolder(Holder h)=>Views.Remove(h.CardNode.Model);
+        public Task<List<CardModel>> SelectCards(CardSelectorPrefs prefs, Func<CardModel,bool> eligible,AbstractModel source){
+            if(Views.Any(v=>v.Key.PreviewOf?.Original.Visible!=false || !v.Value.InSelectMode))throw new Exception("duplicate ready holders");
+            if(Views.Keys.Any(v=>OriginalOf(v)!=v.PreviewOf))throw new Exception("hover must resolve to real combat card");
+            if(Fail)throw new InvalidOperationException("selection interrupted");
+            var chosen=Pick.Select(c=>Views.Keys.SingleOrDefault(v=>v.PreviewOf==c)??c).Where(eligible).ToList();
+            foreach(var c in chosen.Where(c=>c.PreviewOf!=null)){
+                var view=Views[c];
+                RemoveCardHolder(view);
+                Add(view.CardNode,-1).InSelectMode=true;
+            }
+            return Task.FromResult(chosen);
+        }
+    }
+'''
+assert 'RestoreSelectionInput(__instance, all);' in selection
+guard=source('Patches/ReadyCardPlaySyncPatch.cs').split('class ReadyHandBlockNormalHandPatch')[1]
+script+=span(guard,'    public static bool Prefix','\n}').replace('public static','private static')
+script+=span(selection,'    private static NPlayerHand? _hand','    // Keep the previous').replace('internal static','private static')
+script+=span(selection,'    private static async Task<List<CardModel>> SelectLocal','    // Keep two fans.')
+script+=span(adapter,'    internal static float RowY','    private static ModExtraHandCardTransform? Layout').replace('internal static','private static')
+script+=r'''
+    public static async Task Run(Action<int,int,string> eq) {
+        var hand=NPlayerHand.Instance;
+        var lowerHit=new NHandCardHolder();
+        var upperHit=new NHandCardHolder();
+        lowerHit.Hitbox.MouseFilter=Control.MouseFilterEnum.Ignore;
+        ReadyHandUI.InCardPlay=true;
+        RestoreSelectionInput(hand,[upperHit,lowerHit]);
+        eq(Prefix(hand)?1:0,0,"drag still prevents double play");
+        eq(lowerHit.Hitbox.MouseFilter==Control.MouseFilterEnum.Ignore?1:0,1,"drag keeps disabled hand");
+        hand.IsInCardSelection=true;
+        RestoreSelectionInput(hand,[upperHit,lowerHit]);
+        eq(Prefix(hand)?1:0,1,"selection allowed before drag cleanup");
+        eq(lowerHit.Hitbox.MouseFilter==Control.MouseFilterEnum.Stop?1:0,1,"first hand click after ready play");
+        eq(upperHit.Hitbox.MouseFilter==Control.MouseFilterEnum.Stop?1:0,1,"ready click still allowed");
+        ReadyHandUI.InCardPlay=false;
+        hand.IsInCardSelection=false;
+        eq(Prefix(hand)?1:0,1,"normal play restored");
+        var normal=new CardModel(); normal.Pile=normal.Owner.Hand;
+        var extra=new State();
+        var a=new CardModel{Ready=true,Pile=extra};var b=new CardModel{Ready=true,Pile=extra};
+        var stale=new CardModel();var other=new CardModel{Ready=true};
+        foreach(var onlyReady in new[]{false,true}) {
+            List<CardModel> lower=onlyReady?[]:[normal];
+            hand.Pick=[b,normal,stale,other];
+            var result=await SelectLocal(new(),new(),lower,[a,b,stale]);
+            eq(result.Count,onlyReady?1:2,"mixed or empty-hand selection");
+            eq(result.First()==b?1:0,1,"same-id ready instance preserved");
+            eq(hand.Views.Count,0,"selection holders released");
+            eq(a.Original.Visible && b.Original.Visible?1:0,1,"original holders restored");
+        }
+        hand.Pick=[b,normal,a];
+        var mixed=await SelectLocal(new(),new(),[normal],[a,b]);
+        eq(mixed.SequenceEqual(new[]{b,normal,a})?1:0,1,"cross-row selection order and original identity");
+        eq(a.Pile==extra && b.Pile==extra && normal.Pile==normal.Owner.Hand?1:0,1,"selection never transfers cards");
+        eq(mixed.Count(c=>c.PreviewOf!=null),0,"no preview in synced selection");
+        eq(_originals==null?1:0,1,"hover mapping cleared on completion");
+        hand.Pick=[normal];
+        var lowerOnly=await SelectLocal(new(),new(),[normal],[a,b]);
+        eq(lowerOnly.Single()==normal?1:0,1,"normal card chosen with ready row present");
+        hand.Pick=[];
+        eq((await SelectLocal(new(),new(),[normal],[a])).Count,0,"optional zero selection");
+        hand.Fail=true;
+        try {await SelectLocal(new(),new(),[normal],[b]);throw new Exception("expected interruption");}
+        catch(InvalidOperationException ex) when(ex.Message=="selection interrupted"){}
+        eq(hand.Views.Count,0,"interrupted holders removed");
+        eq(b.Original.Visible && _hand==null && _ready.Count==0?1:0,1,"interrupted selection restored");
+        eq(_originals==null && OriginalOf(normal)==normal?1:0,1,"hover mapping cleared on interruption");
+        eq(NCard.Released,12,"each temporary node released once");
+        eq(RowScale(0,1,false,0.8f)>0.60f?1:0,1,"single ready card slightly larger");
+        eq(RowScale(0,4,true,0.8f)>0.8f?1:0,1,"short row hover");
+        foreach(int count in new[]{5,8,10,12}){
+            foreach(int index in new[]{0,count-1}){
+                float size=RowScale(index,count,false,0.8f);
+                eq(Math.Abs(size-0.60f)<0.001f?1:0,1,"crowded edge unchanged");
+                eq(size==RowScale(index,count,true,0.8f)?1:0,1,"edge hover only lifts");
+            }
+            eq(RowScale(1,count,false,0.8f)<=0.68f?1:0,1,"resting hand size cap");
+            eq(RowScale(1,count,true,0.8f)<=1f?1:0,1,"hover hand size cap");
+        }
+        foreach(float height in new[]{720f,1080f,1440f})
+            foreach(float arc in new[]{-59f,-50f,38f}) {
+                float y=RowY(height,arc,false);
+                eq(y>height-300 && y<=height-220?1:0,1,"at least half visible under resting hand");
+                eq(RowY(height,arc,true)<y-96?1:0,1,"hover clears lower fan");
+            }
+    }
+}
 class Check {
     static int checks;
     static void Eq(int x,int y,string name){if(x!=y)throw new Exception($"{name}: {x} != {y}");checks++;}
     static async Task Main(){
+        await ReadyTest.Run(Eq);
+        await HandSelectionTest.Run(Eq);
         var seed=new SeedTest();
         foreach(int expectedValue in new[]{4,6,9}){
             if(expectedValue!=4){seed.CurrentUpgradeLevel++; seed.OnUpgrade();}
@@ -324,17 +543,24 @@ class Check {
         await HypeSystem.GainKaozi(ctx,p,7);
         await HypeSystem.GainKaozi(ctx,p,7);
         Eq(K(),14,"double past seven");
+        void Panel(int sign,string text)=>Eq(HypeCounterUI.Display==(sign,text)?1:0,1,"counter "+text);
+        Panel(1,"考子 14");
         await c.GetPower<FusionKaoziPower>()!.AfterPlayerTurnStart(ctx,p);
         Eq(K(),13,"kaozi decay"); Eq(V(),14,"kaozi viewers");
+        Panel(1,"考子 13");
         await HypeSystem.GainAntiStomp(ctx,p,6);Eq(K(),7,"partial cancel");Eq(A(),0,"partial no negative");
+        Panel(1,"考子 7");
         await HypeSystem.GainAntiStomp(ctx,p,20);Eq(A(),13,"cross zero");Eq(K(),0,"old removed");
+        Panel(-1,"反踩 13");
         await HypeSystem.GainAntiStomp(ctx,p,100);Eq(A(),113,"anti stack");
+        Panel(-1,"反踩 113");
         await resin.OnPlay(ctx,new(p,victim));
         Eq(c.Vigor,113,"resin owner");Eq(victim.Vigor,113,"resin target");
         resin.Lethal=true;await resin.OnPlay(ctx,new(p,victim));
         Eq(c.Vigor,226,"resin on lethal");Eq(victim.Vigor,113,"skip dead enemy");Eq(A(),113,"stacks kept");
         var power=c.GetPower<FusionAntiStompPower>()!;
         await power.AfterPlayerTurnStartLate(ctx,p);Eq(A(),112,"anti decay");Eq(V(),14,"no start bonus");
+        Panel(-1,"反踩 112");
         var enemy=new Creature{Side=1};
         Task Hit(Creature? from,ValueProp prop,int hp,int block=0)=>power.AfterDamageReceived(ctx,c,new(hp+block,block,hp),prop,from,null);
         await Hit(enemy,ValueProp.Move,0,9);Eq(V(),70,"fully blocked");
@@ -352,9 +578,12 @@ class Check {
         Eq(SoloRules.Exchange(HypeSystem.ConsumeViewer(p),true),467,"upgraded exchange");Eq(V(),0,"spent");
         Eq(SoloRules.Exchange(8,false),8,"normal exchange");Eq(SoloRules.Exchange(0,true),3,"empty upgrade");
         Eq(await HypeSystem.ClearPolarity(ctx,p),112,"clear for heal");Eq(A()+K(),0,"cleared");
+        Panel(0,"");
         await HypeSystem.GainAntiStomp(ctx,p,23);await HypeSystem.GainKaozi(ctx,p,23);Eq(A()+K(),0,"exact cancel");
+        Panel(0,"");
         await PowerCmd.Apply<FusionEssentialFlirtingPower>(ctx,c,1,c,null);
         await HypeSystem.GainAntiStomp(ctx,p,18);Eq(K(),18,"conversion");Eq(A(),0,"converted anti");
+        Panel(1,"考子 18");
         var plant=new FusionSmugVillagerPower{Owner=c,Amount=1};
         async Task Harvest()=>await plant.OnHarvested(ctx,p,new());
         await plant.OnHarvested(ctx,new Player(),new());Eq(PlayerCmd.Energy,0,"other player");
@@ -383,9 +612,11 @@ class Check {
         var ready=new Field{Owner=c,Pending=[new(){TurnsLeft=1},new(){Permanent=true},new(){TurnsLeft=2}]};
         await ready.BeforeSideTurnEndVeryEarly(ctx,CombatSide.Player,[c]);
         Eq(ready.Pending.Count(x=>x.IsReady),0,"wait for start");
+        int beforeReady=CultivateSystem.ReadyCount;
         Eq(await CultivateSystem.MatureAll(ctx,p,ready),1,"one matured crop");
         Eq(ready.Pending.Count(x=>x.IsReady && x.ReadyCard!=null),3,"farmer extra products");
         Eq(await CultivateSystem.MatureAll(ctx,p,ready),0,"no duplicate maturity");
+        Eq(CultivateSystem.ReadyCount-beforeReady,3,"one real extra hand card per product");
         await ready.AfterSideTurnEnd(ctx,CombatSide.Player,[victim]);
         Eq(CultivateSystem.Discarded,0,"skip ally end");
         await ready.AfterSideTurnEnd(ctx,CombatSide.Player,[c]);

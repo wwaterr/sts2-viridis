@@ -19,7 +19,7 @@ $env:STS2_RITSULIB_DIR = Join-Path $steamApps 'workshop\content\2868840\37476022
 python -B -X utf8 tests/solo_checks.py
 ```
 
-本版使用游戏 0.115.0 和 RitsuLib 0.6.24 的 `compat/0.114.0` 目录构建。兼容层目录名与游戏版本号可以不同。其他安装环境可用 `./build.ps1 -RitsuLibTarget '目录名'` 指定已安装的兼容层。若 dotnet 不在 PATH，可把 `STS2_DOTNET` 设为 dotnet 可执行文件的完整路径。
+本版使用游戏 0.115.0 和 RitsuLib 0.6.26 的 `compat/0.114.0` 目录构建。兼容层目录名与游戏版本号可以不同。其他安装环境可用 `./build.ps1 -RitsuLibTarget '目录名'` 指定已安装的兼容层。若 dotnet 不在 PATH，可把 `STS2_DOTNET` 设为 dotnet 可执行文件的完整路径。
 
 [构建脚本](build.ps1) 编译 Release DLL，将 [assets](assets/) 打包为单个 PCK，再复制清单和安装说明。输出位于 `dist/Viridis/`。脚本不向游戏目录写入文件。
 
@@ -64,9 +64,9 @@ python -B -X utf8 tests/solo_checks.py
 ## 维护要点
 
 - 先按中文标题找到文本键和注册类。改名保留稳定 ID，数值、升级、关键词、悬浮提示和两种语言的普通及智能描述一起检查。
-- 0.7.1 注册了 121 个卡牌 ID，含 2 个界面选择项。`pool2` 名单有 111 项。按名单、单人限制及普通、罕见、稀有三档筛选，常规奖励共 84 张。三种统计口径不可互换。新增或移出卡牌时复核 [校验脚本](tools/verify_solo.py) 中的预期值。
+- 0.7.2 注册了 121 个卡牌 ID，含 2 个界面选择项。`pool2` 名单有 111 项。按名单、单人限制及普通、罕见、稀有三档筛选，常规奖励共 84 张。三种统计口径不可互换。新增或移出卡牌时复核 [校验脚本](tools/verify_solo.py) 中的预期值。
 - 图鉴偏好通过 RitsuLib 保存到 `demo_settings.json`。缺少新字段时兼容旧开关。升级时保留用户设置，避免覆盖发现进度。
-- 版本当前固定为 **0.7.1**。日常修改、构建、提交和推送均沿用现有版本。仅在项目维护者明确要求升版时，同步更新 [模组清单](Viridis.json)、[程序集版本](Viridis.csproj)、首页、安装说明和更新记录。
+- 版本当前固定为 **0.7.2**。日常修改、构建、提交和推送均沿用现有版本。仅在项目维护者明确要求升版时，同步更新 [模组清单](Viridis.json)、[程序集版本](Viridis.csproj)、首页、安装说明和更新记录。
 - 编译产物、素材暂存库、游戏程序集、本地配置与日志不入库。旧工作台和双版构建命令仅适用于[历史工程](https://github.com/wwaterr/sts2-viridis/tree/3e56fcec97554c3fc02d315a96214d3423830423)。
 
 ## 实机复核

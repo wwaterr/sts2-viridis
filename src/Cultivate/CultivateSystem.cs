@@ -198,7 +198,7 @@ public static class CultivateSystem
     public static Task<bool> CultivateNow(PlayerChoiceContext ctx, Player player, AbstractModel source)
         => PlantFromHand(ctx, player, source, extraTurns: 0, harvestImmediately: true);
 
-    private static List<(Planting Planting, CardModel DisplayCard)> BuildReadyCultivatePairs(Player player)
+    private static List<(Planting Planting, CardModel DisplayCard)> BuildReadyCultivatePairs(Player player, bool useActualCards = false)
     {
         var result = new List<(Planting Planting, CardModel DisplayCard)>();
         var power = player.Creature?.GetPower<FusionCultivateFieldPower>();
@@ -210,7 +210,7 @@ public static class CultivateSystem
             if (!planting.IsReady || planting.ReadyCard is null)
                 continue;
 
-            var display = CreateDisplayCard(player, planting);
+            var display = useActualCards ? planting.ReadyCard : CreateDisplayCard(player, planting);
             if (display is not null)
                 result.Add((planting, display));
         }
@@ -235,7 +235,7 @@ public static class CultivateSystem
 
         var hand = player.PlayerCombatState?.Hand;
         var handCards = hand?.Cards.ToList() ?? new List<CardModel>();
-        var readyPairs = BuildReadyCultivatePairs(player);
+        var readyPairs = BuildReadyCultivatePairs(player, useActualCards: true);
         int totalCount = handCards.Count + readyPairs.Count;
         if (totalCount == 0 || maxCount <= 0)
         {
@@ -281,23 +281,8 @@ public static class CultivateSystem
         }
         else
         {
-            var readyDisplayCards = readyPairs.Select(p => p.DisplayCard).ToList();
-            var allCards = handCards.Concat(readyDisplayCards).ToList();
-            CultivateTwoColumnSelectPatch.BeginSession(
-                handCards,
-                readyDisplayCards,
-                "VIRIDIS_CULTIVATE_FUSION_SELECT.hand_column",
-                "手牌",
-                "VIRIDIS_CULTIVATE_FUSION_SELECT.ready_column",
-                "待收获");
-            try
-            {
-                selected = (await CardSelectCmd.FromSimpleGrid(ctx, allCards, player, prefs))?.ToList();
-            }
-            finally
-            {
-                CultivateTwoColumnSelectPatch.ClearSession();
-            }
+            selected = await CultivateHandSelection.Choose(ctx, player, source, prefs, handCards,
+                readyPairs.Select(p => p.DisplayCard).ToList());
         }
 
         if (selected is null)
@@ -422,6 +407,8 @@ public static class CultivateSystem
 
         var removed = power.Pending.ToList();
         power.Pending.Clear();
+        foreach (var planting in removed)
+            await ReadyExtraHand.Retire(planting);
         CultivatePileUI.Refresh(player);
         Log.Info($"[Cultivate] withered all ({removed.Count} cards)");
 
@@ -444,6 +431,7 @@ public static class CultivateSystem
             return false;
 
         CultivatePileUI.Refresh(player);
+        await ReadyExtraHand.Retire(planting);
         Log.Info($"[Cultivate] withered {planting.Title}");
         await NotifyWithered(ctx, player, planting);
         CultivatePileUI.Refresh(player);
@@ -745,13 +733,14 @@ public static class CultivateSystem
     }
 
     /// <summary>向栽培区添加指定牌的复制品；生长中复制品的剩余回合数 = 原剩余回合 + extraTurns。</summary>
-    public static int DuplicatePlantings(Player player, IEnumerable<Planting> targets, int extraTurns)
+    public static async Task<int> DuplicatePlantings(Player player, IEnumerable<Planting> targets, int extraTurns)
     {
         var power = player.Creature?.GetPower<FusionCultivateFieldPower>();
         if (power is null)
             return 0;
 
         int added = 0;
+        var arrivals = new List<CardModel>();
         var combat = player.Creature?.CombatState;
         foreach (var src in targets)
         {
@@ -796,6 +785,7 @@ public static class CultivateSystem
                 if (clone is null)
                     continue;
 
+                arrivals.Add(clone);
                 power.Pending.Add(new Planting(src.SourceId, src.TargetRarity, src.X, 1, src.SourceRarity, clone.IsUpgraded, PlantingTitle(clone))
                 {
                     IsReady = true,
@@ -822,6 +812,7 @@ public static class CultivateSystem
             added++;
         }
 
+        await ReadyExtraHand.Enter(arrivals);
         if (added > 0)
             CultivatePileUI.Refresh(player);
 
@@ -1195,7 +1186,12 @@ public static class CultivateSystem
     {
         // 待收获牌在栽培区内重新种下。只移除原条目，不结算收获、枯萎或弃牌。
         if (ready is not null)
-            return ready.IsReady && ReferenceEquals(ready.ReadyCard, target) && power.Pending.Remove(ready);
+        {
+            if (!ready.IsReady || !ReferenceEquals(ready.ReadyCard, target) || !power.Pending.Remove(ready))
+                return false;
+            await ReadyExtraHand.Retire(ready);
+            return true;
+        }
 
         if (sourcePile is null)
             return false;
@@ -1275,6 +1271,7 @@ public static class CultivateSystem
         IEnumerable<Planting> crops)
     {
         var harvestBonus = player.Creature?.GetPower<FusionFarmerFormPower>()?.Amount ?? 0;
+        var arrivals = new List<CardModel>();
         int maturedCrops = 0;
 
         foreach (var p in crops.Where(p => !p.Permanent && !p.IsReady && p.TurnsLeft <= 0).ToList())
@@ -1305,6 +1302,7 @@ public static class CultivateSystem
             for (int i = 0; i < generated.Count; i++)
             {
                 var card = generated[i];
+                arrivals.Add(card);
                 var readyPlanting = new Planting(
                     p.SourceId,
                     p.TargetRarity,
@@ -1327,8 +1325,8 @@ public static class CultivateSystem
             maturedCrops++;
         }
 
+        await ReadyExtraHand.Enter(arrivals);
         CultivatePileUI.Refresh(player);
-        await Task.CompletedTask;
         return maturedCrops;
     }
 
@@ -1437,6 +1435,7 @@ public static class CultivateSystem
             ReadyCard = card,
             CultivatedOnTurn = targetPlayer.PlayerCombatState?.TurnNumber
         });
+        await ReadyExtraHand.Enter([card]);
         CultivatePileUI.Refresh(targetPlayer);
     }
 
@@ -1449,30 +1448,12 @@ public static class CultivateSystem
         var readyList = power.Pending.Where(p => p.IsReady && p.ReadyCard is not null).ToList();
         foreach (var p in readyList)
         {
-            if (!power.Pending.Remove(p))
-                continue;
-
             var card = p.ReadyCard!;
-            try
-            {
-                var origin = ReadyHandUI.GetDiscardOrigin(card);
-                var result = player.Creature?.CombatState?.ContainsCard(card) == true
-                    ? await CardPileCmd.Add(card, PileType.Discard)
-                    : await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Discard, player);
-                if (result.success && origin.HasValue && card.Pile?.Type == PileType.Discard)
-                    ReadyHandUI.FlyToDiscard(card, origin.Value);
-                if (!result.success && card.Pile is null)
-                {
-                    Log.Warn($"[Cultivate] auto-harvest discard rejected: {card.Id}");
-                    continue;
-                }
-            }
-            catch (Exception e)
-            {
-                Log.Error($"[Cultivate] auto-harvest discard failed: {e}");
-                if (card.Pile is null)
-                    continue;
-            }
+            var origin = ReadyExtraHand.Contains(card) ? null : ReadyHandUI.GetDiscardOrigin(card);
+            if (!await ReadyExtraHand.TryMove(player, power, p, card, PileType.Discard))
+                continue;
+            if (origin.HasValue && card.Pile?.Type == PileType.Discard)
+                ReadyHandUI.FlyToDiscard(card, origin.Value);
 
             Log.Info($"[Cultivate] auto-harvested to discard: {card.Id}");
             await CompleteHarvestEffects(ctx, player, card, p);

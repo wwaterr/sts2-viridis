@@ -168,6 +168,7 @@ public static class HypeSystem
         if (player is null)
             return;
 
+        HypeCounterUI.Refresh(player);
         LeafCompanion.Refresh(player);
 
         var hand = player.PlayerCombatState?.Hand;

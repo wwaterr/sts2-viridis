@@ -17,6 +17,14 @@ public class ModEntry
     public static void Initialize()
     {
         ViridisSettings.Initialize();
+        try
+        {
+            Cultivate.ReadyExtraHand.Register();
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"[Viridis] Extra-hand registration failed, using original ready area: {ex}");
+        }
 
         try
         {

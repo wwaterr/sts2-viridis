@@ -27,7 +27,11 @@ public static class ReadyCardNetCombatCardPatch
     [HarmonyPrefix]
     public static bool Prefix(CardModel card, ref NetCombatCard __result)
     {
-        if (card is null || !card.IsMutable || !CultivateSystem.IsReadyCard(card))
+        if (card is null || !card.IsMutable)
+            return true;
+
+        card = CultivateHandSelection.OriginalOf(card);
+        if (!CultivateSystem.IsReadyCard(card))
             return true;
 
         var owner = card.Owner;
@@ -125,17 +129,30 @@ public static class ReadyCardPlayActionPatch
 
             PlayingReadyCards.Add(card);
 
-            if (!field.Pending.Remove(planting))
-            {
-                action.Cancel();
-                return;
-            }
-
             if (combat is CombatState cs && !cs.ContainsCard(card))
                 cs.AddCard(card, player);
 
             Log.Info($"[Cultivate] playing ready card: {card.Id} (target={target?.Name ?? "none"})");
-            var (energySpent, starsSpent) = await card.SpendResources();
+            var index = field.Pending.IndexOf(planting);
+            if (index < 0)
+            {
+                action.Cancel();
+                return;
+            }
+            field.Pending.RemoveAt(index);
+            int energySpent, starsSpent;
+            try
+            {
+                (energySpent, starsSpent) = await ReadyExtraHand.Spend(card);
+            }
+            catch
+            {
+                // Restore only before harvest triggers run. Never replay a harvest.
+                if ((card.Pile is null || ReadyExtraHand.Contains(card)) && !field.Pending.Contains(planting))
+                    field.Pending.Insert(Math.Min(index, field.Pending.Count), planting);
+                action.Cancel();
+                throw;
+            }
             var resources = new ResourceInfo
             {
                 EnergySpent = energySpent,
@@ -191,23 +208,12 @@ public static class ReadyCardPlayActionPatch
                 return;
             }
 
-            if (!field.Pending.Remove(planting))
-            {
-                action.Cancel();
-                return;
-            }
-
             var ctx = new GameActionPlayerChoiceContext(action);
             AccessTools.Property(typeof(PlayCardAction), nameof(PlayCardAction.PlayerChoiceContext))
                 ?.SetValue(action, ctx);
 
-            var result = combat.ContainsCard(card)
-                ? await CardPileCmd.Add(card, PileType.Hand)
-                : await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Hand, player);
-            if (!result.success && card.Pile is null)
+            if (!await ReadyExtraHand.TryMove(player, field, planting, card, PileType.Hand))
             {
-                Log.Warn($"[Cultivate] harvest-to-hand rejected: {card.Id}");
-                field.Pending.Add(planting);
                 action.Cancel();
                 return;
             }
@@ -231,13 +237,17 @@ public static class ReadyCardPlayActionPatch
 
 /// <summary>
 /// 当正在从「第二手牌区」打出待收获牌时，将 NMouseCardPlay 的出牌/取消区域判定
-/// 重定向到 ReadyHandUI（位于屏幕上方角色头顶），避免原版底部手牌阈值导致误判。
+/// 由 ReadyHandUI 区分向上打出、向下收获、拖回取消。
 /// </summary>
 [HarmonyPatch(typeof(NMouseCardPlay))]
 public static class ReadyHandMousePlayZonePatch
 {
     private static readonly FieldInfo? LeftMouseDownField =
         AccessTools.Field(typeof(NMouseCardPlay), "_isLeftMouseDown");
+
+    [HarmonyPostfix]
+    [HarmonyPatch(nameof(NMouseCardPlay.Start))]
+    public static void TrackStart(NMouseCardPlay __instance) => ReadyHandUI.TrackExtraDrag(__instance);
 
     [HarmonyPrefix]
     [HarmonyPatch("_Input")]
@@ -282,16 +292,14 @@ public static class ReadyHandMousePlayZonePatch
 }
 
 /// <summary>
-/// 当正在拖拽/选择「第二手牌区」的待收获牌时，禁止点击原版手牌避免双重 CardPlay 冲突。
+/// 拖动待收获牌时阻止重复出牌，进入选牌模式后立即放行选择。
 /// </summary>
 [HarmonyPatch(typeof(NPlayerHand), "OnHolderPressed")]
 public static class ReadyHandBlockNormalHandPatch
 {
     [HarmonyPrefix]
-    public static bool Prefix()
-    {
-        return !ReadyHandUI.InCardPlay;
-    }
+    public static bool Prefix(NPlayerHand __instance)
+        => __instance.IsInCardSelection || !ReadyHandUI.InCardPlay;
 }
 
 /// <summary>

@@ -15,6 +15,8 @@ public sealed class FusionKaoziPower : ModPowerTemplate
 
     public override PowerStackType StackType => PowerStackType.Counter;
 
+    protected override bool IsVisibleInternal => false;
+
     public override LocString Title => new("powers", "VIRIDIS_POWER_FUSION_KAOZI_POWER.title");
 
     public override LocString Description => new("powers", "VIRIDIS_POWER_FUSION_KAOZI_POWER.description");

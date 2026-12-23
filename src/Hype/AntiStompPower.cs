@@ -16,6 +16,8 @@ public sealed class FusionAntiStompPower : ModPowerTemplate
 
     public override PowerStackType StackType => PowerStackType.Counter;
 
+    protected override bool IsVisibleInternal => false;
+
     public override LocString Title => new("powers", "VIRIDIS_POWER_FUSION_ANTI_STOMP_POWER.title");
 
     public override LocString Description => new("powers", "VIRIDIS_POWER_FUSION_ANTI_STOMP_POWER.description");

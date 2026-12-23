@@ -316,6 +316,6 @@ public sealed class HowCouldPeopleBeSoMean : PlaceholderArtCard
         }
 
         var selected = await CultivateSystem.SelectPlantingsAny(ctx, play.Player, "VIRIDIS_CARD_FUSION_DUPLICATE_CULTIVATE_PROMPT");
-        CultivateSystem.DuplicatePlantings(play.Player, selected, extraTurns: 1);
+        await CultivateSystem.DuplicatePlantings(play.Player, selected, extraTurns: 1);
     }
 }

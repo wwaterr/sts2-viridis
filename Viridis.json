@@ -3,7 +3,7 @@
   "name": "小松绿 Viridis Demo",
   "author": "Viridis",
   "description": "小松绿单人版。栽培与待收获，考子与反踩相互抵消。反踩在每次受到伤害时获得层数一半的同接（向下取整）。",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "has_pck": true,
   "has_dll": true,
   "affects_gameplay": true,
