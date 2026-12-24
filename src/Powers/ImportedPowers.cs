@@ -63,7 +63,7 @@ public sealed class FusionRandomDropPower : ModPowerTemplate
     public int UpgradedStacks { get; set; }
 
     public override PowerAssetProfile AssetProfile =>
-        new("res://Viridis/images/powers/coin_stream.ctex", "res://Viridis/images/powers/coin_stream.ctex");
+        new("res://Viridis/images/powers/random_drop.ctex", "res://Viridis/images/powers/random_drop.ctex");
 
     public override LocString Title => new("powers", "VIRIDIS_POWER_FUSION_RANDOM_DROP_POWER.title");
     public override LocString Description => new("powers", "VIRIDIS_POWER_FUSION_RANDOM_DROP_POWER.description");
@@ -114,7 +114,7 @@ public sealed class FusionNailongVoiceChangerPower : ModPowerTemplate
     public override PowerStackType StackType => PowerStackType.Counter;
 
     public override PowerAssetProfile AssetProfile =>
-        new("res://Viridis/images/powers/slow_start_song.ctex", "res://Viridis/images/powers/slow_start_song.ctex");
+        new("res://Viridis/images/powers/nailong_voice_changer.ctex", "res://Viridis/images/powers/nailong_voice_changer.ctex");
 
     public override LocString Title => new("powers", "VIRIDIS_POWER_FUSION_NAILONG_VOICE_CHANGER_POWER.title");
     public override LocString Description => new("powers", "VIRIDIS_POWER_FUSION_NAILONG_VOICE_CHANGER_POWER.description");
@@ -169,7 +169,7 @@ public sealed class FusionLondonPlanePower : ModPowerTemplate
     public override PowerStackType StackType => PowerStackType.Counter;
 
     public override PowerAssetProfile AssetProfile =>
-        new("res://Viridis/images/powers/canopy.ctex", "res://Viridis/images/powers/canopy.ctex");
+        new("res://Viridis/images/powers/london_plane.ctex", "res://Viridis/images/powers/london_plane.ctex");
 
     public override LocString Title => new("powers", "VIRIDIS_POWER_FUSION_LONDON_PLANE_POWER.title");
 
