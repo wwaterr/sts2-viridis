@@ -168,11 +168,12 @@ public sealed class DegreeSnob : PlaceholderArtCard, IHypeCard
             .WithMultiplier((card, _) =>
                 HypeSystem.AntiStompStacks(card.Owner) + CultivateSystem.PileCount(card.Owner)),
         new IntVar("Hits", 2m),
+        new AntiStompGainVar(4m),
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        await HypeSystem.GainAntiStomp(ctx, play.Player, 4, this);
+        await HypeSystem.GainAntiStomp(ctx, play.Player, (int)DynamicVars["FusionAntiStompPower"].BaseValue, this);
 
         var state = play.Player.Creature.CombatState;
         if (state is null)
@@ -270,7 +271,7 @@ public sealed class NailongVoiceChanger : PlaceholderArtCard, IHypeCard
     public NailongVoiceChanger() : base(3, CardType.Power, CardRarity.Rare, TargetType.Self) { }
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new IntVar("AntiBonus", 3m)];
+        [new AntiStompGainIntVar("AntiBonus", 3m)];
 
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
     [
@@ -291,6 +292,7 @@ public sealed class NailongVoiceChanger : PlaceholderArtCard, IHypeCard
         if (IsUpgraded)
             CardCmd.Upgrade(melody, CardPreviewStyle.None);
         await CardCmd.AutoPlay(ctx, melody, null);
+        HypeCardPreview.RefreshNow(play.Player);
     }
 
     protected override void OnUpgrade() => DynamicVars["AntiBonus"].UpgradeValueBy(1m);

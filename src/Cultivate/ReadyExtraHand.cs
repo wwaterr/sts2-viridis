@@ -3,15 +3,15 @@ using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
-using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Combat;
-using MegaCrit.Sts2.Core.Helpers;
 using STS2RitsuLib.CardPiles;
 using STS2RitsuLib.CardPiles.Nodes;
+using Viridis.Hype;
 
 namespace Viridis.Cultivate;
 
@@ -20,13 +20,12 @@ internal static class ReadyExtraHand
 {
     private static PileType? _type;
     private static NModExtraHand? _local;
+    // Optional, read-only hint for the normal fan's neighbour displacement.
+    private static readonly FieldInfo? FocusedHolder = AccessTools.Field(typeof(NModExtraHand), "_focusedHolder");
     private static readonly MethodInfo? RemoveHolder = AccessTools.Method(
         typeof(NModExtraHand), "RemoveHolderForPileMove", [typeof(CardModel), typeof(NHandCardHolder)]);
     private static readonly MethodInfo? Payment = typeof(NModExtraHand).Assembly.GetType("STS2RitsuLib.CardPiles.ModExtraHandPlayCoordinator")
         ?.GetMethod("SpendResourcesWithHandSemantics", BindingFlags.NonPublic | BindingFlags.Static);
-    private static readonly FieldInfo? FocusedHolderField = AccessTools.Field(typeof(NModExtraHand), "_focusedHolder");
-    private static readonly FieldInfo? CardLayerField = AccessTools.Field(typeof(NModExtraHand), "_cardLayer");
-    private static readonly MethodInfo? ArrangeCardsMethod = AccessTools.Method(typeof(NModExtraHand), "ArrangeCards");
 
     internal static void Register()
     {
@@ -46,29 +45,52 @@ internal static class ReadyExtraHand
             CardShouldBeVisible = true,
             ExtraHand = new ModCardPileExtraHandSpec
             {
-                Direction = ModExtraHandLayoutDirection.VanillaHand,
+                // RitsuLib evaluates its built-in transform BEFORE LayoutResolver.
+                // Horizontal keeps left/right navigation without indexing the ten-card
+                // table for a large harvest. Layout below supplies the actual hand fan.
+                Direction = ModExtraHandLayoutDirection.Horizontal,
                 ShowPlayableGlow = true,
                 AllowCardPlay = true,
                 Behaviors = ModExtraHandBehavior.None,
                 LayoutResolver = Layout
             },
-            // Growing crops are previews in the same row, so keep the row alive
-            // even when there is no ready card to mount yet.
-            VisibleWhen = ctx => ctx.Player is not null
-                && (ctx.Pile?.Cards.Count > 0
-                    || ctx.Player.Creature?.GetPower<FusionCultivateFieldPower>()?.Pending.Count > 0)
+            VisibleWhen = ctx => ctx.Player is not null && ctx.Pile?.Cards.Count > 0
         });
         _type = definition.PileType;
         Log.Info($"[Cultivate] Ready extra hand enabled: {_type}.");
     }
 
+    internal static void RefreshCardPreviews(Player player)
+    {
+        if (_local is not { } hand || !GodotObject.IsInstanceValid(hand) || !hand.IsInsideTree())
+            return;
+
+        var pending = player.Creature?.GetPower<FusionCultivateFieldPower>()?.Pending;
+        if (pending is null)
+            return;
+
+        foreach (var planting in pending)
+        {
+            if (!planting.IsReady || planting.ReadyCard is not { } card)
+                continue;
+
+            var holder = hand.GetHolder(card);
+            if (holder is null || !GodotObject.IsInstanceValid(holder))
+                continue;
+            var node = holder.CardNode;
+            if (node is not null && GodotObject.IsInstanceValid(node))
+                node.UpdateVisuals(PileType.Hand, CardPreviewMode.Normal);
+            HypeCardPreview.SyncBadge(holder);
+        }
+    }
+
     internal static NHandCardHolder? OriginalHolder(CardModel card) =>
         _local is { } hand && GodotObject.IsInstanceValid(hand) && hand.IsInsideTree() ? hand.GetHolder(card) : null;
 
-    // Track the bottom edge like the normal hand. Keep even the outer
-    // cards' centres above the resting hand and lift focused cards clear.
+    // Keep the resting fan tucked under the front row. Only the selected
+    // card rises to the original inspection height.
     internal static float RowY(float height, float offsetY, bool focused)
-        => height - 232f + (focused ? -126f : Math.Clamp((offsetY + 50f) * 0.55f, -8f, 12f));
+        => height + (focused ? -358f : -165f + Math.Clamp((offsetY + 50f) * 0.55f, -6f, 10f));
 
     internal static bool IsCrowdedEdge(int index, int count)
         => count >= 5 && (index == 0 || index == count - 1);
@@ -102,166 +124,19 @@ internal static class ReadyExtraHand
             }).CallDeferred();
         }
         CultivateFanUI.MarkReady(ctx.Holder);
-        var focused = FocusedHolderField?.GetValue(hand) as NHandCardHolder;
-        var fan = CultivateFanLayout.ForCard(
-            CultivateFanUI.Slots,
-            ctx.Card,
-            ctx.Index,
-            ctx.Count,
-            ctx.IsFocused,
-            focused is not null && GodotObject.IsInstanceValid(focused) ? focused.CardModel : null);
-        return new ModExtraHandCardTransform(
-            new Vector2(hand.Size.X * 0.5f, hand.GetViewportRect().Size.Y - hand.Position.Y) + fan.Offset,
-            Vector2.One * fan.Scale,
-            fan.Angle,
-            ctx.IsFocused ? 10 : 0);
+        HypeCardPreview.SyncBadge(ctx.Holder);
+        var focus = FocusedHolder?.GetValue(hand) as NHandCardHolder;
+        var pose = CultivateFanLayout.ForCard(CultivateFanUI.Slots, ctx.Card, ctx.Index, ctx.Count, ctx.IsFocused,
+            GodotObject.IsInstanceValid(focus) ? focus!.CardModel : null);
+        var origin = new Vector2(hand.Size.X * 0.5f, hand.GetViewportRect().Size.Y - hand.Position.Y);
+        return new ModExtraHandCardTransform(origin + pose.Offset, Vector2.One * pose.Scale, pose.Angle, ctx.IsFocused ? 10 : 0);
     }
 
-    // Growing crops and ready cards share one row. These helpers translate a
-    // pending-queue position into the RitsuLib extra-hand container's layout.
-    private static int CombinedIndexOf(Player? player, CardModel? card, out int count)
-    {
-        count = 0;
-        var pending = player?.Creature?.GetPower<FusionCultivateFieldPower>()?.Pending;
-        if (pending is null)
-            return -1;
-
-        int found = -1;
-        foreach (var p in pending)
-        {
-            if (p.IsReady && p.ReadyCard is null)
-                continue;
-            if (p.IsReady && ReferenceEquals(p.ReadyCard, card))
-                found = count;
-            count++;
-        }
-        return found;
-    }
-
-    private static int FocusedRowIndex(NModExtraHand hand, Player? player)
-    {
-        if (FocusedHolderField?.GetValue(hand) is not NHandCardHolder holder)
-            return -1;
-        return CombinedIndexOf(player, holder.CardModel, out _);
-    }
-
-    private static (Vector2 Position, Vector2 Scale, float Rotation) ComputeRow(
-        NModExtraHand hand, int index, int count, bool focused, int focusedIndex)
-    {
-        var size = hand.GetViewportRect().Size;
-        var position = HandPosHelper.GetPosition(count, index);
-        if (focusedIndex >= 0)
-        {
-            float distance = Mathf.Abs(focusedIndex - index);
-            float displacement = Mathf.Lerp(100f, 0f, Mathf.Min(1f, distance / 4f));
-            position += Vector2.Left * Mathf.Sign(focusedIndex - index) * displacement;
-        }
-        // HandPosHelper returns the fan offset from the hand centre; the native
-        // layout adds the container half-size. Keep that same convention here so
-        // combined rows line up with the unmodified extra-hand rows.
-        var local = new Vector2(hand.Size.X * 0.5f + position.X * 0.76f,
-            RowY(size.Y, position.Y, focused) - hand.Position.Y);
-        var scale = Vector2.One * RowScale(index, count, focused, HandPosHelper.GetScale(count).X);
-        float rotation = (focused ? 0f : HandPosHelper.GetAngle(count, index)) * 0.7f;
-        return (local, scale, rotation);
-    }
-
-    internal static NModExtraHand? Local
-    {
-        get
-        {
-            if (_local is { } existing && GodotObject.IsInstanceValid(existing) && existing.IsInsideTree())
-                return existing;
-            _local = null;
-            if (!_type.HasValue)
-                return null;
-            var tree = NPlayerHand.Instance?.GetTree();
-            if (tree is null)
-                return null;
-            foreach (var node in tree.Root.FindChildren("*", "", true, false))
-            {
-                if (node is NModExtraHand hand && hand.Definition.PileType == _type)
-                {
-                    _local = hand;
-                    return hand;
-                }
-            }
-            return null;
-        }
-    }
-
-    internal static Control? CardLayer =>
-        Local is { } hand && CardLayerField?.GetValue(hand) is Control layer ? layer : null;
-
-    internal static void RefreshLayout()
-    {
-        if (ArrangeCardsMethod is null || Local is not { } hand)
-            return;
-        try
-        {
-            ArrangeCardsMethod.Invoke(hand, null);
-        }
-        catch (Exception e)
-        {
-            Log.Warn($"[Cultivate] Extra-hand relayout failed: {e.Message}");
-        }
-    }
-
+    // Planting/wither can change the fan even if no card entered or left RitsuLib.
     internal static void RefreshFan()
     {
         if (_local is { } hand && GodotObject.IsInstanceValid(hand) && hand.IsInsideTree())
             DeferredLayoutPatch.Schedule(hand);
-    }
-
-    internal static (Vector2 Position, Vector2 Scale, float Rotation) RowTransform(Player player, int index, int count)
-    {
-        if (Local is not { } hand || count <= 0)
-            return (Vector2.Zero, Vector2.One, 0f);
-
-        index = Math.Clamp(index, 0, count - 1);
-        int focusedIndex = FocusedRowIndex(hand, player);
-        var row = ComputeRow(hand, index, count, focused: false, focusedIndex);
-        return (row.Position, row.Scale, row.Rotation);
-    }
-
-    /// <summary>Global-space version used when the preview layer lives in ReadyHandUI's overlay.</summary>
-    internal static (Vector2 Position, Vector2 Scale, float Rotation) RowGlobalTransform(Player player, int index, int count)
-    {
-        if (Local is { } hand)
-        {
-            var row = RowTransform(player, index, count);
-            return (hand.GlobalPosition + row.Position, row.Scale, row.Rotation);
-        }
-
-        if (count <= 0)
-            return (Vector2.Zero, Vector2.One, 0f);
-        index = Math.Clamp(index, 0, count - 1);
-        var size = NPlayerHand.Instance?.GetViewportRect().Size ?? new Vector2(1920f, 1080f);
-        var fan = HandPosHelper.GetPosition(count, index);
-        var position = new Vector2(size.X * 0.5f + fan.X * 0.76f, RowY(size.Y, fan.Y, false));
-        float scale = RowScale(index, count, false, HandPosHelper.GetScale(count).X);
-        float rotation = HandPosHelper.GetAngle(count, index) * 0.7f;
-        return (position, new Vector2(scale, scale), rotation);
-    }
-
-    internal static void RefreshCardPreviews(Player player)
-    {
-        if (Local is not { } hand)
-            return;
-
-        var pending = player.Creature?.GetPower<FusionCultivateFieldPower>()?.Pending;
-        if (pending is null)
-            return;
-
-        foreach (var planting in pending)
-        {
-            if (!planting.IsReady || planting.ReadyCard is not { } card)
-                continue;
-
-            var node = hand.GetCard(card);
-            if (node is not null && GodotObject.IsInstanceValid(node))
-                node.UpdateVisuals(PileType.Hand, CardPreviewMode.Normal);
-        }
     }
 
     internal static bool Contains(CardModel? card) => _type is { } type && card?.Pile?.Type == type;
@@ -369,21 +244,20 @@ internal static class ReadyExtraHand
         private static bool Prepare() => Arrange is not null;
         private static MethodBase TargetMethod() => Arrange!;
 
-        internal static void Schedule(NModExtraHand hand)
-        {
-            if (Arrange is not null && !ReferenceEquals(Pending, hand))
-            {
-                Pending = hand;
-                Callable.From(() => Flush(hand)).CallDeferred();
-            }
-        }
-
         private static bool Prefix(NModExtraHand __instance)
         {
             if (!ReferenceEquals(__instance, _local) || _flushing)
                 return true;
             Schedule(__instance);
             return false;
+        }
+
+        internal static void Schedule(NModExtraHand hand)
+        {
+            if (Arrange is null || ReferenceEquals(Pending, hand))
+                return;
+            Pending = hand;
+            Callable.From(() => Flush(hand)).CallDeferred();
         }
 
         private static void Flush(NModExtraHand hand)

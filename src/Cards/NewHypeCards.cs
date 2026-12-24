@@ -50,6 +50,7 @@ public sealed class LikeYou : PlaceholderArtCard, IHypeCard
         }
         await CardPileCmd.AddGeneratedCardsToCombat(joys, PileType.Hand, play.Player);
         await Apply<FusionLikeYouPower>(ctx, play, play.Player.Creature, DynamicVars["FusionKaoziPower"].BaseValue);
+        HypeCardPreview.RefreshNow(play.Player);
     }
 }
 
@@ -141,6 +142,7 @@ public sealed class EssentialFlirting : PlaceholderArtCard, IHypeCard
         }
 
         await Apply<FusionEssentialFlirtingPower>(ctx, play, play.Player.Creature, 1m);
+        HypeSystem.RefreshPolarityDependents(play.Player);
     }
 }
 

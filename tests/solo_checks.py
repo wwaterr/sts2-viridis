@@ -287,6 +287,23 @@ assert 'int times = x + (IsUpgraded ? 1 : 0);' in hidden
 assert 'CreatureCmd.Damage' in body('Powers/ImportedPowers.cs','FusionNailongVoiceChangerPower')
 assert 'ValueProp.Unpowered' in body('Powers/ImportedPowers.cs','FusionNailongVoiceChangerPower')
 assert 'DamageCmd.Attack' not in body('Powers/ImportedPowers.cs','FusionNailongVoiceChangerPower')
+assert 'NextItem(combat.HittableEnemies)' in body('Powers/ImportedPowers.cs','FusionNailongVoiceChangerPower')
+assert 'antiProvided * Math.Max(1, Amount)' in body('Powers/ImportedPowers.cs','FusionRandomDropPower')
+assert 'new AntiStompGainVar(4m)' in body('Cards/ImportedCards.cs','DegreeSnob')
+assert 'new AntiStompGainIntVar("AntiBonus", 3m)' in body('Cards/ImportedCards.cs','NailongVoiceChanger')
+for lang in ('eng','zhs'):
+    cards=json.loads((root/'assets/localization'/lang/'cards.json').read_text(encoding='utf-8-sig'))
+    for suffix in ('.description','.smartDescription'):
+        assert '{FusionAntiStompPower:diff()}' in cards['VIRIDIS_CARD_FUSION_DEGREE_SNOB'+suffix]
+hype_preview=source('Hype/HypeCardPreview.cs')
+assert 'ResolveBadge' in hype_preview and 'SyncBadge' in hype_preview and 'ViridisPolarityBadge' in hype_preview
+assert 'res://images/ui/combat/block.png' in hype_preview
+hype_vars=source('Hype/HypeGainVars.cs')
+assert 'return amount * 2;' in hype_vars and 'doubled - anti' not in hype_vars and 'doubled - kaozi' not in hype_vars and 'return 0m;' not in hype_vars
+assert 'HypeCardPreview.SyncHandBadges' in source('Patches/HypePatches.cs')
+ready_ui=source('Cultivate/ReadyHandUI.cs')
+assert 'RefreshCardPreviews' in ready_ui and 'IsHarvestBlocked' in ready_ui and 'HypeCardPreview.SyncBadge' in ready_ui
+assert 'RefreshCardPreviews' in source('Cultivate/ReadyExtraHand.cs') and 'HypeCardPreview.SyncBadge' in source('Cultivate/ReadyExtraHand.cs')
 # Exercise the production pile transitions with a deterministic card movement double.
 adapter=source('Cultivate/ReadyExtraHand.cs')
 script+=r'''
@@ -490,7 +507,9 @@ script+=r'''
         foreach(float height in new[]{720f,1080f,1440f})
             foreach(float arc in new[]{-59f,-50f,38f}) {
                 float y=RowY(height,arc,false);
-                eq(y>height-300 && y<=height-220?1:0,1,"at least half visible under resting hand");
+                // Keep the upper strip below enemy HP bars without losing the grab area.
+                eq(y>=height-171 && y<=height-155?1:0,1,"resting upper fan tucked into hand");
+                eq(RowY(height,arc,true)==height-358?1:0,1,"inspection height unchanged");
                 eq(RowY(height,arc,true)<y-96?1:0,1,"hover clears lower fan");
             }
     }

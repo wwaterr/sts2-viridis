@@ -3,7 +3,6 @@ using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.UI;
-using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
@@ -12,6 +11,7 @@ using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Screens.Overlays;
+using Viridis.Hype;
 
 namespace Viridis.Cultivate;
 
@@ -38,33 +38,25 @@ public static class ReadyHandUI
     private static readonly Color BannerBg = new(0.067f, 0.180f, 0.169f, 0.94f);
     private static readonly Color BannerFullBorder = new("d95b5b");
     private static readonly Color ReadyGlowColor = new(0.68f, 0.96f, 0.76f, 0.30f);
-    private static readonly Color GrowingGlowColor = new(0.78f, 0.16f, 0.20f, 0.38f);
 
     private sealed class Entry
     {
         public required Planting Planting;
         public required CardModel Card;
         public required NHandCardHolder Holder;
-        public Panel? Glow;
+        public required Panel Glow;
         public required float PhaseOffset;
         public bool Hovered;
-        public bool IsGrowing;
-        public NCard? CardNode;
-        public Label? Countdown;
     }
 
     private static NCombatUi? _combatUi;
     private static Control? _container;
-    private static Control? _previewLayer;
-    private static Texture2D? _timerIcon;
     private static PanelContainer? _dropBanner;
     private static Label? _dropBannerLabel;
     private static StyleBoxFlat? _dropBannerStyle;
     private static SceneTree? _tree;
     private static Player? _player;
     private static readonly List<Entry> _entries = new();
-    private static readonly List<Entry> _growing = new();
-    private static int _lastCombinedCount = -1;
     private static readonly HashSet<Planting> _pendingPlay = new();
 
     private static NMouseCardPlay? _activePlay;
@@ -176,6 +168,24 @@ public static class ReadyHandUI
 
     public static bool IsReadyHolder(NCardHolder? holder) =>
         holder is not null && _entries.Any(e => ReferenceEquals(e.Holder, holder));
+
+    internal static void RefreshCardPreviews()
+    {
+        foreach (var entry in _entries)
+            RefreshEntryPreview(entry);
+    }
+
+    private static void RefreshEntryPreview(Entry entry)
+    {
+        if (entry.Holder is null || !GodotObject.IsInstanceValid(entry.Holder))
+            return;
+        var node = entry.Holder.CardNode;
+        if (node is null || !GodotObject.IsInstanceValid(node))
+            return;
+
+        node.UpdateVisuals(PileType.Hand, CardPreviewMode.Normal);
+        HypeCardPreview.SyncBadge(entry.Holder);
+    }
 
     private static bool HasOpenOverlay() => NOverlayStack.Instance is { ScreenCount: > 0 };
 
@@ -300,15 +310,21 @@ public static class ReadyHandUI
     {
         try
         {
-            if (_container is null || !GodotObject.IsInstanceValid(_container))
+            // Only Activate binds the local player. Ignore remote and post-combat callbacks.
+            if (_player is not { } targetPlayer || (player is not null && !ReferenceEquals(player, targetPlayer)))
                 return;
 
-            if (player is not null && _player is not null && !ReferenceEquals(player, _player))
+            if (!GodotObject.IsInstanceValid(_container))
+            {
+                // A replaced combat scene may have freed the previous hand before refresh.
+                if (MegaCrit.Sts2.Core.Nodes.Rooms.NCombatRoom.Instance?.Ui is { } ui
+                    && GodotObject.IsInstanceValid(ui) && ui.IsInsideTree())
+                {
+                    Reset();
+                    Attach(ui, targetPlayer);
+                }
                 return;
-
-            var targetPlayer = player ?? _player;
-            if (targetPlayer is null)
-                return;
+            }
 
             var pending = targetPlayer.Creature?.GetPower<FusionCultivateFieldPower>()?.Pending ?? new List<Planting>();
             var readyList = pending
@@ -342,6 +358,7 @@ public static class ReadyHandUI
                 if (existing is not null)
                 {
                     existing.Holder.UpdateCard();
+                    HypeCardPreview.SyncBadge(existing.Holder);
                     reordered.Add(existing);
                 }
                 else
@@ -366,283 +383,6 @@ public static class ReadyHandUI
         {
             Log.Error($"[Cultivate] ReadyHandUI.Refresh failed: {e}");
         }
-    }
-
-    private static void RefreshGrowing(Player targetPlayer, List<Planting> pending)
-    {
-        var combined = new List<Planting>();
-        foreach (var p in pending)
-        {
-            if (p.IsReady && p.ReadyCard is null)
-                continue;
-            combined.Add(p);
-        }
-
-        var layer = EnsurePreviewLayer();
-        if (layer is null)
-            return;
-
-        var growing = new List<(Planting Planting, int Index)>();
-        for (int i = 0; i < combined.Count; i++)
-        {
-            if (!combined[i].IsReady)
-                growing.Add((combined[i], i));
-        }
-
-        for (int i = _growing.Count - 1; i >= 0; i--)
-        {
-            var entry = _growing[i];
-            if (growing.Any(x => ReferenceEquals(x.Planting, entry.Planting)))
-                continue;
-            DisposeEntry(entry);
-            _growing.RemoveAt(i);
-        }
-
-        foreach (var (planting, _) in growing)
-        {
-            var entry = _growing.FirstOrDefault(e => ReferenceEquals(e.Planting, planting));
-            if (entry is null)
-            {
-                var display = CultivateSystem.CreateDisplayCard(targetPlayer, planting);
-                if (display is null)
-                    continue;
-                entry = CreateGrowingEntry(planting, display);
-                if (entry is null)
-                    continue;
-                _growing.Add(entry);
-            }
-            else
-            {
-                SuppressHandHighlight(entry.CardNode);
-            }
-
-            if (entry.Countdown is not null && GodotObject.IsInstanceValid(entry.Countdown))
-                entry.Countdown.Text = planting.Permanent ? "∞" : Math.Max(0, planting.TurnsLeft).ToString();
-        }
-
-        bool fallbackContainer = layer.GetParent() == _container;
-        foreach (var (planting, index) in growing)
-        {
-            var entry = _growing.FirstOrDefault(e => ReferenceEquals(e.Planting, planting));
-            if (entry is null || !GodotObject.IsInstanceValid(entry.Holder))
-                continue;
-            var row = fallbackContainer
-                ? ReadyExtraHand.RowGlobalTransform(targetPlayer, index, combined.Count)
-                : ReadyExtraHand.RowTransform(targetPlayer, index, combined.Count);
-            entry.Holder.Position = row.Position;
-            entry.Holder.SetScaleInstantly(row.Scale);
-            entry.Holder.SetAngleInstantly(row.Rotation);
-        }
-
-        layer.Visible = _growing.Count > 0;
-        if (combined.Count != _lastCombinedCount)
-        {
-            _lastCombinedCount = combined.Count;
-            ReadyExtraHand.RefreshLayout();
-        }
-
-        if (_previewLayer is { } previewLayer && GodotObject.IsInstanceValid(previewLayer)
-            && previewLayer.GetParent() is { } parent && parent == ReadyExtraHand.Local
-            && ReadyExtraHand.CardLayer is { } cardLayer && cardLayer.GetParent() == parent
-            && previewLayer.GetIndex() > cardLayer.GetIndex())
-        {
-            parent.MoveChild(previewLayer, cardLayer.GetIndex());
-        }
-    }
-
-    private static Control? EnsurePreviewLayer()
-    {
-        var local = ReadyExtraHand.Local;
-        var desiredParent = local ?? _container;
-        if (desiredParent is null || !GodotObject.IsInstanceValid(desiredParent))
-            return null;
-
-        if (_previewLayer is { } existing && GodotObject.IsInstanceValid(existing))
-        {
-            if (existing.GetParent() == desiredParent)
-                return existing;
-
-            // The container appeared/disappeared; rebuild previews in the new
-            // coordinate space instead of carrying stale global positions over.
-            foreach (var entry in _growing)
-                DisposeEntry(entry);
-            _growing.Clear();
-            _lastCombinedCount = -1;
-            existing.QueueFree();
-            _previewLayer = null;
-        }
-
-        var layer = new Control
-        {
-            Name = "ViridisGrowingPreviews",
-            AnchorLeft = 0f,
-            AnchorTop = 0f,
-            AnchorRight = 1f,
-            AnchorBottom = 1f,
-            OffsetLeft = 0f,
-            OffsetTop = 0f,
-            OffsetRight = 0f,
-            OffsetBottom = 0f,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        desiredParent.AddChild(layer);
-        _previewLayer = layer;
-
-        if (desiredParent == local)
-        {
-            if (ReadyExtraHand.CardLayer is { } cardLayer && cardLayer.GetParent() == local
-                && layer.GetIndex() > cardLayer.GetIndex())
-            {
-                local.MoveChild(layer, cardLayer.GetIndex());
-            }
-            else if (local.GetChildCount() > 1)
-            {
-                local.MoveChild(layer, 0);
-            }
-        }
-        else if (desiredParent == _container)
-        {
-            _container.MoveChild(layer, 0);
-        }
-        return layer;
-    }
-
-    private static Entry? CreateGrowingEntry(Planting planting, CardModel card)
-    {
-        if (_previewLayer is null || !GodotObject.IsInstanceValid(_previewLayer))
-            return null;
-
-        var hand = NPlayerHand.Instance;
-        if (hand is null || !GodotObject.IsInstanceValid(hand))
-            return null;
-
-        var cardNode = NCard.Create(card, ModelVisibility.Visible);
-        if (cardNode is null)
-            return null;
-
-        var holder = NHandCardHolder.Create(cardNode, hand);
-        if (holder is null)
-        {
-            cardNode.QueueFree();
-            return null;
-        }
-
-        holder.SetScaleInstantly(new Vector2(RestScale, RestScale));
-        holder.SetAngleInstantly(0f);
-        holder.Position = Vector2.Zero;
-        _previewLayer.AddChild(holder);
-        holder.SetClickable(true);
-        holder.SetIndexLabel(-1);
-        holder.UpdateCard();
-        SuppressHandHighlight(cardNode);
-
-        // A dark-red aura marks a card that is still counting down; the card
-        // itself stays fully readable.
-        var glowStyle = new StyleBoxFlat
-        {
-            BgColor = new Color(GrowingGlowColor.R, GrowingGlowColor.G, GrowingGlowColor.B, 0.04f),
-            BorderColor = new Color(0.90f, 0.25f, 0.28f, 0.58f),
-            BorderWidthLeft = 2,
-            BorderWidthTop = 2,
-            BorderWidthRight = 2,
-            BorderWidthBottom = 2,
-            CornerRadiusTopLeft = 18,
-            CornerRadiusTopRight = 18,
-            CornerRadiusBottomLeft = 18,
-            CornerRadiusBottomRight = 18,
-            ShadowColor = GrowingGlowColor,
-            ShadowSize = 14
-        };
-        var glow = new Panel
-        {
-            Name = "GrowingGlow",
-            Position = new Vector2(-156f, -217f),
-            Size = new Vector2(312f, 434f),
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            ZIndex = -1
-        };
-        glow.AddThemeStyleboxOverride("panel", glowStyle);
-        holder.AddChild(glow);
-        holder.MoveChild(glow, 0);
-
-        _timerIcon ??= GD.Load<Texture2D>("res://Viridis/images/ui/cultivate_timer_icon.ctex");
-        var countdownBox = new HBoxContainer
-        {
-            Name = "CountdownBox",
-            Position = new Vector2(-100f, -278f),
-            Size = new Vector2(200f, 52f),
-            Alignment = BoxContainer.AlignmentMode.Center,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        countdownBox.AddThemeConstantOverride("separation", 4);
-        var clock = new TextureRect
-        {
-            Name = "Clock",
-            Texture = _timerIcon,
-            CustomMinimumSize = new Vector2(34f, 34f),
-            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        var countdown = new Label
-        {
-            Name = "Countdown",
-            Text = planting.Permanent ? "∞" : Math.Max(0, planting.TurnsLeft).ToString(),
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        countdown.AddThemeFontSizeOverride("font_size", 34);
-        countdown.AddThemeColorOverride("font_color", GoldLight);
-        countdown.AddThemeColorOverride("font_outline_color", InkColor);
-        countdown.AddThemeConstantOverride("outline_size", 6);
-        countdownBox.AddChild(clock);
-        countdownBox.AddChild(countdown);
-        holder.AddChild(countdownBox);
-
-        return new Entry
-        {
-            Planting = planting,
-            Card = card,
-            Holder = holder,
-            Glow = glow,
-            PhaseOffset = 0f,
-            IsGrowing = true,
-            CardNode = cardNode,
-            Countdown = countdown
-        };
-    }
-
-    private static void SuppressHandHighlight(NCard? cardNode)
-    {
-        if (cardNode is null || !GodotObject.IsInstanceValid(cardNode))
-            return;
-        var highlight = cardNode.CardHighlight;
-        if (highlight is null || !GodotObject.IsInstanceValid(highlight))
-            return;
-        highlight.AnimHideInstantly();
-        highlight.Visible = false;
-    }
-
-    internal static void RefreshCardPreviews()
-    {
-        foreach (var entry in _entries)
-            RefreshEntryPreview(entry, false);
-        foreach (var entry in _growing)
-            RefreshEntryPreview(entry, true);
-    }
-
-    private static void RefreshEntryPreview(Entry entry, bool suppressHandGlow)
-    {
-        if (entry.Holder is null || !GodotObject.IsInstanceValid(entry.Holder))
-            return;
-        var node = entry.Holder.CardNode;
-        if (node is null || !GodotObject.IsInstanceValid(node))
-            return;
-
-        node.UpdateVisuals(PileType.Hand, CardPreviewMode.Normal);
-        if (suppressHandGlow)
-            SuppressHandHighlight(node);
     }
 
     private static Entry? CreateEntry(Planting planting, CardModel card, float phaseOffset)
@@ -702,6 +442,7 @@ public static class ReadyHandUI
         holder.SetIndexLabel(-1);
         holder.UpdateCard();
         CultivateFanUI.MarkReady(holder);
+        HypeCardPreview.SyncBadge(holder);
 
         var entry = new Entry
         {
@@ -1350,18 +1091,7 @@ public static class ReadyHandUI
             foreach (var entry in _entries)
                 DisposeEntry(entry);
             _entries.Clear();
-            foreach (var entry in _growing)
-                DisposeEntry(entry);
-            _growing.Clear();
             _pendingPlay.Clear();
-
-            if (_previewLayer is not null && GodotObject.IsInstanceValid(_previewLayer))
-            {
-                _previewLayer.Visible = false;
-                _previewLayer.QueueFree();
-            }
-            _previewLayer = null;
-            _lastCombinedCount = -1;
 
             if (_dropBanner is not null && GodotObject.IsInstanceValid(_dropBanner))
             {
@@ -1383,10 +1113,8 @@ public static class ReadyHandUI
         {
             _combatUi = null;
             _container = null;
-            _previewLayer = null;
-            _lastCombinedCount = -1;
-            _draggingExtra = null;
             CultivateFanUI.Reset();
+            _draggingExtra = null;
             ReadyExtraHand.Reset();
             _dropBanner = null;
             _dropBannerLabel = null;

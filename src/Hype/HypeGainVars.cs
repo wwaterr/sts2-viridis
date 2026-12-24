@@ -7,10 +7,9 @@ using Viridis.Cards;
 namespace Viridis.Hype;
 
 /// <summary>
-/// Shared preview maths for cards that gain Kaozi or Anti-Stomp. The card is
-/// showing what HypeSystem.GainKaozi / GainAntiStomp would actually add in the
-/// owner's current polarity state, so the normal DynamicVar green/red highlight
-/// works like Strength-adjusted damage.
+/// Shared preview maths for cards that gain Kaozi or Anti-Stomp. Shows the
+/// doubled gain amount (before mutual cancellation) when the opposite polarity
+/// is active, so the DynamicVar green highlight reflects the 2x bonus.
 /// </summary>
 internal static class HypeGainPreview
 {
@@ -25,13 +24,11 @@ internal static class HypeGainPreview
         if (anti <= 0)
             return amount;
 
-        // With Essential Flirting, the would-be cancellation instead
-        // converts this Kaozi gain into Anti-Stomp.
+        // With Essential Flirting, display the card's original printed amount.
         if (player.Creature.GetPower<FusionEssentialFlirtingPower>() is not null)
-            return 0m;
+            return amount;
 
-        int doubled = amount * 2;
-        return Math.Max(0, doubled - anti);
+        return amount * 2;
     }
 
     internal static decimal AntiStompGain(CardModel? card, decimal baseAmount)
@@ -45,13 +42,11 @@ internal static class HypeGainPreview
         if (kaozi <= 0)
             return amount;
 
-        // With Essential Flirting, the would-be cancellation instead
-        // converts this Anti-Stomp gain into Kaozi.
+        // With Essential Flirting, display the card's original printed amount.
         if (player.Creature.GetPower<FusionEssentialFlirtingPower>() is not null)
-            return 0m;
+            return amount;
 
-        int doubled = amount * 2;
-        return Math.Max(0, doubled - kaozi);
+        return amount * 2;
     }
 }
 
@@ -101,6 +96,8 @@ public sealed class KaoziGainIntVar : IntVar
 public sealed class AntiStompGainIntVar : IntVar
 {
     public AntiStompGainIntVar(decimal amount) : base("AntiStomp", amount) { }
+
+    public AntiStompGainIntVar(string name, decimal amount) : base(name, amount) { }
 
     public override void UpdateCardPreview(CardModel card, CardPreviewMode previewMode, Creature? target, bool runGlobalHooks)
     {

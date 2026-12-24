@@ -101,8 +101,9 @@ public sealed class FusionRandomDropPower : ModPowerTemplate
             return;
 
         int antiProvided = (int)play.Card.DynamicVars["FusionAntiStompPower"].BaseValue;
-        if (antiProvided > 0)
-            await PowerCmd.Apply<VigorPower>(ctx, Owner, antiProvided, Owner, null);
+        int totalVigor = antiProvided * Math.Max(1, Amount);
+        if (totalVigor > 0)
+            await PowerCmd.Apply<VigorPower>(ctx, Owner, totalVigor, Owner, null);
     }
 }
 
@@ -139,7 +140,11 @@ public sealed class FusionNailongVoiceChangerPower : ModPowerTemplate
 
         // Mirror Mercury Hourglass: unpowered damage with the player as the
         // dealer but no card source. This must not consume Vigor.
-        await CreatureCmd.Damage(ctx, combat.HittableEnemies, viewers, ValueProp.Unpowered, Owner);
+        // The card text promises a single random enemy, not every enemy.
+        var target = play.Player.RunState.Rng.CombatTargets.NextItem(combat.HittableEnemies);
+        if (target is null)
+            return;
+        await CreatureCmd.Damage(ctx, new[] { target }, viewers, ValueProp.Unpowered, Owner);
     }
 
     public override bool TryModifyEnergyCostInCombat(CardModel card, decimal originalCost, out decimal modifiedCost)
