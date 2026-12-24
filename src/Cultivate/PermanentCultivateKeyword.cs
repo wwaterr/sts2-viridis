@@ -6,7 +6,7 @@ using STS2RitsuLib.Keywords;
 namespace Viridis.Cultivate;
 
 /// <summary>“永久栽培”关键词：进入栽培区后不参与收获，始终留在区内。</summary>
-[RegisterOwnedCardKeyword("FusionPermanentCultivate", CardDescriptionPlacement = ModKeywordCardDescriptionPlacement.None)]
+[RegisterOwnedCardKeyword("FusionPermanentCultivate", IconPath = ViridisKeywordIcons.PermanentCultivate, CardDescriptionPlacement = ModKeywordCardDescriptionPlacement.None)]
 public sealed class PermanentCultivateKeyword
 {
     public static readonly CardKeyword Value =

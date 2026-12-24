@@ -12,7 +12,7 @@ namespace Viridis.Hype;
 /// <summary>能量球右侧的同接与考子、反踩计数。</summary>
 public static class HypeCounterUI
 {
-    private sealed record Counter(PanelContainer Panel, Label Label, StyleBoxFlat Style);
+    private sealed record Counter(PanelContainer Panel, TextureRect Icon, Label Label);
 
     private static VBoxContainer? _stack;
     private static Counter? _viewers;
@@ -42,7 +42,7 @@ public static class HypeCounterUI
                 _stack = stack;
                 _viewers = AddCounter(stack, "Viewers");
                 _polarity = AddCounter(stack, "Polarity");
-                Paint(_viewers, "cdeaa2", "121f0feb");
+                Paint(_viewers, ViridisKeywordIcons.ViewerCount, "viewer_count", "e2f7ba", "173f34");
                 container.AddChild(stack);
             }
             _player = player;
@@ -62,36 +62,83 @@ public static class HypeCounterUI
             CustomMinimumSize = new Vector2(104, 40),
             MouseFilter = Control.MouseFilterEnum.Stop
         };
-        var style = new StyleBoxFlat
+        var row = new HBoxContainer
         {
-            BorderWidthLeft = 2, BorderWidthRight = 2, BorderWidthTop = 2, BorderWidthBottom = 2,
-            CornerRadiusTopLeft = 7, CornerRadiusTopRight = 7,
-            CornerRadiusBottomLeft = 7, CornerRadiusBottomRight = 7,
-            ContentMarginLeft = 9, ContentMarginRight = 9,
-            ContentMarginTop = 3, ContentMarginBottom = 3
+            Alignment = BoxContainer.AlignmentMode.Center,
+            MouseFilter = Control.MouseFilterEnum.Ignore
         };
-        panel.AddThemeStyleboxOverride("panel", style);
+        row.AddThemeConstantOverride("separation", 3);
+        var icon = new TextureRect
+        {
+            Name = "KeywordIcon",
+            CustomMinimumSize = new Vector2(28, 28),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+            StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
+            TextureFilter = CanvasItem.TextureFilterEnum.Linear,
+            MouseFilter = Control.MouseFilterEnum.Ignore
+        };
         var label = new Label
         {
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
             MouseFilter = Control.MouseFilterEnum.Ignore
         };
-        label.AddThemeFontSizeOverride("font_size", 20);
-        label.AddThemeColorOverride("font_outline_color", new Color("0b0e0a"));
+        const string serif = "res://fonts/zhs/SourceHanSerifSC-Bold.otf";
+        if (LocManager.Instance.Language == "zhs" && ResourceLoader.Exists(serif) && GD.Load<Font>(serif) is { } font)
+            label.AddThemeFontOverride("font", font);
+        label.AddThemeFontSizeOverride("font_size", 19);
+        label.AddThemeColorOverride("font_outline_color", new Color("140f0c"));
         label.AddThemeConstantOverride("outline_size", 3);
-        panel.AddChild(label);
+        row.AddChild(icon);
+        row.AddChild(label);
+        panel.AddChild(row);
         stack.AddChild(panel);
         panel.MouseEntered += () => ShowTip(panel);
         panel.MouseExited += () => NHoverTipSet.Remove(panel);
-        return new Counter(panel, label, style);
+        return new Counter(panel, icon, label);
     }
 
-    private static void Paint(Counter counter, string accent, string background)
+    // Only the frame stretches for long translations and high counts.
+    private static void Paint(Counter counter, string icon, string plate, string accent, string background)
     {
-        counter.Style.BgColor = new Color(background);
-        counter.Style.BorderColor = new Color(accent);
-        counter.Label.AddThemeColorOverride("font_color", counter.Style.BorderColor);
+        counter.Icon.Texture = ViridisKeywordIcons.Load(icon);
+        counter.Icon.Visible = counter.Icon.Texture is not null;
+
+        StyleBox style;
+        if (ViridisKeywordIcons.Load($"res://Viridis/images/ui/status_{plate}.ctex") is { } border)
+        {
+            style = new StyleBoxTexture
+            {
+                Texture = border,
+                TextureMarginLeft = 12, TextureMarginRight = 12,
+                TextureMarginTop = 9, TextureMarginBottom = 9
+            };
+        }
+        else
+        {
+            style = new StyleBoxFlat
+            {
+                BgColor = new Color(background), BorderColor = new Color(accent),
+                BorderWidthLeft = 2, BorderWidthRight = 2, BorderWidthTop = 2, BorderWidthBottom = 2,
+                CornerRadiusTopLeft = 7, CornerRadiusTopRight = 7,
+                CornerRadiusBottomLeft = 7, CornerRadiusBottomRight = 7
+            };
+        }
+        style.ContentMarginLeft = 7;
+        style.ContentMarginRight = 8;
+        style.ContentMarginTop = style.ContentMarginBottom = 5;
+        counter.Panel.AddThemeStyleboxOverride("panel", style);
+        counter.Label.AddThemeColorOverride("font_color", new Color(accent));
+    }
+
+    private static void SetText(Counter counter, string text)
+    {
+        if (counter.Label.Text == text)
+            return;
+        counter.Label.Text = text;
+        // Keep the full number and allow the panel to grow for unusually long totals.
+        int size = text.Length > 10 ? 16 : text.Length > 7 ? 17 : 19;
+        counter.Label.AddThemeFontSizeOverride("font_size", size);
     }
 
     internal static (int Sign, string Text) Status(int kaozi, int anti, string yellow, string red)
@@ -115,8 +162,8 @@ public static class HypeCounterUI
         var (sign, text) = Status(HypeSystem.KaoziStacks(player), HypeSystem.AntiStompStacks(player),
             Title("KAOZI"), Title("ANTI_STOMP"));
         _stack.Visible = sign != 0 || HypeSystem.ShouldShow(player);
-        _viewers.Label.Text = $"{Title("VIEWER_COUNT")} {HypeSystem.GetAmount(player)}";
-        _polarity.Label.Text = text;
+        SetText(_viewers, $"{Title("VIEWER_COUNT")} {HypeSystem.GetAmount(player)}");
+        SetText(_polarity, text);
         if (_sign == sign)
             return;
 
@@ -124,12 +171,11 @@ public static class HypeCounterUI
         NHoverTipSet.Remove(panel);
         _sign = sign;
         panel.MouseFilter = sign == 0 ? Control.MouseFilterEnum.Ignore : Control.MouseFilterEnum.Stop;
+        panel.Visible = sign != 0;
         if (sign > 0)
-            Paint(_polarity, "ffdc55", "30230aed");
+            Paint(_polarity, ViridisKeywordIcons.Kaozi, "kaozi", "ffe68d", "4b331e");
         else if (sign < 0)
-            Paint(_polarity, "ff6868", "370f16ed");
-        else
-            Paint(_polarity, "91959980", "25282b80");
+            Paint(_polarity, ViridisKeywordIcons.AntiStomp, "anti_stomp", "ffa18a", "4e1d29");
     }
 
     private static void ShowTip(Control owner)
