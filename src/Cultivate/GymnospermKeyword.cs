@@ -6,7 +6,7 @@ using STS2RitsuLib.Keywords;
 namespace Viridis.Cultivate;
 
 /// <summary>裸子植物：只作为标签，供“真·裸子植物”等效果检索。</summary>
-[RegisterOwnedCardKeyword("FusionGymnosperm", CardDescriptionPlacement = ModKeywordCardDescriptionPlacement.None)]
+[RegisterOwnedCardKeyword("FusionGymnosperm", IconPath = ViridisKeywordIcons.Gymnosperm, CardDescriptionPlacement = ModKeywordCardDescriptionPlacement.None)]
 public sealed class GymnospermKeyword
 {
     public static readonly CardKeyword Value =

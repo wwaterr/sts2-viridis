@@ -6,7 +6,7 @@ using STS2RitsuLib.Keywords;
 
 namespace Viridis.Cultivate;
 
-[RegisterOwnedCardKeyword("FusionHarvest", CardDescriptionPlacement = ModKeywordCardDescriptionPlacement.None)]
+[RegisterOwnedCardKeyword("FusionHarvest", IconPath = ViridisKeywordIcons.Harvest, CardDescriptionPlacement = ModKeywordCardDescriptionPlacement.None)]
 public sealed class HarvestKeyword
 {
     public static readonly CardKeyword Value =

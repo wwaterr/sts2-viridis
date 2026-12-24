@@ -6,7 +6,7 @@ using STS2RitsuLib.Keywords;
 namespace Viridis.Cards;
 
 /// <summary>消耗性X：每次打出 X 减一，减至 0 时消耗。</summary>
-[RegisterOwnedCardKeyword("FusionConsumable", CardDescriptionPlacement = ModKeywordCardDescriptionPlacement.None)]
+[RegisterOwnedCardKeyword("FusionConsumable", IconPath = ViridisKeywordIcons.Consumable, CardDescriptionPlacement = ModKeywordCardDescriptionPlacement.None)]
 public sealed class ConsumableKeyword
 {
     public static readonly CardKeyword Value =
