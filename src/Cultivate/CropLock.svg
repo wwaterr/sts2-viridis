@@ -1,18 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="144" height="156" viewBox="0 0 48 52">
-  <defs>
-    <linearGradient id="brass" x1="0" y1="0" x2="0.72" y2="1">
-      <stop stop-color="#fff4c6"/><stop offset=".36" stop-color="#f5ce7d"/>
-      <stop offset=".74" stop-color="#b28144"/><stop offset="1" stop-color="#f6d28b"/>
-    </linearGradient>
-    <linearGradient id="bar">
-      <stop stop-color="#cf984e"/><stop offset=".26" stop-color="#fff5ce"/>
-      <stop offset=".57" stop-color="#e8d49f"/><stop offset="1" stop-color="#b48849"/>
-    </linearGradient>
-  </defs>
-  <path d="M12 24V16a12 12 0 0 1 24 0v8" fill="none" stroke="#101914" stroke-width="10"/>
-  <path d="M12 24V16a12 12 0 0 1 24 0v8" fill="none" stroke="url(#bar)" stroke-width="5"/>
-  <path d="M4 22Q24 16 44 22L43 44Q24 52 5 44Z" stroke="#181a12" stroke-linejoin="round" stroke-width="4" fill="url(#brass)"/>
-  <path d="M7 24Q23 20 41 24L40 42Q24 48 8 42Z" fill="none" stroke="#fff0ba" stroke-width="1.5" stroke-opacity=".8"/>
-  <path d="M22 34a4.6 4.6 0 1 1 4 0l1.4 6h-7Z" fill="#302117"/>
-  <circle cx="12" cy="32" r="1.6" fill="#fff4cf"/><circle cx="36" cy="32" r="1.6" fill="#fff4cf"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="208" viewBox="0 0 48 52">
+  <!-- A small clay pot with a lock shackle. Keep the keyhole open at hand scale. -->
+  <g stroke="#211d16" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 25L12 16C12 0 36 0 36 16V25" fill="none" stroke-width="11"/>
+    <path d="M12 25L12 16C12 0 36 0 36 16V25" fill="none" stroke="#e8b364" stroke-width="5"/>
+    <path d="M12 16Q13 6 24 6" fill="none" stroke="#fff1ac" stroke-width="3"/>
+    <path d="M5 25Q25 21 43 25L39 45Q26 50 10 46Z" fill="#b45730" stroke-width="4"/>
+    <path d="M8 27L35 28L32 44L12 44Z" fill="#ec8842" stroke="none"/>
+    <path d="M10 31L14 42L18 43L16 31Z" fill="#ffbc62" stroke="none"/>
+    <path d="M3 21Q23 18 45 21L44 29Q26 32 4 29Z" fill="#ffc46c" stroke-width="3.5"/>
+    <path d="M6 22L31 21L13 24L6 24Z" fill="#fff2ad" stroke="none"/>
+    <path d="M37 22L43 22L42 28L30 29Z" fill="#db793b" stroke="none"/>
+  </g>
+  <path d="M21 34A5.8 5.8 0 1 1 27 34L29 42H19Z" fill="#271d15" stroke="#f9ac57" stroke-width="1.5"/>
 </svg>

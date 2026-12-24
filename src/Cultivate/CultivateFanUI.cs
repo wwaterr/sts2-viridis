@@ -19,8 +19,8 @@ internal static partial class CultivateFanUI
 {
     private const string TrimName = "ViridisHarvestTrim";
     private const string TextRoot = "VIRIDIS_CULTIVATE_FUSION_GROWING.";
-    private static ImageTexture? _lock, _trim, _watch;
-    private static readonly Dictionary<(string, CardRarity), ImageTexture> Metalwork = new();
+    private static ImageTexture? _frame, _lock, _trim, _watch;
+    private static readonly Dictionary<CardRarity, ImageTexture> RarityTags = new();
     private static Control? _layer;
     private static NCombatUi? _ui;
     private static ulong _nextClearance;
@@ -72,11 +72,26 @@ internal static partial class CultivateFanUI
         return ImageTexture.CreateFromImage(image);
     }
 
-    // One pair of textures per rarity, shared across cards and combats. Do not
-    // modulate the whole card: the leaf colour and the portrait stay independent.
-    private static ImageTexture Inlay(string name, CardRarity rarity)
+    // A single painted frame is shared by all crops. Only the plant tags vary by rarity.
+    private static ImageTexture Planter()
     {
-        if (Metalwork.TryGetValue((name, rarity), out var texture) && GodotObject.IsInstanceValid(texture))
+        if (GodotObject.IsInstanceValid(_frame))
+            return _frame!;
+        using var stream = typeof(CultivateFanUI).Assembly.GetManifestResourceStream("Viridis.CropFrame.png")
+            ?? throw new InvalidOperationException("Missing crop frame");
+        var bytes = new byte[stream.Length];
+        stream.ReadExactly(bytes);
+        using var image = new Image();
+        if (image.LoadPngFromBuffer(bytes) != Error.Ok)
+            throw new InvalidOperationException("Invalid crop frame");
+        image.FixAlphaEdges();
+        image.GenerateMipmaps();
+        return _frame = ImageTexture.CreateFromImage(image);
+    }
+
+    private static ImageTexture RarityTag(CardRarity rarity)
+    {
+        if (RarityTags.TryGetValue(rarity, out var texture) && GodotObject.IsInstanceValid(texture))
             return texture;
 
         var (shadow, mid, light, glint) = rarity switch
@@ -92,23 +107,21 @@ internal static partial class CultivateFanUI
             CardRarity.Token    => ("295c4d", "76b493", "addeb4", "e9fbd1"),
             _                   => ("686e71", "a8b6bd", "cbd8d9", "f4f9f5")
         };
-        string svg = ReadSvg(name);
+        string svg = ReadSvg("CropSeal");
         if (rarity == CardRarity.Ancient)
         {
-            // Prismatic edges distinguish ancient cards in the rear row.
+            // Watercolour bands on the ancient plant tag.
             const string prism = """
                 <linearGradient id="pearl" x1="0" y1="0" x2="1" y2=".15">
-                  <stop stop-color="#f49bbb"/><stop offset=".12" stop-color="#ffe594"/>
-                  <stop offset=".29" stop-color="#95f0a5"/><stop offset=".46" stop-color="#72e6ef"/>
-                  <stop offset=".67" stop-color="#c6aeff"/><stop offset=".84" stop-color="#ffabdc"/>
-                  <stop offset=".96" stop-color="#fff9a9"/><stop offset="1" stop-color="#8de8d9"/>
+                  <stop stop-color="#8ed8bc"/><stop offset=".36" stop-color="#b6efc5"/>
+                  <stop offset=".64" stop-color="#a0e2ed"/><stop offset="1" stop-color="#e6b2db"/>
                 </linearGradient>
                 """;
-            svg = svg.Replace("<defs>", "<defs>" + prism).Replace("url(#metal)", "url(#pearl)");
+            svg = svg.Replace("<defs>", "<defs>" + prism).Replace("url(#paint)", "url(#pearl)");
         }
         svg = svg.Replace("#686e71", "#" + shadow).Replace("#a8b6bd", "#" + mid)
             .Replace("#cbd8d9", "#" + light).Replace("#f4f9f5", "#" + glint);
-        return Metalwork[(name, rarity)] = Rasterize(name, svg);
+        return RarityTags[rarity] = Rasterize("CropSeal", svg);
     }
 
     // Attach to the disposable upper holder, never to its pooled NCard. Moving a
@@ -195,7 +208,7 @@ internal static partial class CultivateFanUI
         };
         var style = new StyleBoxFlat
         {
-            BgColor = new Color("122c24"),
+            BgColor = new Color("24351f"),
             ShadowSize = 9, ShadowColor = new Color(0, 0, 0, 0.67f)
         };
         style.SetCornerRadiusAll(21);
@@ -216,13 +229,13 @@ internal static partial class CultivateFanUI
 
         // Show what was planted, including special cards, never the future harvest tier.
         var rarity = plant.SourceRarity == CardRarity.None ? source?.Rarity ?? CardRarity.None : plant.SourceRarity;
-        var border = Picture(Inlay("CropFrame", rarity), new(-150, -211), new(300, 422));
+        var border = Picture(Planter(), new(-150, -211), new(300, 422));
         border.Name = "BotanicalFrame";
         face.AddChild(border);
-        var seal = Picture(Inlay("CropSeal", rarity), Vector2.Zero, Vector2.One);
+        var seal = Picture(RarityTag(rarity), Vector2.Zero, Vector2.One);
         seal.Name = "RaritySeal";
         face.AddChild(seal);
-        var tier = Caption("14201e", 26);
+        var tier = Caption("291e16", 26);
         tier.Name = "SourceRarity";
         tier.AddThemeColorOverride("font_outline_color", new Color(1, 1, 0.87f, 0.46f));
         tier.AddThemeConstantOverride("outline_size", 2);
@@ -232,7 +245,7 @@ internal static partial class CultivateFanUI
 
         string name = source is Cards.MountainHedge or Cards.Mabaoer
             ? source.Title + (plant.Upgraded ? "+" : "") : plant.Title;
-        var title = Caption(plant.Upgraded ? "c1fa91" : "fff3d7", 31);
+        var title = Caption(plant.Upgraded ? "bffa80" : "fff5d7", 31);
         title.Name = "SourceName";
         title.Text = name;
         face.AddChild(title);
@@ -289,6 +302,15 @@ internal static partial class CultivateFanUI
         return font.GetStringSize(label.Text, fontSize: size).X;
     }
 
+    // Keep suffixes such as "+2" when a long title hits the minimum font size.
+    private static float FitLine(Label label, float width, float height, int maxSize)
+    {
+        float used = Fit(label, width, maxSize);
+        label.Size = new Vector2(Math.Max(width, used + 4), height);
+        label.Scale = new Vector2(width / label.Size.X, 1);
+        return used;
+    }
+
     private static void Arrange(Control face, int i)
     {
         int count = _slots.Length;
@@ -330,30 +352,31 @@ internal static partial class CultivateFanUI
         var plate = face.GetNode<TextureRect>("WatchPlate");
         var clock = face.GetNode<TextureRect>("Clock");
         bool compact = width < 186;
-        float lockWidth = compact ? 28f : 37f;
+        float lift = raised ? 0 : Math.Clamp(CultivateFanLayout.RestDrop * .32f, 0, 9);
+        float lockWidth = compact ? 29f : 39f - lift;
         padlock.Size = new Vector2(lockWidth, lockWidth * 1.08f);
-        float titleY = raised ? -187f : -189f - Math.Clamp(CultivateFanLayout.RestDrop * 0.4f, 0, 12);
-        padlock.Position = new Vector2(mid - width / 2 - 1, titleY + 1);
-        // Reserve the top edge for all the information needed before harvesting.
-        float header = Math.Min(width + 6, 272f);
-        float sealWidth = header * (tier.Text.Length > 3 ? .49f : .395f);
-        float sealX = mid - header / 2;
+        float titleY = raised ? -187f : -188f - lift;
+        padlock.Position = new Vector2(mid - width / 2 - 1, Math.Max(-192f, titleY + 1));
+        // The upper right corner of the plank carries a sunflower. Reserve it
+        // only where the neighbouring card hasn't already hidden that corner.
+        float left = mid - width / 2;
+        float right = Math.Min(mid + width / 2, 84f);
+        float header = Math.Min(width + 6, 252f);
+        float sealWidth = header * (tier.Text.Length > 3 ? .49f : .365f);
+        float sealX = Math.Min(mid - header / 2, 115 - header);
         seal.Position = new Vector2(sealX, -236);
         seal.Size = new Vector2(sealWidth, 46);
-        float tierWidth = sealWidth * .68f;
-        float textWidth = Fit(tier, tierWidth, 26);
-        tier.Position = new Vector2(sealX + sealWidth * .16f, -236);
-        tier.Size = new Vector2(Math.Max(tierWidth, textWidth + 4), 45);
-        tier.Scale = new Vector2(tierWidth / tier.Size.X, 1);
-        name.Position = new Vector2(mid - width / 2 + lockWidth + 1, titleY);
-        name.Size = new Vector2(width - lockWidth - 5, 41);
-        Fit(name, name.Size.X, 28);
+        float tierWidth = sealWidth * .76f;
+        tier.Position = new Vector2(sealX + sealWidth * .12f, -236);
+        FitLine(tier, tierWidth, 45, 26);
+        name.Position = new Vector2(left + lockWidth + 1, titleY);
+        FitLine(name, Math.Max(52f, right - name.Position.X - 3), 41, 28);
         float band = header - sealWidth + 6;
         plate.Position = new Vector2(sealX + sealWidth - 6, -236);
         plate.Size = new Vector2(band, 46);
         clock.Visible = !compact && band >= 122 && tier.Text.Length <= 3 && !permanent;
         clock.Size = new Vector2(26, 26);
-        float inset = band * .12f;
+        float inset = band * .085f;
         float iconSpace = clock.Visible ? 27f : 0;
         timer.Position = new Vector2(plate.Position.X + inset + iconSpace, -235);
         timer.Scale = Vector2.One;
@@ -435,9 +458,7 @@ internal static partial class CultivateFanUI
                 string text = loc.GetFormattedText();
                 label.Text = text;
                 float available = label.Size.X * label.Scale.X;
-                float used = Fit(label, available, 25);
-                label.Size = new Vector2(Math.Max(available, used + 3), 43);
-                label.Scale = new Vector2(available / label.Size.X, 1);
+                float used = FitLine(label, available, 43, 25);
                 if (crop.Clock.Visible)
                     crop.Clock.Position = new Vector2(label.Position.X + Math.Max(0, available - used) / 2 - 27, -226);
                 crop.LastTime = time;

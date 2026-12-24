@@ -1,21 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="384" height="108" viewBox="0 0 192 54">
+<svg xmlns="http://www.w3.org/2000/svg" width="288" height="144" viewBox="0 0 96 48">
   <defs>
-    <linearGradient id="metal" x1="0" y1="0" x2="1" y2=".15">
-      <stop stop-color="#686e71"/><stop offset=".12" stop-color="#f4f9f5"/>
-      <stop offset=".29" stop-color="#a8b6bd"/><stop offset=".46" stop-color="#f4f9f5"/>
-      <stop offset=".67" stop-color="#cbd8d9"/><stop offset=".84" stop-color="#a8b6bd"/>
-      <stop offset=".96" stop-color="#f4f9f5"/><stop offset="1" stop-color="#686e71"/>
-    </linearGradient>
-    <linearGradient id="satin" x1="0" y1="0" x2="0" y2="1">
-      <stop stop-color="#f4f9f5"/><stop offset=".25" stop-color="#cbd8d9"/>
-      <stop offset=".65" stop-color="#a8b6bd"/><stop offset="1" stop-color="#686e71"/>
+    <linearGradient id="paint" x1="0" y1="0" x2=".18" y2="1">
+      <stop stop-color="#cbd8d9"/><stop offset=".78" stop-color="#a8b6bd"/>
+      <stop offset="1" stop-color="#a8b6bd"/>
     </linearGradient>
   </defs>
-  <g stroke="#081915" stroke-linejoin="round">
-    <path d="M6 15L48 20V48L4 43L17 31Z M186 15L144 20V48L188 43L175 31Z" fill="url(#satin)" stroke-width="4"/>
-    <path d="M24 32L39 49L48 33M168 32L153 49L144 33" fill="#192824" stroke-width="3"/>
-    <path d="M38 4H154L171 24L155 45Q96 53 37 45L21 24Z" fill="url(#metal)" stroke-width="5"/>
-    <path d="M40 9H152L164 24L152 40Q96 47 40 40L28 24Z" fill="url(#satin)" stroke-width="1.6" stroke-opacity=".67"/>
+  <g stroke-linejoin="round">
+    <path d="M3 12Q3 4 11 4L88 3L94 7V43L9 45Q3 45 3 37Z" fill="#686e71" stroke="#2a1a0e" stroke-width="4"/>
+    <path d="M5 11Q5 6 11 6L90 5L89 38L10 40Q5 40 5 35Z" fill="url(#paint)"/>
+    <path d="M6 16L7 9Q8 7 16 7L62 6L26 9L13 9Z M74 6H89L89 9L83 8Z" fill="#f4f9f5" opacity=".7"/>
+    <path d="M9 36L43 38L14 40L7 38ZM60 38L90 35L89 39Z" fill="#686e71" opacity=".38"/>
+    <path d="M9 18Q13 19 12 24Q11 28 8 27L7 23Z" fill="#432e1e" opacity=".65"/>
+    <path d="M8 21L9 19L11 21L10 23Z" fill="#f4f9f5" opacity=".85"/>
   </g>
-  <path d="M39 10H153M50 40Q96 44 142 40" stroke="#fff8df" stroke-width="2" stroke-linecap="round" fill="none" opacity=".62"/>
 </svg>

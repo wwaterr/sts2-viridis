@@ -164,7 +164,7 @@ internal static partial class CultivateFanUI
             if (cost.Length != 0)
             {
                 var energy = Picture(GD.Load<Texture2D>("res://Viridis/images/ui/energy_icon_small.ctex"),
-                    new(-154, -149), new(63, 63));
+                    new(-154, -143), new(63, 63));
                 detail.AddChild(energy);
                 var number = Caption("fffbea", 33);
                 number.Name = "Energy";
@@ -174,22 +174,14 @@ internal static partial class CultivateFanUI
                 detail.AddChild(number);
             }
 
-            var backing = new Panel
-            {
-                Position = new(-134, 21), Size = new(268, 168), MouseFilter = Control.MouseFilterEnum.Ignore
-            };
-            var paper = new StyleBoxFlat { BgColor = new Color("102b25f2"), BorderColor = new Color("a69158"),
-                BorderWidthTop = 2 };
-            paper.SetCornerRadiusAll(9);
-            backing.AddThemeStyleboxOverride("panel", paper);
-            detail.AddChild(backing);
-            var ribbon = Picture(Texture(ref _watch, "CropWatch"), new(-102, -1), new(204, 44));
-            detail.AddChild(ribbon);
-            var kind = Caption("f9e4a7", 21);
-            kind.Position = new(-82, -1);
-            kind.Size = new(164, 43);
+            // The painted pot lip carries the type, with the dark glaze below for rules text.
+            var kind = Caption("fff4cf", 23);
+            kind.AddThemeColorOverride("font_outline_color", new Color("612811"));
+            kind.AddThemeConstantOverride("outline_size", 4);
+            kind.Position = new(-82, -2);
+            kind.Size = new(164, 41);
             kind.Text = type;
-            Fit(kind, 164, 21);
+            Fit(kind, 164, 23);
             detail.AddChild(kind);
 
             var body = new MegaRichTextLabel
