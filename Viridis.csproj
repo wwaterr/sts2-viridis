@@ -21,6 +21,9 @@
     <Compile Include="src/**/*.cs" />
     <EmbeddedResource Include="src/Shared/LeafMarks.svg" LogicalName="Viridis.LeafMarks.svg" />
     <EmbeddedResource Include="src/Shared/CropLock.svg" LogicalName="Viridis.CropLock.svg" />
+    <EmbeddedResource Include="src/Shared/CropFrame.png" LogicalName="Viridis.CropFrame.png" />
+    <EmbeddedResource Include="src/Shared/CropSeal.svg" LogicalName="Viridis.CropSeal.svg" />
+    <EmbeddedResource Include="src/Shared/CropWatch.svg" LogicalName="Viridis.CropWatch.svg" />
     <EmbeddedResource Include="src/Shared/HarvestTrim.svg" LogicalName="Viridis.HarvestTrim.svg" />
     <EmbeddedResource Include="src/Shared/Jirousu.png" LogicalName="Viridis.Jirousu.png" />
   </ItemGroup>

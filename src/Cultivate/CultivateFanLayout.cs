@@ -11,6 +11,10 @@ internal readonly record struct CultivateFanLayout(Vector2 Offset, float Angle, 
 {
     // Lower the cultivation fan so fewer of its cards peek above the normal hand.
     private const float LowerOffset = 48f;
+
+    // Only the resting fan moves when an enemy health bar crosses its top edge.
+    internal static float RestDrop { get; set; }
+
 	internal static CultivateFanLayout ForCard(IReadOnlyList<Planting> pending, CardModel? card, int index, int count, bool focused, CardModel? focus)
 	{
 		int num = -1;
@@ -65,11 +69,30 @@ internal readonly record struct CultivateFanLayout(Vector2 Offset, float Angle, 
 		float num6 = ReadyExtraHand.RowY(0f, vector.Y, focused);
 		if (!focused)
 		{
-			num6 += Math.Max(0f, 0.8f - x) * 135f;
+			num6 += Math.Max(0f, 0.8f - x) * 135f + RestDrop;
 		}
 		num6 += LowerOffset;
 		return new CultivateFanLayout(new Vector2(x2, num6), focused ? 0f : (num4 * 0.7f), num5);
 	}
+
+    // Measure the unshifted fan to avoid oscillating when the bar is stationary.
+    internal static float Clearance(Rect2 bar, int count)
+    {
+        float drop = 0;
+        for (int i = 0; i < count; i++)
+        {
+            var pose = At(i, count);
+            float sine = Math.Abs(Mathf.Sin(Mathf.DegToRad(pose.Angle)));
+            float halfWidth = (178 + sine * 240) * pose.Scale;
+            if (pose.Offset.X + halfWidth < bar.Position.X || pose.Offset.X - halfWidth > bar.End.X)
+                continue;
+            float top = pose.Offset.Y - RestDrop - (240 + sine * 178) * pose.Scale;
+            drop = Math.Max(drop, bar.End.Y + 10 - top);
+        }
+        // Leave the centre of the row at least 115px above the bottom edge.
+        float maxDrop = -ReadyExtraHand.RowY(0, -50, false) - LowerOffset - 115f;
+        return Math.Clamp(MathF.Ceiling(drop), 0, maxDrop);
+    }
 
 	internal static int TurnsUntilStart(int turnsLeft, bool afterTick)
 	{
