@@ -53,14 +53,19 @@
   "VIRIDIS_SETTINGS_STREAMER_SECTION.title": "Streaming",
   "VIRIDIS_SETTINGS_STREAMER_MODE.label": "Streamer Mode",
   "VIRIDIS_SETTINGS_STREAMER_MODE.description": "If you stream, please, please, please, please do not turn this mode off. Doing so could have serious consequences.",
-  "VIRIDIS_CULTIVATE_FUSION_PILE.all_ready": "Ready cards are floating above",
+  "VIRIDIS_CULTIVATE_FUSION_PILE.all_ready": "All crops have matured",
   "VIRIDIS_CULTIVATE_FUSION_READY.drop_to_hand": "Add to Hand",
   "VIRIDIS_CULTIVATE_FUSION_READY.hand_full": "Hand Full",
   "VIRIDIS_CULTIVATE_FUSION_READY.queue_label": "Ready",
   "VIRIDIS_CULTIVATE_FUSION_SELECT.hand_column": "Hand",
   "VIRIDIS_CULTIVATE_FUSION_SELECT.cultivating_column": "Cultivating",
-  "VIRIDIS_CULTIVATE_FUSION_SELECT.ready_column": "Ready to Harvest",
+  "VIRIDIS_CULTIVATE_FUSION_SELECT.ready_column": "Mature",
   "VIRIDIS_CULTIVATE_FUSION_SELECT.empty_column": "None",
   "VIRIDIS_KEYWORD_FUSION_NAILONG_EXTRA.description": "Gain {Amount} [gold]Anti-Stomp[/gold].",
-  "VIRIDIS_CULTIVATE_FUSION_READY.harvest_blocked": "Cannot Harvest"
+  "VIRIDIS_CULTIVATE_FUSION_READY.harvest_blocked": "Cannot Harvest",
+  "VIRIDIS_CULTIVATE_FUSION_GROWING.next": "Next turn",
+  "VIRIDIS_CULTIVATE_FUSION_GROWING.permanent": "∞ Permanent",
+  "VIRIDIS_CULTIVATE_FUSION_GROWING.remaining": "In {Turns} turns",
+  "VIRIDIS_CULTIVATE_FUSION_GROWING.turn": "Turn {Turns}",
+  "VIRIDIS_JIROUSU_PUNCH.tooltip": "Jirousu · Serious Punch\nTransform and defeat all enemies in one punch.\nIgnores Block and Intangible."
 }

@@ -68,7 +68,7 @@ internal static class ReadyExtraHand
     // Track the bottom edge like the normal hand. Keep even the outer
     // cards' centres above the resting hand and lift focused cards clear.
     internal static float RowY(float height, float offsetY, bool focused)
-        => height - 242f + (focused ? -116f : Math.Clamp((offsetY + 50f) * 0.55f, -8f, 20f));
+        => height - 232f + (focused ? -126f : Math.Clamp((offsetY + 50f) * 0.55f, -8f, 12f));
 
     internal static bool IsCrowdedEdge(int index, int count)
         => count >= 5 && (index == 0 || index == count - 1);
@@ -101,35 +101,20 @@ internal static class ReadyExtraHand
                     parent.MoveChild(hand, sibling.GetIndex());
             }).CallDeferred();
         }
-        var player = ctx.Card.Owner;
-        var pending = player?.Creature?.GetPower<FusionCultivateFieldPower>()?.Pending;
-        if (pending is null || !pending.Any(p => !p.IsReady))
-        {
-            // With no growing previews in the row, keep RitsuLib's own live
-            // transform (including its hover/neighbour push) untouched.
-            var original = ctx.DefaultTransform;
-            var offset = original.Position - hand.Size * 0.5f;
-            var size = hand.GetViewportRect().Size;
-            var position = new Vector2(hand.Size.X * 0.5f + offset.X * 0.76f,
-                RowY(size.Y, offset.Y, ctx.IsFocused) - hand.Position.Y);
-            var scale = Vector2.One * RowScale(ctx.Index, ctx.Count, ctx.IsFocused, HandPosHelper.GetScale(ctx.Count).X);
-            return new ModExtraHandCardTransform(position, scale, original.RotationDegrees * 0.7f, ctx.IsFocused ? 10 : 0);
-        }
-
-        int index = CombinedIndexOf(player, ctx.Card, out int count);
-        if (index < 0)
-            index = ctx.Index;
-        if (count <= 0)
-        {
-            index = ctx.Index;
-            count = Math.Max(1, ctx.Count);
-        }
-
-        int focusedIndex = FocusedRowIndex(hand, player);
-        if (ctx.IsFocused)
-            focusedIndex = index;
-        var row = ComputeRow(hand, index, count, ctx.IsFocused, focusedIndex);
-        return new ModExtraHandCardTransform(row.Position, row.Scale, row.Rotation, ctx.IsFocused ? 10 : 0);
+        CultivateFanUI.MarkReady(ctx.Holder);
+        var focused = FocusedHolderField?.GetValue(hand) as NHandCardHolder;
+        var fan = CultivateFanLayout.ForCard(
+            CultivateFanUI.Slots,
+            ctx.Card,
+            ctx.Index,
+            ctx.Count,
+            ctx.IsFocused,
+            focused is not null && GodotObject.IsInstanceValid(focused) ? focused.CardModel : null);
+        return new ModExtraHandCardTransform(
+            new Vector2(hand.Size.X * 0.5f, hand.GetViewportRect().Size.Y - hand.Position.Y) + fan.Offset,
+            Vector2.One * fan.Scale,
+            fan.Angle,
+            ctx.IsFocused ? 10 : 0);
     }
 
     // Growing crops and ready cards share one row. These helpers translate a
@@ -220,6 +205,12 @@ internal static class ReadyExtraHand
         {
             Log.Warn($"[Cultivate] Extra-hand relayout failed: {e.Message}");
         }
+    }
+
+    internal static void RefreshFan()
+    {
+        if (_local is { } hand && GodotObject.IsInstanceValid(hand) && hand.IsInsideTree())
+            DeferredLayoutPatch.Schedule(hand);
     }
 
     internal static (Vector2 Position, Vector2 Scale, float Rotation) RowTransform(Player player, int index, int count)
@@ -378,15 +369,20 @@ internal static class ReadyExtraHand
         private static bool Prepare() => Arrange is not null;
         private static MethodBase TargetMethod() => Arrange!;
 
+        internal static void Schedule(NModExtraHand hand)
+        {
+            if (Arrange is not null && !ReferenceEquals(Pending, hand))
+            {
+                Pending = hand;
+                Callable.From(() => Flush(hand)).CallDeferred();
+            }
+        }
+
         private static bool Prefix(NModExtraHand __instance)
         {
             if (!ReferenceEquals(__instance, _local) || _flushing)
                 return true;
-            if (!ReferenceEquals(Pending, __instance))
-            {
-                Pending = __instance;
-                Callable.From(() => Flush(__instance)).CallDeferred();
-            }
+            Schedule(__instance);
             return false;
         }
 

@@ -196,11 +196,17 @@ internal static class CultivateHandSelection
                 float angle = HandPosHelper.GetAngle(count, i);
                 if (upper)
                 {
-                    pos.X *= 0.76f;
-                    // The hand animates as one unit from its bottom anchor.
-                    pos.Y = ReadyExtraHand.RowY(0f, pos.Y, focused);
-                    angle *= 0.7f;
-                    scale = Vector2.One * ReadyExtraHand.RowScale(i, count, focused, scale.X);
+                    CultivateFanUI.MarkReady(holder);
+                    var fan = CultivateFanLayout.ForCard(
+                        CultivateFanUI.Slots,
+                        holder.CardModel is { } cardModel ? OriginalOf(cardModel) : null,
+                        i,
+                        count,
+                        focused,
+                        focus >= 0 && row[focus].CardModel is { } focusModel ? OriginalOf(focusModel) : null);
+                    pos = fan.Offset;
+                    angle = fan.Angle;
+                    scale = Vector2.One * fan.Scale;
                 }
                 else if (focused)
                     pos.Y = -holder.Hitbox.Size.Y * 0.5f + 2f;

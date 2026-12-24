@@ -315,7 +315,8 @@ public static class ReadyHandUI
                 .Where(p => p.IsReady && p.ReadyCard is not null && !ReadyExtraHand.Contains(p.ReadyCard) && !_pendingPlay.Contains(p))
                 .ToList();
 
-            RefreshGrowing(targetPlayer, pending);
+            if (_combatUi is not null)
+                CultivateFanUI.Sync(_combatUi, targetPlayer, pending);
 
             // 1. 移除已不在待收获列表中的 holder（正在拖拽中的条目由 OnCardPlayFinished 处理）
             for (int i = _entries.Count - 1; i >= 0; i--)
@@ -358,9 +359,7 @@ public static class ReadyHandUI
             _entries.Clear();
             _entries.AddRange(reordered);
 
-            bool previewsInContainer = _previewLayer is { } previews
-                && GodotObject.IsInstanceValid(previews) && previews.GetParent() == _container;
-            _container.Visible = _entries.Count > 0 || (previewsInContainer && _growing.Count > 0);
+            _container.Visible = _entries.Count > 0;
             RefreshLayout();
         }
         catch (Exception e)
@@ -702,6 +701,7 @@ public static class ReadyHandUI
         holder.SetClickable(true);
         holder.SetIndexLabel(-1);
         holder.UpdateCard();
+        CultivateFanUI.MarkReady(holder);
 
         var entry = new Entry
         {
@@ -1258,6 +1258,7 @@ public static class ReadyHandUI
         }
 
         UpdateDropBanner();
+        CultivateFanUI.Tick(overlayOpen || InCardPlay);
 
         if (_entries.Count == 0)
             return;
@@ -1385,6 +1386,7 @@ public static class ReadyHandUI
             _previewLayer = null;
             _lastCombinedCount = -1;
             _draggingExtra = null;
+            CultivateFanUI.Reset();
             ReadyExtraHand.Reset();
             _dropBanner = null;
             _dropBannerLabel = null;

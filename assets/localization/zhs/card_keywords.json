@@ -53,14 +53,19 @@
   "VIRIDIS_SETTINGS_STREAMER_SECTION.title": "直播设置",
   "VIRIDIS_SETTINGS_STREAMER_MODE.label": "主播模式",
   "VIRIDIS_SETTINGS_STREAMER_MODE.description": "假如你是主播，千万千万千万千万不要关闭该模式，否则可能造成严重后果。",
-  "VIRIDIS_CULTIVATE_FUSION_PILE.all_ready": "待收获牌已悬浮在上方",
+  "VIRIDIS_CULTIVATE_FUSION_PILE.all_ready": "所有产物均已成熟",
   "VIRIDIS_CULTIVATE_FUSION_READY.drop_to_hand": "加入手牌",
   "VIRIDIS_CULTIVATE_FUSION_READY.hand_full": "手牌已满",
   "VIRIDIS_CULTIVATE_FUSION_READY.queue_label": "待\n收\n获",
   "VIRIDIS_CULTIVATE_FUSION_SELECT.hand_column": "手牌",
   "VIRIDIS_CULTIVATE_FUSION_SELECT.cultivating_column": "栽培中",
-  "VIRIDIS_CULTIVATE_FUSION_SELECT.ready_column": "待收获",
+  "VIRIDIS_CULTIVATE_FUSION_SELECT.ready_column": "已成熟",
   "VIRIDIS_CULTIVATE_FUSION_SELECT.empty_column": "无",
   "VIRIDIS_KEYWORD_FUSION_NAILONG_EXTRA.description": "获得{Amount}层[gold]反踩[/gold]。",
-  "VIRIDIS_CULTIVATE_FUSION_READY.harvest_blocked": "无法收获"
+  "VIRIDIS_CULTIVATE_FUSION_READY.harvest_blocked": "无法收获",
+  "VIRIDIS_CULTIVATE_FUSION_GROWING.next": "下回合",
+  "VIRIDIS_CULTIVATE_FUSION_GROWING.permanent": "∞ 永久",
+  "VIRIDIS_CULTIVATE_FUSION_GROWING.remaining": "{Turns} 回合后",
+  "VIRIDIS_CULTIVATE_FUSION_GROWING.turn": "第 {Turns} 回合",
+  "VIRIDIS_JIROUSU_PUNCH.tooltip": "肌肉素 · 认真一拳\n叶绿素变身，一拳清空所有敌人的生命。\n无视格挡和无实体。"
 }

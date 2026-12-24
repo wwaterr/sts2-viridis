@@ -137,11 +137,9 @@ public sealed class FusionNailongVoiceChangerPower : ModPowerTemplate
         if (play.Player.Creature?.CombatState is not { } combat || combat.HittableEnemies.Count == 0)
             return;
 
-        await DamageCmd.Attack(viewers)
-            .FromCard(play.Card, play)
-            .TargetingRandomOpponents(combat)
-            .WithHitFx("vfx/vfx_attack_slash")
-            .Execute(ctx);
+        // Mirror Mercury Hourglass: unpowered damage with the player as the
+        // dealer but no card source. This must not consume Vigor.
+        await CreatureCmd.Damage(ctx, combat.HittableEnemies, viewers, ValueProp.Unpowered, Owner);
     }
 
     public override bool TryModifyEnergyCostInCombat(CardModel card, decimal originalCost, out decimal modifiedCost)

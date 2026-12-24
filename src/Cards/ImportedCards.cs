@@ -190,7 +190,7 @@ public sealed class DegreeSnob : PlaceholderArtCard, IHypeCard
     protected override void OnUpgrade() => DynamicVars["Hits"].UpgradeValueBy(1m);
 }
 
-/// <summary>隐藏行踪：X费-罕见-技能。获得X层残影和临时敏捷、X层反踩；打出与栽培时获得4（6）点格挡X次。</summary>
+/// <summary>隐藏行踪：X费-罕见-技能。获得X层残影与反踩；打出与栽培时获得5（6）点格挡X次，升级后打出时额外获得1次。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionHiddenTrail")]
 public sealed class HiddenTrail : PlaceholderArtCard, IHypeCard
 {
@@ -203,26 +203,26 @@ public sealed class HiddenTrail : PlaceholderArtCard, IHypeCard
     public override IEnumerable<CardKeyword> CanonicalKeywords => [AntiStompKeyword.Value];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new BlockVar(4m, ValueProp.Move)];
+        [new BlockVar(5m, ValueProp.Move)];
 
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
     [
-        HoverTipFactory.FromPower<AfterimagePower>(),
+        HoverTipFactory.FromPower<BlurPower>(),
         HoverTipFactory.FromPower<FusionAntiStompPower>(),
-        HoverTipFactory.FromPower<FusionTempDexterityPower>(),
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         int x = ResolveEnergyXValue();
-        if (x <= 0)
-            return;
+        if (x > 0)
+        {
+            await Apply<BlurPower>(ctx, play, play.Player.Creature, x);
+            // GainAntiStomp applies the normal Kaozi doubling and cancellation rules.
+            await HypeSystem.GainAntiStomp(ctx, play.Player, x, this);
+        }
 
-        await Apply<AfterimagePower>(ctx, play, play.Player.Creature, x);
-        await Apply<FusionTempDexterityPower>(ctx, play, play.Player.Creature, x);
-        // GainAntiStomp applies the normal Kaozi doubling and cancellation rules.
-        await HypeSystem.GainAntiStomp(ctx, play.Player, x, this);
-        for (int i = 0; i < x; i++)
+        int times = x + (IsUpgraded ? 1 : 0);
+        for (int i = 0; i < times; i++)
             await Block(ctx, play, DynamicVars.Block.BaseValue);
     }
 
@@ -234,7 +234,7 @@ public sealed class HiddenTrail : PlaceholderArtCard, IHypeCard
             await CreatureCmd.GainBlock(player.Creature, DynamicVars.Block.BaseValue, BlockProps.card, null);
     }
 
-    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(2m);
+    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(1m);
 }
 
 /// <summary>随机掉落：2费-罕见-能力。每回合开始时，将一张厕纸（厕纸+）加入手牌。每当你打出厕纸时，获得与其提供反踩相等的活力。</summary>

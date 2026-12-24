@@ -10,6 +10,7 @@ using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Screens.InspectScreens;
 using Viridis.Cultivate;
+using Viridis.Jirousu;
 using Viridis.Relics;
 using ViridisCombat;
 
@@ -46,6 +47,8 @@ public static class HypeCombatUiPatch
 
         if (CombatVariant.Owns(me) || state.Players.Any(CombatVariant.Owns))
             CultivatePileUI.Attach(__instance, me);
+
+        PunchButton.Attach(__instance, state, me);
     }
 }
 
@@ -56,6 +59,7 @@ public static class HypeCombatUiResetPatch
     public static void Postfix()
     {
         HypeCounterUI.Reset();
+        PunchButton.Reset();
         CultivatePileUI.CancelActivePlay();
         CultivatePileUI.Reset();
         CultivateSystem.ResetHandCultivateBatches();
@@ -68,6 +72,7 @@ public static class HypeCombatEndedResetPatch
     [HarmonyPrefix]
     public static void Prefix()
     {
+        PunchButton.Reset();
         CultivatePileUI.CancelActivePlay();
         CultivatePileUI.Reset();
     }

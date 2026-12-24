@@ -270,6 +270,23 @@ for lang in ('eng','zhs'):
         for stem in ('TINY_SEED','VINE_ENTANGLE'):
             assert 'green]' not in cards['VIRIDIS_CARD_FUSION_'+stem+suffix]
         assert ('至多2张' if lang=='zhs' else 'up to 2 cards') in cards['VIRIDIS_CARD_FUSION_HOW_COULD_PEOPLE_BE_SO_MEAN'+suffix]
+    hidden_text = cards['VIRIDIS_CARD_FUSION_HIDDEN_TRAIL.description'] + cards['VIRIDIS_CARD_FUSION_HIDDEN_TRAIL.smartDescription']
+    assert ('Blur' if lang=='eng' else '残影') in hidden_text
+    assert ('Anti-Stomp' if lang=='eng' else '反踩') in hidden_text
+    assert ('Afterimage' if lang=='eng' else '余像') not in hidden_text
+    assert ('Vigor' if lang=='eng' else '活力') not in hidden_text
+    assert ('Stretch' if lang=='eng' else '拉伸') not in hidden_text
+    assert ('Temporary Dexterity' if lang=='eng' else '临时敏捷') not in hidden_text
+    assert '{IfUpgraded:show:' in hidden_text
+    assert '(Gain 1 additional time when played.)' not in hidden_text and '（打出时多获得1次。）' not in hidden_text
+    assert ('gain 1 additional time when played.' if lang=='eng' else '打出时多获得1次。') in hidden_text
+hidden=body('Cards/ImportedCards.cs','HiddenTrail')
+assert 'BlurPower' in hidden and 'FusionAntiStompPower' in hidden
+assert 'AfterimagePower' not in hidden and 'VigorPower' not in hidden and 'StretchPower' not in hidden and 'FusionTempDexterityPower' not in hidden
+assert 'int times = x + (IsUpgraded ? 1 : 0);' in hidden
+assert 'CreatureCmd.Damage' in body('Powers/ImportedPowers.cs','FusionNailongVoiceChangerPower')
+assert 'ValueProp.Unpowered' in body('Powers/ImportedPowers.cs','FusionNailongVoiceChangerPower')
+assert 'DamageCmd.Attack' not in body('Powers/ImportedPowers.cs','FusionNailongVoiceChangerPower')
 # Exercise the production pile transitions with a deterministic card movement double.
 adapter=source('Cultivate/ReadyExtraHand.cs')
 script+=r'''
