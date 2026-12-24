@@ -57,7 +57,7 @@ public static class CultivateTwoColumnSelectPatch
             "VIRIDIS_CULTIVATE_FUSION_SELECT.cultivating_column",
             "栽培中",
             "VIRIDIS_CULTIVATE_FUSION_SELECT.ready_column",
-            "待收获");
+            "已成熟");
 
     public static void BeginSession(
         IReadOnlyList<CardModel> leftCards,

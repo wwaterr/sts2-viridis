@@ -189,21 +189,29 @@ internal static class CultivateHandSelection
             {
                 var holder = row[i];
                 bool focused = focus == i;
-                var pos = HandPosHelper.GetPosition(count, i);
-                if (focus >= 0)
-                    pos.X += Math.Sign(i - focus) * Math.Max(0, 100 - 25 * Math.Abs(i - focus));
-                var scale = HandPosHelper.GetScale(count);
-                float angle = HandPosHelper.GetAngle(count, i);
+                Vector2 pos, scale;
+                float angle;
                 if (upper)
                 {
-                    pos.X *= 0.76f;
-                    // The hand animates as one unit from its bottom anchor.
-                    pos.Y = ReadyExtraHand.RowY(0f, pos.Y, focused);
-                    angle *= 0.7f;
-                    scale = Vector2.One * ReadyExtraHand.RowScale(i, count, focused, scale.X);
+                    // The preview maps back to the same slot as its hidden original.
+                    // Locked artwork has no holder and never participates in selection.
+                    CultivateFanUI.MarkReady(holder);
+                    var pose = CultivateFanLayout.ForCard(CultivateFanUI.Slots, OriginalOf(holder.CardModel!),
+                        i, count, focused, focus < 0 ? null : OriginalOf(row[focus].CardModel!));
+                    pos = pose.Offset;
+                    angle = pose.Angle;
+                    scale = Vector2.One * pose.Scale;
                 }
-                else if (focused)
-                    pos.Y = -holder.Hitbox.Size.Y * 0.5f + 2f;
+                else
+                {
+                    pos = HandPosHelper.GetPosition(count, i);
+                    if (focus >= 0)
+                        pos.X += Math.Sign(i - focus) * Math.Max(0, 100 - 25 * Math.Abs(i - focus));
+                    scale = HandPosHelper.GetScale(count);
+                    angle = HandPosHelper.GetAngle(count, i);
+                    if (focused)
+                        pos.Y = -holder.Hitbox.Size.Y * 0.5f + 2f;
+                }
                 if (focused)
                 {
                     holder.SetScaleInstantly(upper ? scale : Vector2.One);

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="120" viewBox="0 0 220 60">
+  <defs>
+    <linearGradient id="brass" x1="0" y1="0" x2=".9" y2=".3">
+      <stop stop-color="#855029"/><stop offset=".17" stop-color="#ffeab1"/>
+      <stop offset=".36" stop-color="#c49254"/><stop offset=".69" stop-color="#f3d68f"/>
+      <stop offset="1" stop-color="#ae733b"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#36574b"/><stop offset=".44" stop-color="#152f29"/>
+      <stop offset=".94" stop-color="#0c211c"/><stop offset="1" stop-color="#264137"/>
+    </linearGradient>
+  </defs>
+  <path d="M29 5Q110 1 191 5L215 30L191 55Q110 59 29 55L5 30Z" fill="url(#brass)" stroke="#080f0f" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M31 9Q110 6 189 9L208 30L189 51Q110 55 31 51L12 30Z" fill="url(#glass)" stroke="#383322" stroke-width="1.4"/>
+  <path d="M26 17L33 11Q110 8 187 11L194 17" fill="none" stroke="#a9c6a1" stroke-opacity=".42" stroke-width="1.8"/>
+  <path d="M13 30L20 25L26 30L20 35ZM207 30L200 25L194 30L200 35Z" fill="#f9d88a"/>
+</svg>

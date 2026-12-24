@@ -4,11 +4,11 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Combat;
-using MegaCrit.Sts2.Core.Helpers;
 using STS2RitsuLib.CardPiles;
 using STS2RitsuLib.CardPiles.Nodes;
 
@@ -19,6 +19,8 @@ internal static class ReadyExtraHand
 {
     private static PileType? _type;
     private static NModExtraHand? _local;
+    // Optional, read-only hint for the normal fan's neighbour displacement.
+    private static readonly FieldInfo? FocusedHolder = AccessTools.Field(typeof(NModExtraHand), "_focusedHolder");
     private static readonly MethodInfo? RemoveHolder = AccessTools.Method(
         typeof(NModExtraHand), "RemoveHolderForPileMove", [typeof(CardModel), typeof(NHandCardHolder)]);
     private static readonly MethodInfo? Payment = typeof(NModExtraHand).Assembly.GetType("STS2RitsuLib.CardPiles.ModExtraHandPlayCoordinator")
@@ -42,7 +44,10 @@ internal static class ReadyExtraHand
             CardShouldBeVisible = true,
             ExtraHand = new ModCardPileExtraHandSpec
             {
-                Direction = ModExtraHandLayoutDirection.VanillaHand,
+                // RitsuLib evaluates its built-in transform BEFORE LayoutResolver.
+                // Horizontal keeps left/right navigation without indexing the ten-card
+                // table for a large harvest. Layout below supplies the actual hand fan.
+                Direction = ModExtraHandLayoutDirection.Horizontal,
                 ShowPlayableGlow = true,
                 AllowCardPlay = true,
                 Behaviors = ModExtraHandBehavior.None,
@@ -57,10 +62,10 @@ internal static class ReadyExtraHand
     internal static NHandCardHolder? OriginalHolder(CardModel card) =>
         _local is { } hand && GodotObject.IsInstanceValid(hand) && hand.IsInsideTree() ? hand.GetHolder(card) : null;
 
-    // Track the bottom edge like the normal hand. Keep even the outer
-    // cards' centres above the resting hand and lift focused cards clear.
+    // Keep the resting fan tucked under the front row. Only the selected
+    // card rises to the original inspection height.
     internal static float RowY(float height, float offsetY, bool focused)
-        => height - 242f + (focused ? -116f : Math.Clamp((offsetY + 50f) * 0.55f, -8f, 20f));
+        => height + (focused ? -358f : -165f + Math.Clamp((offsetY + 50f) * 0.55f, -6f, 10f));
 
     internal static bool IsCrowdedEdge(int index, int count)
         => count >= 5 && (index == 0 || index == count - 1);
@@ -93,22 +98,19 @@ internal static class ReadyExtraHand
                     parent.MoveChild(hand, sibling.GetIndex());
             }).CallDeferred();
         }
-        var size = hand.GetViewportRect().Size;
-        var original = ctx.DefaultTransform;
-        var offset = original.Position - hand.Size * 0.5f;
-        float x = offset.X * 0.76f;
-        float y = RowY(size.Y, offset.Y, ctx.IsFocused) - hand.Position.Y;
-        var position = new Vector2(hand.Size.X * 0.5f + x, y);
-        if (ctx.Index == 0)
-        {
-            // The live transform includes both hover lift and neighbour push.
-            // Anchor the badge to the resting fan instead.
-            float left = hand.Size.X * 0.5f + HandPosHelper.GetPosition(ctx.Count, 0).X * 0.76f;
-            float top = RowY(size.Y, -50f, false) - hand.Position.Y - 32f;
-            ReadyHandUI.PlaceExtraLabel(hand, new Vector2(left, top));
-        }
-        var scale = Vector2.One * RowScale(ctx.Index, ctx.Count, ctx.IsFocused, HandPosHelper.GetScale(ctx.Count).X);
-        return new ModExtraHandCardTransform(position, scale, original.RotationDegrees * 0.7f, ctx.IsFocused ? 10 : 0);
+        CultivateFanUI.MarkReady(ctx.Holder);
+        var focus = FocusedHolder?.GetValue(hand) as NHandCardHolder;
+        var pose = CultivateFanLayout.ForCard(CultivateFanUI.Slots, ctx.Card, ctx.Index, ctx.Count, ctx.IsFocused,
+            GodotObject.IsInstanceValid(focus) ? focus!.CardModel : null);
+        var origin = new Vector2(hand.Size.X * 0.5f, hand.GetViewportRect().Size.Y - hand.Position.Y);
+        return new ModExtraHandCardTransform(origin + pose.Offset, Vector2.One * pose.Scale, pose.Angle, ctx.IsFocused ? 10 : 0);
+    }
+
+    // Planting/wither can change the fan even if no card entered or left RitsuLib.
+    internal static void RefreshFan()
+    {
+        if (_local is { } hand && GodotObject.IsInstanceValid(hand) && hand.IsInsideTree())
+            DeferredLayoutPatch.Schedule(hand);
     }
 
     internal static bool Contains(CardModel? card) => _type is { } type && card?.Pile?.Type == type;
@@ -220,12 +222,16 @@ internal static class ReadyExtraHand
         {
             if (!ReferenceEquals(__instance, _local) || _flushing)
                 return true;
-            if (!ReferenceEquals(Pending, __instance))
-            {
-                Pending = __instance;
-                Callable.From(() => Flush(__instance)).CallDeferred();
-            }
+            Schedule(__instance);
             return false;
+        }
+
+        internal static void Schedule(NModExtraHand hand)
+        {
+            if (Arrange is null || ReferenceEquals(Pending, hand))
+                return;
+            Pending = hand;
+            Callable.From(() => Flush(hand)).CallDeferred();
         }
 
         private static void Flush(NModExtraHand hand)

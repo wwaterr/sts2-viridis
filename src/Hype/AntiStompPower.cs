@@ -1,4 +1,3 @@
-using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
@@ -25,7 +24,7 @@ public sealed class FusionAntiStompPower : ModPowerTemplate
     public override PowerAssetProfile AssetProfile =>
         new("res://Viridis/images/powers/anti_stomp.ctex", "res://Viridis/images/powers/anti_stomp.ctex");
 
-    public override Task AfterDamageReceived(
+    public override async Task AfterDamageReceived(
         PlayerChoiceContext choiceContext,
         Creature target,
         DamageResult result,
@@ -33,24 +32,13 @@ public sealed class FusionAntiStompPower : ModPowerTemplate
         Creature? dealer,
         CardModel? cardSource)
     {
-        // Floor each damage event independently, including blocked hits and self-damage.
-        if (target == Owner && Owner.Player is { } player && Amount >= 2 &&
+        // 逐段按扣层前的层数计算同接。完全格挡和自伤也消耗一层。
+        if (target == Owner && Owner.Player is { } player && Amount > 0 &&
             (result.TotalDamage > 0 || result.BlockedDamage > 0 || result.UnblockedDamage > 0))
+        {
             HypeSystem.Add(player, Amount / 2);
-
-        return Task.CompletedTask;
-    }
-
-    public override async Task AfterPlayerTurnStartLate(PlayerChoiceContext choiceContext, Player player)
-    {
-        if (player != Owner.Player)
-            return;
-
-        int stacks = Amount;
-        if (stacks <= 0)
-            return;
-
-        await HypeSystem.LoseAntiStomp(choiceContext, player, 1);
+            await HypeSystem.LoseAntiStomp(choiceContext, player, 1);
+        }
     }
 
     public override async Task AfterPowerAmountChanged(

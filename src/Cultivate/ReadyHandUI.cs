@@ -50,8 +50,6 @@ public static class ReadyHandUI
 
     private static NCombatUi? _combatUi;
     private static Control? _container;
-    private static PanelContainer? _queueLabelPanel;
-    private static Label? _queueLabel;
     private static PanelContainer? _dropBanner;
     private static Label? _dropBannerLabel;
     private static StyleBoxFlat? _dropBannerStyle;
@@ -75,21 +73,11 @@ public static class ReadyHandUI
     private static ulong _lastRefreshMs;
 
     private static CardModel? _draggingExtra;
-    private static PanelContainer? _extraLabel;
 
     internal static bool IsDragging(CardModel card) => ReferenceEquals(card, _draggingExtra);
 
     internal static NHandCardHolder? OriginalHolder(CardModel card) =>
         ReadyExtraHand.OriginalHolder(card) ?? _entries.FirstOrDefault(e => ReferenceEquals(e.Card, card))?.Holder;
-
-    internal static void PlaceExtraLabel(Control hand, Vector2 anchor)
-    {
-        if (_extraLabel is null || !GodotObject.IsInstanceValid(_extraLabel) || _extraLabel.GetParent() != hand)
-            _extraLabel = CreateQueueLabel(hand);
-        var size = _extraLabel.GetCombinedMinimumSize();
-        _extraLabel.Position = new Vector2(Math.Max(12f - hand.Position.X, anchor.X - size.X - 198f), anchor.Y - size.Y * 0.5f);
-        _extraLabel.Visible = true;
-    }
 
     // RitsuLib owns the holder, queue and cancellation. Only intercept dragging
     // into the normal hand, which is a harvest action rather than a card play.
@@ -216,7 +204,6 @@ public static class ReadyHandUI
             combatUi.AddChild(container);
             _container = container;
 
-            _queueLabelPanel = CreateQueueLabel(container);
             CreateDropBanner(combatUi);
             HookProcessFrame(combatUi.GetTree());
             Refresh(player);
@@ -224,67 +211,6 @@ public static class ReadyHandUI
         catch (Exception e)
         {
             Log.Error($"[Cultivate] ReadyHandUI.Attach failed: {e}");
-        }
-    }
-
-    private static PanelContainer CreateQueueLabel(Control container)
-    {
-        var style = new StyleBoxFlat
-        {
-            BgColor = new Color(BannerBg.R, BannerBg.G, BannerBg.B, 0.90f),
-            BorderColor = new Color(0.68f, 0.96f, 0.76f, 0.55f),
-            BorderWidthLeft = 2,
-            BorderWidthTop = 2,
-            BorderWidthRight = 2,
-            BorderWidthBottom = 2,
-            CornerRadiusTopLeft = 10,
-            CornerRadiusTopRight = 10,
-            CornerRadiusBottomLeft = 10,
-            CornerRadiusBottomRight = 10,
-            ContentMarginLeft = 10,
-            ContentMarginRight = 10,
-            ContentMarginTop = 8,
-            ContentMarginBottom = 8,
-            ShadowColor = new Color(0f, 0f, 0f, 0.40f),
-            ShadowSize = 5
-        };
-
-        var panel = new PanelContainer
-        {
-            Name = "ReadyQueueLabel",
-            MouseFilter = Control.MouseFilterEnum.Ignore,
-            Visible = false
-        };
-        panel.AddThemeStyleboxOverride("panel", style);
-
-        var label = new Label
-        {
-            Text = GetQueueLabelText(),
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            MouseFilter = Control.MouseFilterEnum.Ignore
-        };
-        label.AddThemeFontSizeOverride("font_size", 20);
-        label.AddThemeColorOverride("font_color", GoldLight);
-        label.AddThemeColorOverride("font_outline_color", InkColor);
-        label.AddThemeConstantOverride("outline_size", 3);
-        panel.AddChild(label);
-
-        container.AddChild(panel);
-        if (container == _container)
-            _queueLabel = label;
-        return panel;
-    }
-
-    private static string GetQueueLabelText()
-    {
-        try
-        {
-            return new LocString("card_keywords", "VIRIDIS_CULTIVATE_FUSION_READY.queue_label").GetFormattedText();
-        }
-        catch
-        {
-            return "待\n收\n获";
         }
     }
 
@@ -361,23 +287,29 @@ public static class ReadyHandUI
     {
         try
         {
-            if (_container is null || !GodotObject.IsInstanceValid(_container))
+            // Only Activate binds the local player. Ignore remote and post-combat callbacks.
+            if (_player is not { } targetPlayer || (player is not null && !ReferenceEquals(player, targetPlayer)))
                 return;
 
-            if (player is not null && _player is not null && !ReferenceEquals(player, _player))
+            if (!GodotObject.IsInstanceValid(_container))
+            {
+                // A replaced combat scene may have freed the previous hand before refresh.
+                if (MegaCrit.Sts2.Core.Nodes.Rooms.NCombatRoom.Instance?.Ui is { } ui
+                    && GodotObject.IsInstanceValid(ui) && ui.IsInsideTree())
+                {
+                    Reset();
+                    Attach(ui, targetPlayer);
+                }
                 return;
-
-            var targetPlayer = player ?? _player;
-            if (targetPlayer is null)
-                return;
+            }
 
             var pending = targetPlayer.Creature?.GetPower<FusionCultivateFieldPower>()?.Pending ?? new List<Planting>();
             var readyList = pending
                 .Where(p => p.IsReady && p.ReadyCard is not null && !ReadyExtraHand.Contains(p.ReadyCard) && !_pendingPlay.Contains(p))
                 .ToList();
 
-            if (_extraLabel is not null && GodotObject.IsInstanceValid(_extraLabel))
-                _extraLabel.Visible = pending.Any(p => p.IsReady && ReadyExtraHand.Contains(p.ReadyCard));
+            if (_combatUi is not null)
+                CultivateFanUI.Sync(_combatUi, targetPlayer, pending);
 
             // 1. 移除已不在待收获列表中的 holder（正在拖拽中的条目由 OnCardPlayFinished 处理）
             for (int i = _entries.Count - 1; i >= 0; i--)
@@ -485,6 +417,7 @@ public static class ReadyHandUI
         holder.SetClickable(true);
         holder.SetIndexLabel(-1);
         holder.UpdateCard();
+        CultivateFanUI.MarkReady(holder);
 
         var entry = new Entry
         {
@@ -561,29 +494,6 @@ public static class ReadyHandUI
         int hoveredIdx = overlayOpen ? -1 : resting.FindIndex(e => e.Hovered);
         bool dragging = InCardPlay;
 
-        if (_queueLabelPanel is not null && GodotObject.IsInstanceValid(_queueLabelPanel))
-        {
-            if (resting.Count > 0)
-            {
-                if (_queueLabel is not null && GodotObject.IsInstanceValid(_queueLabel))
-                    _queueLabel.Text = GetQueueLabelText();
-                _queueLabelPanel.Visible = true;
-                var firstPos = ComputeBasePosition(0, resting.Count);
-                var panelSize = _queueLabelPanel.GetCombinedMinimumSize();
-                float labelX = MathF.Max(12f, firstPos.X - 82f - panelSize.X);
-                float labelY = firstPos.Y - panelSize.Y * 0.5f;
-                _queueLabelPanel.Position = new Vector2(labelX, labelY);
-                if (_queueLabelPanel.GetParent() == _container)
-                    _container.MoveChild(_queueLabelPanel, 0);
-            }
-            else
-            {
-                _queueLabelPanel.Visible = false;
-            }
-        }
-
-        int childOffset = (_queueLabelPanel is not null && GodotObject.IsInstanceValid(_queueLabelPanel) && _queueLabelPanel.GetParent() == _container) ? 1 : 0;
-
         for (int i = 0; i < resting.Count; i++)
         {
             var entry = resting[i];
@@ -591,7 +501,7 @@ public static class ReadyHandUI
 
             // 从左到右排列子节点，使右侧卡牌自然覆盖左侧卡牌边缘。
             if (holder.GetParent() == _container)
-                _container.MoveChild(holder, i + childOffset);
+                _container.MoveChild(holder, i);
 
             var pos = ComputeBasePosition(i, resting.Count);
             bool edge = ReadyExtraHand.IsCrowdedEdge(i, resting.Count);
@@ -1060,6 +970,7 @@ public static class ReadyHandUI
         }
 
         UpdateDropBanner();
+        CultivateFanUI.Tick(overlayOpen || InCardPlay);
 
         if (_entries.Count == 0)
             return;
@@ -1173,13 +1084,9 @@ public static class ReadyHandUI
         {
             _combatUi = null;
             _container = null;
-            if (_extraLabel is not null && GodotObject.IsInstanceValid(_extraLabel))
-                _extraLabel.QueueFree();
-            _extraLabel = null;
+            CultivateFanUI.Reset();
             _draggingExtra = null;
             ReadyExtraHand.Reset();
-            _queueLabelPanel = null;
-            _queueLabel = null;
             _dropBanner = null;
             _dropBannerLabel = null;
             _dropBannerStyle = null;

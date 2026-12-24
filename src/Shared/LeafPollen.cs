@@ -81,7 +81,7 @@ internal sealed class LeafPollen
         if (GodotObject.IsInstanceValid(_front)) _front.QueueFree();
     }
 
-    private static ImageTexture Atlas()
+    internal static ImageTexture Atlas()
     {
         if (GodotObject.IsInstanceValid(_atlas)) return _atlas!;
         using var stream = typeof(LeafPollen).Assembly.GetManifestResourceStream("Viridis.LeafMarks.svg")

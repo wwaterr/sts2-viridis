@@ -4,6 +4,8 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.ValueProps;
 using Viridis.Cards;
 using Viridis.Characters;
 using Viridis.Powers;
@@ -127,13 +129,27 @@ public static class HypeSystem
         return amount;
     }
 
-    /// <summary>失去所有考子和反踩，返回累计失去的层数。</summary>
+    private static async Task GrantBlockForKaoziLoss(Player player, int amount)
+    {
+        if (amount > 0)
+            await CreatureCmd.GainBlock(player.Creature, amount, ValueProp.Unpowered, null);
+    }
+
+    private static async Task GrantVigorForAntiStompLoss(PlayerChoiceContext ctx, Player player, int amount)
+    {
+        if (amount > 0)
+            await PowerCmd.Apply<VigorPower>(ctx, player.Creature, amount, player.Creature, null);
+    }
+
+    /// <summary>失去所有考子和反踩，按实际失去的层数结算格挡和活力。</summary>
     public static async Task<int> ClearPolarity(PlayerChoiceContext ctx, Player? player)
     {
         if (player?.Creature is not { } creature)
             return 0;
 
         int removed = 0;
+        int removedKaozi = 0;
+        int removedAnti = 0;
 
         bool outer = !_mutatingPolarity;
         if (outer)
@@ -143,14 +159,18 @@ public static class HypeSystem
         {
             if (creature.GetPower<FusionKaoziPower>() is { } kaozi)
             {
-                removed += Math.Max(0, kaozi.Amount);
+                removedKaozi = Math.Max(0, kaozi.Amount);
+                removed += removedKaozi;
                 await PowerCmd.Remove(kaozi);
             }
             if (creature.GetPower<FusionAntiStompPower>() is { } anti)
             {
-                removed += Math.Max(0, anti.Amount);
+                removedAnti = Math.Max(0, anti.Amount);
+                removed += removedAnti;
                 await PowerCmd.Remove(anti);
             }
+            await GrantBlockForKaoziLoss(player, removedKaozi);
+            await GrantVigorForAntiStompLoss(ctx, player, removedAnti);
         }
         finally
         {
@@ -182,7 +202,7 @@ public static class HypeSystem
         }
     }
 
-    /// <summary>获得考子：先抵消反踩，剩余部分计入考子。</summary>
+    /// <summary>持有反踩时新获得的考子翻倍，抵消反踩后保留余量。</summary>
     public static async Task GainKaozi(
         PlayerChoiceContext ctx,
         Player? player,
@@ -191,6 +211,9 @@ public static class HypeSystem
     {
         if (player?.Creature is not { } creature || amount <= 0)
             return;
+
+        if (creature.GetPower<FusionAntiStompPower>() is { Amount: > 0 })
+            amount *= 2;
 
         bool outer = !_mutatingPolarity;
         if (outer)
@@ -207,6 +230,7 @@ public static class HypeSystem
                     await PowerCmd.Remove(anti);
                 else
                     anti.SetAmount(anti.Amount - cancel);
+                await GrantVigorForAntiStompLoss(ctx, player, cancel);
             }
 
             if (amount > 0)
@@ -222,7 +246,7 @@ public static class HypeSystem
         }
     }
 
-    /// <summary>获得反踩：若拥有本质调情则转为获得考子；否则先抵消考子，剩余计入反踩。</summary>
+    /// <summary>持有考子时新获得的反踩翻倍，再结算本质调情或抵消。</summary>
     public static async Task GainAntiStomp(
         PlayerChoiceContext ctx,
         Player? player,
@@ -231,6 +255,9 @@ public static class HypeSystem
     {
         if (player?.Creature is not { } creature || amount <= 0)
             return;
+
+        if (creature.GetPower<FusionKaoziPower>() is { Amount: > 0 })
+            amount *= 2;
 
         if (creature.GetPower<FusionEssentialFlirtingPower>() is not null)
         {
@@ -253,6 +280,7 @@ public static class HypeSystem
                     await PowerCmd.Remove(kaozi);
                 else
                     kaozi.SetAmount(kaozi.Amount - cancel);
+                await GrantBlockForKaoziLoss(player, cancel);
             }
 
             if (amount > 0)
@@ -278,6 +306,7 @@ public static class HypeSystem
         if (kaozi is null || kaozi.Amount <= 0)
             return;
 
+        int lost = Math.Min(amount, kaozi.Amount);
         bool outer = !_mutatingPolarity;
         if (outer)
             _mutatingPolarity = true;
@@ -288,6 +317,7 @@ public static class HypeSystem
                 await PowerCmd.Remove(kaozi);
             else
                 kaozi.SetAmount(kaozi.Amount - amount);
+            await GrantBlockForKaoziLoss(player, lost);
         }
         finally
         {
@@ -307,6 +337,7 @@ public static class HypeSystem
         if (anti is null || anti.Amount <= 0)
             return;
 
+        int lost = Math.Min(amount, anti.Amount);
         bool outer = !_mutatingPolarity;
         if (outer)
             _mutatingPolarity = true;
@@ -317,6 +348,7 @@ public static class HypeSystem
                 await PowerCmd.Remove(anti);
             else
                 anti.SetAmount(anti.Amount - amount);
+            await GrantVigorForAntiStompLoss(ctx, player, lost);
         }
         finally
         {
@@ -364,6 +396,9 @@ public static class HypeSystem
                     await PowerCmd.Remove(anti);
                 else
                     anti.SetAmount(remAnti);
+
+                await GrantBlockForKaoziLoss(player, cancel);
+                await GrantVigorForAntiStompLoss(ctx, player, cancel);
             }
         }
         finally

@@ -20,6 +20,12 @@
   <ItemGroup>
     <Compile Include="src/**/*.cs" />
     <EmbeddedResource Include="src/Shared/LeafMarks.svg" LogicalName="Viridis.LeafMarks.svg" />
+    <EmbeddedResource Include="src/Jirousu/Jirousu.png" LogicalName="Viridis.Jirousu.png" />
+    <EmbeddedResource Include="src/Cultivate/CropLock.svg" LogicalName="Viridis.CropLock.svg" />
+    <EmbeddedResource Include="src/Cultivate/CropFrame.svg" LogicalName="Viridis.CropFrame.svg" />
+    <EmbeddedResource Include="src/Cultivate/CropSeal.svg" LogicalName="Viridis.CropSeal.svg" />
+    <EmbeddedResource Include="src/Cultivate/CropWatch.svg" LogicalName="Viridis.CropWatch.svg" />
+    <EmbeddedResource Include="src/Cultivate/HarvestTrim.svg" LogicalName="Viridis.HarvestTrim.svg" />
   </ItemGroup>
   <Target Name="CheckBuildPaths" BeforeTargets="ResolveAssemblyReferences">
     <Error Condition="!Exists('$(Sts2Dir)\sts2.dll')" Text="Set Sts2Dir or STS2_DATA_DIR to the Slay the Spire 2 assemblies directory." />

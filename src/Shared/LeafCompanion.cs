@@ -36,7 +36,7 @@ internal sealed class LeafCompanion
     private Flight _flight;
     private Flight _afterPass;
     private Pose _pose, _from;
-    private bool _right;
+    private bool _right, _transformed;
 
     private enum Flight { Free, Strike, Brace, Reach, Hurt, Tired, Down }
     private readonly record struct Pose(float X, float Y, float Look, float Size, float Bank, bool Back);
@@ -99,7 +99,7 @@ internal sealed class LeafCompanion
 
     // Guard against a power changing before the room exists, after its visual
     // was released, or on a non-Viridis player who borrowed a Viridis card.
-    private static LeafCompanion? For(Player player)
+    internal static LeafCompanion? For(Player player)
     {
         return player.Creature is { } owner && Active.TryGetValue(owner, out var weak)
             && weak.TryGetTarget(out var bird) && GodotObject.IsInstanceValid(bird._chick)
@@ -110,6 +110,16 @@ internal sealed class LeafCompanion
     internal static void Nod(Player player) { if (For(player) is { } bird) bird._nod = .48f; }
     internal static void Dive(Player player) { if (For(player) is { } bird) bird._dive = .67f; }
     internal static void Cheer(Player player) { if (For(player) is { _cheer: <= 0f } bird) bird._cheer = .65f; }
+
+    // Let the Spine tracks keep advancing while the alternate form is on screen.
+    internal Vector2 FootPosition => _chick.GlobalPosition;
+
+    internal void SetTransformed(bool active)
+    {
+        _transformed = active;
+        if (GodotObject.IsInstanceValid(_layer) && GodotObject.IsInstanceValid(_body))
+            _layer.Visible = _body.Visible && !active;
+    }
 
     private LeafCompanion(Node2D body, Creature owner, PackedScene art)
     {
@@ -478,7 +488,7 @@ internal sealed class LeafCompanion
         // Scale around the foot bone so both jumps keep the same ground contacts.
         _chick.Scale = Vector2.One * (p.Size * Magnification);
         _layer.Transform = _body.Transform;
-        _layer.Visible = _body.Visible;
+        _layer.Visible = _body.Visible && !_transformed;
         _layer.Modulate = _body.Modulate;
         _layer.ZIndex = _body.ZIndex;
         // The renderer must only change depth outside the two silhouettes.
