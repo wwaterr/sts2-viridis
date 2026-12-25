@@ -20,6 +20,7 @@ internal static class ReadyExtraHand
 {
     private static PileType? _type;
     private static NModExtraHand? _local;
+    private static float _appliedRecedeOffset;
     // Optional, read-only hint for the normal fan's neighbour displacement.
     private static readonly FieldInfo? FocusedHolder = AccessTools.Field(typeof(NModExtraHand), "_focusedHolder");
     private static readonly MethodInfo? RemoveHolder = AccessTools.Method(
@@ -109,6 +110,8 @@ internal static class ReadyExtraHand
         if (!ReferenceEquals(_local, hand))
         {
             _local = hand;
+            _appliedRecedeOffset = 0f;
+            ApplyRecedeOffset(CultivateFanUI.RecedeOffset);
             // Godot routes mouse input by sibling order, independently of ZIndex.
             // The normal hand must own the overlapping part of the resting cards.
             Callable.From(() =>
@@ -128,8 +131,22 @@ internal static class ReadyExtraHand
         var focus = FocusedHolder?.GetValue(hand) as NHandCardHolder;
         var pose = CultivateFanLayout.ForCard(CultivateFanUI.Slots, ctx.Card, ctx.Index, ctx.Count, ctx.IsFocused,
             GodotObject.IsInstanceValid(focus) ? focus!.CardModel : null);
-        var origin = new Vector2(hand.Size.X * 0.5f, hand.GetViewportRect().Size.Y - hand.Position.Y);
+        float baseHandY = hand.Position.Y - _appliedRecedeOffset;
+        var origin = new Vector2(hand.Size.X * 0.5f, hand.GetViewportRect().Size.Y - baseHandY);
         return new ModExtraHandCardTransform(origin + pose.Offset, Vector2.One * pose.Scale, pose.Angle, ctx.IsFocused ? 10 : 0);
+    }
+
+    internal static void ApplyRecedeOffset(float offset)
+    {
+        if (_local is not { } hand || !GodotObject.IsInstanceValid(hand) || !hand.IsInsideTree())
+            return;
+
+        float delta = offset - _appliedRecedeOffset;
+        if (MathF.Abs(delta) < 0.01f)
+            return;
+
+        hand.Position = new Vector2(hand.Position.X, hand.Position.Y + delta);
+        _appliedRecedeOffset = offset;
     }
 
     // Planting/wither can change the fan even if no card entered or left RitsuLib.
@@ -229,6 +246,7 @@ internal static class ReadyExtraHand
     internal static void Reset()
     {
         _local = null;
+        _appliedRecedeOffset = 0f;
         DeferredLayoutPatch.Pending = null;
     }
 

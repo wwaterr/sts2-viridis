@@ -999,7 +999,10 @@ public static class ReadyHandUI
         }
 
         UpdateDropBanner();
-        CultivateFanUI.Tick(overlayOpen || InCardPlay);
+        float recedeOffset = CultivateFanUI.UpdateRecede(_player, _container.GetViewport());
+        if (MathF.Abs(_container.Position.Y - recedeOffset) > 0.01f)
+            _container.Position = new Vector2(_container.Position.X, recedeOffset);
+        CultivateFanUI.Tick(overlayOpen || InCardPlay || CultivateFanUI.IsReceded);
 
         if (_entries.Count == 0)
             return;
