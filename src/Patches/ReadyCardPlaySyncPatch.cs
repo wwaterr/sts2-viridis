@@ -272,18 +272,18 @@ public static class HarvestToHandSkipPlayQueuePatch
 {
     [HarmonyPrefix]
     [HarmonyPatch("OnActionEnqueued", [typeof(GameAction)])]
-    public static bool PrefixOnActionEnqueued(GameAction action)
-        => action is not PlayCardAction pca || pca.TargetId != CultivateSystem.HarvestToHandTargetId;
+    public static bool PrefixOnActionEnqueued(GameAction __0)
+        => __0 is not PlayCardAction pca || pca.TargetId != CultivateSystem.HarvestToHandTargetId;
 
     [HarmonyPrefix]
     [HarmonyPatch("UpdateCardBeforeExecution", [typeof(PlayCardAction)])]
-    public static bool PrefixUpdateCardBeforeExecution(PlayCardAction action)
-        => action.TargetId != CultivateSystem.HarvestToHandTargetId;
+    public static bool PrefixUpdateCardBeforeExecution(PlayCardAction __0)
+        => __0.TargetId != CultivateSystem.HarvestToHandTargetId;
 
     [HarmonyPrefix]
     [HarmonyPatch("OnLocalCardPlayed")]
-    public static bool PrefixOnLocalCardPlayed(PlayCardAction action)
-        => action.TargetId != CultivateSystem.HarvestToHandTargetId;
+    public static bool PrefixOnLocalCardPlayed(PlayCardAction __0)
+        => __0.TargetId != CultivateSystem.HarvestToHandTargetId;
 }
 
 /// <summary>
