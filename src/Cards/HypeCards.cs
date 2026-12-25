@@ -24,7 +24,7 @@ public sealed class GoLive : CultivateCard, IHypeCard
         {
             new DamageVar(8m, ValueProp.Move),
             new IntVar("ViewerGain", 3m),
-            new PowerVar<FusionKaoziPower>(1m),
+            new KaoziGainVar(1m),
         };
 
     public override IEnumerable<CardKeyword> CanonicalKeywords =>

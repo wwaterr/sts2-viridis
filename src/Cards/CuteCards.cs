@@ -21,7 +21,7 @@ public sealed class NiangCare : PlaceholderArtCard, IHypeCard
     public NiangCare() : base(0, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        new DynamicVar[] { new PowerVar<FusionKaoziPower>(4m) };
+        new DynamicVar[] { new KaoziGainVar(4m) };
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { KaoziKeyword.Value };
 
@@ -45,7 +45,7 @@ public sealed class NiangWave : PlaceholderArtCard, IHypeCard
         new DynamicVar[]
         {
             new BlockVar(5m, ValueProp.Move),
-            new PowerVar<FusionKaoziPower>(1m),
+            new KaoziGainVar(1m),
         };
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { KaoziKeyword.Value };
@@ -73,7 +73,7 @@ public sealed class NiangSmile : PlaceholderArtCard, IHypeCard
         new DynamicVar[]
         {
             new DamageVar(6m, ValueProp.Move),
-            new PowerVar<FusionKaoziPower>(1m),
+            new KaoziGainVar(1m),
         };
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => new[] { KaoziKeyword.Value };

@@ -47,6 +47,7 @@ public sealed class LikeYou : PlaceholderArtCard, IHypeCard
         }
         await CardPileCmd.AddGeneratedCardsToCombat(joys, PileType.Hand, play.Player);
         await Apply<FusionLikeYouPower>(ctx, play, play.Player.Creature, DynamicVars["FusionKaoziPower"].BaseValue);
+        HypeCardPreview.RefreshNow(play.Player);
     }
 }
 
@@ -76,7 +77,7 @@ public sealed class HateYou : PlaceholderArtCard, IHypeCard
         new DamageVar(8m, ValueProp.Move),
         new PowerVar<VulnerablePower>(2m),
         new PowerVar<DebilitatePower>(2m),
-        new PowerVar<FusionKaoziPower>(3m),
+        new KaoziGainVar(3m),
     ];
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
@@ -138,6 +139,7 @@ public sealed class EssentialFlirting : PlaceholderArtCard, IHypeCard
         }
 
         await Apply<FusionEssentialFlirtingPower>(ctx, play, play.Player.Creature, 1m);
+        HypeCardPreview.RefreshNow(play.Player);
     }
 }
 
@@ -185,7 +187,7 @@ public sealed class MountainClimbing : PlaceholderArtCard, IHypeCard
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new PowerVar<IntangiblePower>(1m),
-        new IntVar("AntiStomp", 5m),
+        new AntiStompGainIntVar(5m),
     ];
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Ethereal, CardKeyword.Exhaust];
@@ -268,7 +270,7 @@ public sealed class VtuberAppreciationStream : PlaceholderArtCard, IHypeCard
     [
         new BlockVar(8m, ValueProp.Move),
         new PowerVar<WeakPower>(2m),
-        new PowerVar<FusionAntiStompPower>(2m),
+        new AntiStompGainVar(2m),
     ];
 
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
@@ -311,7 +313,7 @@ public sealed class MoeRadioStream : PlaceholderArtCard, IHypeCard
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new PowerVar<FusionKaoziPower>(3m),
+        new KaoziGainVar(3m),
         new IntVar("Viewer", 3m),
     ];
 

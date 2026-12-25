@@ -85,7 +85,7 @@ public sealed class HeavenlyMelody : CultivateCard
         new DynamicVar[]
         {
             new IntVar("Viewer", 2m),
-            new PowerVar<FusionKaoziPower>(2m),
+            new KaoziGainVar(2m),
             new EnergyVar(1)
         };
 

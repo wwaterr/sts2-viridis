@@ -1,4 +1,6 @@
+using System.Reflection;
 using Godot;
+using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -29,7 +31,21 @@ internal static partial class CultivateFanUI
     private static readonly Dictionary<Planting, Crop> Crops = new(ReferenceEqualityComparer.Instance);
     private static ulong _nextTick;
     private static bool _failed, _trimFailed;
+    private const float RecedeDistance = 100f; // Matches NPlayerHand._disablePosition.Y
+    private const double RecedeDurationMs = 200.0; // Matches NPlayerHand._enableDisableDuration (0.2s)
+    private static readonly FieldInfo? HandIsDisabledField = AccessTools.Field(typeof(NPlayerHand), "_isDisabled");
+    private static readonly FieldInfo? HandAnimEnableTweenField = AccessTools.Field(typeof(NPlayerHand), "_animEnableTween");
+    private static readonly FieldInfo? HandAnimInTweenField = AccessTools.Field(typeof(NPlayerHand), "_animInTween");
+    private static readonly FieldInfo? HandAnimOutTweenField = AccessTools.Field(typeof(NPlayerHand), "_animOutTween");
+    private static bool _turnReceded;
+    private static float _recedeOffset, _recedeFrom, _recedeTo;
+    private static ulong _recedeStartMs;
+    private static bool _handHoverActive;
+    private static float _handHoverOffset, _handHoverFrom, _handHoverTo;
+    private static ulong _handHoverStartMs;
     internal static IReadOnlyList<Planting> Slots => _slots;
+    internal static float RecedeOffset => _recedeOffset;
+    internal static bool IsReceded => _recedeTo > 0f || _recedeOffset > 0.5f;
 
     private sealed class Crop(Control face, Label title, Label timer, TextureRect clock)
     {
@@ -437,7 +453,7 @@ internal static partial class CultivateFanUI
             if (Crops.Count == 0 || _layer is null || !GodotObject.IsInstanceValid(_layer) || !_layer.IsInsideTree())
                 return;
             var size = _layer.GetViewportRect().Size;
-            _layer.Position = new Vector2(size.X / 2, size.Y);
+            _layer.Position = new Vector2(size.X / 2, size.Y + _recedeOffset);
             UpdateInspection(_layer, size, suppressHover);
             var combat = CombatManager.Instance;
             bool afterTick = _player?.Creature?.CombatState?.CurrentSide == CombatSide.Enemy
@@ -480,10 +496,162 @@ internal static partial class CultivateFanUI
         Log.Warn($"[Cultivate] Hiding crop previews for this combat: {ex}");
     }
 
+    internal static float UpdateRecede(Player? player, Viewport? viewport)
+    {
+        bool hasCrops = _slots.Length > 0;
+        var combat = CombatManager.Instance;
+        var side = player?.Creature?.CombatState?.CurrentSide;
+        if (side == CombatSide.Enemy
+            || combat.EndingPlayerTurnPhaseOne
+            || combat.EndingPlayerTurnPhaseTwo
+            || combat.IsEnemyTurnStarted)
+        {
+            _turnReceded = true;
+        }
+        else if (side == CombatSide.Player && !combat.PlayerActionsDisabled)
+        {
+            _turnReceded = false;
+        }
+
+        bool creatureHovered = hasCrops && IsHoveringCreature(viewport);
+        bool shouldRecede = hasCrops && (_turnReceded || creatureHovered);
+        float target = shouldRecede ? RecedeDistance : 0f;
+        if (MathF.Abs(target - _recedeTo) > 0.01f)
+        {
+            _recedeFrom = _recedeOffset;
+            _recedeTo = target;
+            _recedeStartMs = Time.GetTicksMsec();
+            if (target > 0f && _raised >= 0)
+                LowerInspection(immediate: false);
+        }
+
+        if (MathF.Abs(_recedeOffset - _recedeTo) > 0.01f)
+        {
+            double t = Math.Clamp((Time.GetTicksMsec() - _recedeStartMs) / RecedeDurationMs, 0.0, 1.0);
+            float eased = 1f - MathF.Pow(1f - (float)t, 3f);
+            _recedeOffset = t >= 1.0 ? _recedeTo : float.Lerp(_recedeFrom, _recedeTo, eased);
+        }
+        else
+        {
+            _recedeOffset = _recedeTo;
+        }
+
+        if (_layer is not null && GodotObject.IsInstanceValid(_layer) && _layer.IsInsideTree())
+        {
+            var size = _layer.GetViewportRect().Size;
+            _layer.Position = new Vector2(size.X / 2, size.Y + _recedeOffset);
+        }
+
+        ReadyExtraHand.ApplyRecedeOffset(_recedeOffset);
+        UpdateHandHoverRecede(creatureHovered && !_turnReceded);
+        return _recedeOffset;
+    }
+
+    private static void UpdateHandHoverRecede(bool wantHandHover)
+    {
+        var hand = NPlayerHand.Instance;
+        if (hand is null || !GodotObject.IsInstanceValid(hand) || !hand.IsInsideTree())
+        {
+            ResetHandHoverState();
+            return;
+        }
+
+        // Never fight native AnimDisable (turn end / action execution) or combat AnimIn / AnimOut.
+        bool nativeDisabled = HandIsDisabledField?.GetValue(hand) is true;
+        bool inOutRunning = IsTweenRunning(HandAnimInTweenField?.GetValue(hand) as Tween)
+            || IsTweenRunning(HandAnimOutTweenField?.GetValue(hand) as Tween);
+        if (nativeDisabled || inOutRunning)
+        {
+            ResetHandHoverState();
+            return;
+        }
+
+        bool blocked = hand.InCardPlay || ReadyHandUI.InCardPlay || hand.CurrentMode != NPlayerHand.Mode.Play;
+        float target = wantHandHover && !blocked ? RecedeDistance : 0f;
+
+        if (!_handHoverActive && target <= 0f)
+            return;
+
+        if (!_handHoverActive)
+        {
+            _handHoverActive = true;
+            if (HandAnimEnableTweenField?.GetValue(hand) is Tween enableTween && GodotObject.IsInstanceValid(enableTween))
+                enableTween.Kill();
+            _handHoverOffset = hand.Position.Y;
+            _handHoverFrom = _handHoverOffset;
+            _handHoverTo = target;
+            _handHoverStartMs = Time.GetTicksMsec();
+        }
+        else if (MathF.Abs(target - _handHoverTo) > 0.01f)
+        {
+            if (target > 0f && HandAnimEnableTweenField?.GetValue(hand) is Tween enableTween && GodotObject.IsInstanceValid(enableTween))
+                enableTween.Kill();
+            _handHoverFrom = _handHoverOffset;
+            _handHoverTo = target;
+            _handHoverStartMs = Time.GetTicksMsec();
+        }
+
+        if (MathF.Abs(_handHoverOffset - _handHoverTo) > 0.01f)
+        {
+            double t = Math.Clamp((Time.GetTicksMsec() - _handHoverStartMs) / RecedeDurationMs, 0.0, 1.0);
+            float eased = 1f - MathF.Pow(1f - (float)t, 3f);
+            _handHoverOffset = t >= 1.0 ? _handHoverTo : float.Lerp(_handHoverFrom, _handHoverTo, eased);
+        }
+        else
+        {
+            _handHoverOffset = _handHoverTo;
+        }
+
+        hand.Position = new Vector2(hand.Position.X, _handHoverOffset);
+        if (_handHoverTo <= 0f && MathF.Abs(_handHoverOffset) < 0.01f)
+        {
+            hand.Position = new Vector2(hand.Position.X, 0f);
+            ResetHandHoverState();
+        }
+    }
+
+    private static bool IsTweenRunning(Tween? tween)
+        => tween is not null && GodotObject.IsInstanceValid(tween) && tween.IsRunning();
+
+    private static void ResetHandHoverState()
+    {
+        _handHoverActive = false;
+        _handHoverOffset = 0f;
+        _handHoverFrom = 0f;
+        _handHoverTo = 0f;
+        _handHoverStartMs = 0;
+    }
+
+    private static bool IsHoveringCreature(Viewport? viewport)
+    {
+        if (NCombatRoom.Instance is { } room)
+        {
+            foreach (var creature in room.CreatureNodes)
+            {
+                if (GodotObject.IsInstanceValid(creature) && creature.IsInsideTree() && creature.IsFocused)
+                    return true;
+            }
+        }
+
+        for (Node? node = viewport?.GuiGetHoveredControl(); node is not null; node = node.GetParent())
+        {
+            if (node is NCreature { IsInteractable: true })
+                return true;
+        }
+
+        return false;
+    }
+
     internal static void Reset()
     {
         _raised = -1;
         _nextTick = 0;
+        _turnReceded = false;
+        _recedeOffset = 0f;
+        _recedeFrom = 0f;
+        _recedeTo = 0f;
+        _recedeStartMs = 0;
+        ResetHandHoverState();
         if (GodotObject.IsInstanceValid(_layer))
         {
             _layer!.Hide();

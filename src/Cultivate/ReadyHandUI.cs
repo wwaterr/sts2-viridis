@@ -168,6 +168,18 @@ public static class ReadyHandUI
     public static bool IsReadyHolder(NCardHolder? holder) =>
         holder is not null && _entries.Any(e => ReferenceEquals(e.Holder, holder));
 
+    internal static void RefreshCardPreviews()
+    {
+        foreach (var entry in _entries)
+        {
+            if (entry.Holder is null || !GodotObject.IsInstanceValid(entry.Holder))
+                continue;
+            if (entry.Holder.CardNode is { } node && GodotObject.IsInstanceValid(node))
+                node.UpdateVisuals(PileType.Hand, CardPreviewMode.Normal);
+            Hype.HypeCardPreview.SyncBadge(entry.Holder);
+        }
+    }
+
     private static bool HasOpenOverlay() => NOverlayStack.Instance is { ScreenCount: > 0 };
 
     public static void Attach(NCombatUi combatUi, Player player)
@@ -418,6 +430,7 @@ public static class ReadyHandUI
         holder.SetIndexLabel(-1);
         holder.UpdateCard();
         CultivateFanUI.MarkReady(holder);
+        Hype.HypeCardPreview.SyncBadge(holder);
 
         var entry = new Entry
         {
@@ -970,7 +983,10 @@ public static class ReadyHandUI
         }
 
         UpdateDropBanner();
-        CultivateFanUI.Tick(overlayOpen || InCardPlay);
+        float recedeOffset = CultivateFanUI.UpdateRecede(_player, _container.GetViewport());
+        if (MathF.Abs(_container.Position.Y - recedeOffset) > 0.01f)
+            _container.Position = new Vector2(_container.Position.X, recedeOffset);
+        CultivateFanUI.Tick(overlayOpen || InCardPlay || CultivateFanUI.IsReceded);
 
         if (_entries.Count == 0)
             return;

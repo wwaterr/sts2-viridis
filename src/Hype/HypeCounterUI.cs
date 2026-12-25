@@ -155,6 +155,7 @@ public static class HypeCounterUI
 
     public static void Refresh(Player? player)
     {
+        HypeCardPreview.RefreshIfPolarityChanged(player);
         if (!ReferenceEquals(player, _player) || _stack is null || !GodotObject.IsInstanceValid(_stack)
             || _viewers is null || _polarity is null)
             return;
@@ -216,6 +217,7 @@ public static class HypeCounterUI
             _viewers = _polarity = null;
             _player = null;
             _sign = int.MinValue;
+            HypeCardPreview.Reset();
         }
     }
 }

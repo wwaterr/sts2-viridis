@@ -142,3 +142,14 @@ public static class CultivateAlwaysWithHarvestTipPatch
         hoverTips = list;
     }
 }
+
+/// <summary>手牌布局刷新时同步每张手牌顶部中央的考子/反踩极性收益图标。</summary>
+[HarmonyPatch(typeof(NPlayerHand), "RefreshLayout")]
+public static class HypeHandPolarityBadgePatch
+{
+    [HarmonyPostfix]
+    public static void Postfix(NPlayerHand __instance)
+    {
+        HypeCardPreview.SyncHandBadges(__instance);
+    }
+}

@@ -41,7 +41,7 @@ public sealed class FusionMangoPower : ModPowerTemplate
         if (Owner.CombatState?.HittableEnemies is { } enemies)
         {
             foreach (var enemy in enemies.ToList())
-                await CreatureCmd.Damage(choiceContext, enemy, due, ValueProp.Move, Owner);
+                await CreatureCmd.Damage(choiceContext, enemy, due, ValueProp.Unpowered, Owner);
         }
 
         if (Amount > due)

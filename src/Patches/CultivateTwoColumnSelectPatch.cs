@@ -148,7 +148,7 @@ public static class CultivateTwoColumnSelectPatch
                 root.AddChild(columns);
 
                 var holders = new List<NGridCardHolder>();
-                var selectionVisuals = new List<(CardModel Card, Panel Highlight)>();
+                var selectionVisuals = new List<(CardModel Card, NCard CardNode, Panel Highlight)>();
                 root.TreeExiting += () =>
                 {
                     foreach (var h in holders)
@@ -209,7 +209,7 @@ public static class CultivateTwoColumnSelectPatch
         string titleText,
         IReadOnlyList<CardModel> cards,
         List<NGridCardHolder> holders,
-        List<(CardModel Card, Panel Highlight)> selectionVisuals)
+        List<(CardModel Card, NCard CardNode, Panel Highlight)> selectionVisuals)
     {
         var panelStyle = new StyleBoxFlat
         {
@@ -354,30 +354,30 @@ public static class CultivateTwoColumnSelectPatch
 
             var highlightStyle = new StyleBoxFlat
             {
-                BgColor = new Color(GoldLight.R, GoldLight.G, GoldLight.B, 0.14f),
+                BgColor = new Color(GoldLight.R, GoldLight.G, GoldLight.B, 0.18f),
                 BorderColor = GoldLight,
-                BorderWidthLeft = 3,
-                BorderWidthTop = 3,
-                BorderWidthRight = 3,
-                BorderWidthBottom = 3,
-                CornerRadiusTopLeft = 14,
-                CornerRadiusTopRight = 14,
-                CornerRadiusBottomLeft = 14,
-                CornerRadiusBottomRight = 14,
-                ShadowColor = new Color(GoldLight.R, GoldLight.G, GoldLight.B, 0.45f),
-                ShadowSize = 10
+                BorderWidthLeft = 4,
+                BorderWidthTop = 4,
+                BorderWidthRight = 4,
+                BorderWidthBottom = 4,
+                CornerRadiusTopLeft = 16,
+                CornerRadiusTopRight = 16,
+                CornerRadiusBottomLeft = 16,
+                CornerRadiusBottomRight = 16,
+                ShadowColor = new Color(GoldLight.R, GoldLight.G, GoldLight.B, 0.65f),
+                ShadowSize = 14
             };
             var highlight = new Panel
             {
                 Name = "SelectionHighlight",
-                Position = new Vector2(4f, 4f),
-                Size = new Vector2(cellW - 8f, cellH - 8f),
+                Position = new Vector2(-2f, -2f),
+                Size = new Vector2(cellW + 4f, cellH + 4f),
                 MouseFilter = Control.MouseFilterEnum.Ignore,
                 Visible = false
             };
             highlight.AddThemeStyleboxOverride("panel", highlightStyle);
             cell.AddChild(highlight);
-            selectionVisuals.Add((card, highlight));
+            selectionVisuals.Add((card, cardNode, highlight));
 
             grid.AddChild(cell);
             cell.AddChild(holder);
@@ -398,8 +398,21 @@ public static class CultivateTwoColumnSelectPatch
                 {
                     foreach (var vis in selectionVisuals)
                     {
+                        bool isSelected = selectedSet.Contains(vis.Card);
                         if (GodotObject.IsInstanceValid(vis.Highlight))
-                            vis.Highlight.Visible = selectedSet.Contains(vis.Card);
+                            vis.Highlight.Visible = isSelected;
+                        if (GodotObject.IsInstanceValid(vis.CardNode) && GodotObject.IsInstanceValid(vis.CardNode.CardHighlight))
+                        {
+                            if (isSelected)
+                            {
+                                vis.CardNode.CardHighlight.Modulate = NCardHighlight.gold;
+                                vis.CardNode.CardHighlight.AnimShow();
+                            }
+                            else
+                            {
+                                vis.CardNode.CardHighlight.AnimHide();
+                            }
+                        }
                     }
                 }
             };

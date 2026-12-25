@@ -73,7 +73,7 @@ public sealed class FruitSmash : PlaceholderArtCard, IHypeCard
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new IntVar("KaoziGain", 5m),
+        new KaoziGainIntVar(5m),
         new IntVar("Multiplier", 2m),
     ];
 
@@ -204,7 +204,7 @@ public sealed class FullGreen : PlaceholderArtCard, IHypeCard
         var cards = state.Hand.Cards
             .Concat(state.DrawPile.Cards)
             .Concat(state.DiscardPile.Cards)
-            .Where(c => c != this && !c.Keywords.Contains(CardKeyword.Unplayable) && HasHypeWord(c))
+            .Where(c => c != this && c is not FullGreen && !c.Keywords.Contains(CardKeyword.Unplayable) && HasHypeWord(c))
             .ToList();
 
         foreach (var card in cards)
