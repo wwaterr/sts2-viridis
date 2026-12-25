@@ -300,6 +300,12 @@ assert 'ResolveBadge' in hype_preview and 'SyncBadge' in hype_preview and 'Virid
 assert 'res://images/ui/combat/block.png' in hype_preview
 hype_vars=source('Hype/HypeGainVars.cs')
 assert 'return amount * 2;' in hype_vars and 'doubled - anti' not in hype_vars and 'doubled - kaozi' not in hype_vars and 'return 0m;' not in hype_vars
+assert 'BlockProps.card' not in source('Cultivate/CultivatePowers.cs') and 'DamageProps.card' not in source('Cultivate/CultivatePowers.cs')
+assert 'ValueProp.Unpowered' in body('Powers/AncientPowers3.cs','FusionMangoPower')
+assert 'ValueProp.Unpowered' in body('Powers/NewPowers2.cs','FusionCedarPower')
+assert 'c is not FullGreen' in body('Cards/NewCards2.cs','FullGreen')
+assert 'HarvestToHandSkipPlayQueuePatch' in source('Patches/ReadyCardPlaySyncPatch.cs')
+assert 'CardHighlight.AnimShow()' in source('Patches/CultivateTwoColumnSelectPatch.cs')
 assert 'HypeCardPreview.SyncHandBadges' in source('Patches/HypePatches.cs')
 ready_ui=source('Cultivate/ReadyHandUI.cs')
 assert 'RefreshCardPreviews' in ready_ui and 'IsHarvestBlocked' in ready_ui and 'HypeCardPreview.SyncBadge' in ready_ui

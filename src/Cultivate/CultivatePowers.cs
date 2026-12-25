@@ -42,7 +42,7 @@ public abstract class CultivatePowerBase : ModPowerTemplate
     public virtual Task OnWithered(PlayerChoiceContext ctx, Player player, Planting planting) => Task.CompletedTask;
 
     protected async Task Block(Player player, decimal amount)
-        => await CreatureCmd.GainBlock(player.Creature, amount, BlockProps.card, null!);
+        => await CreatureCmd.GainBlock(player.Creature, amount, ValueProp.Unpowered, null);
 
     protected async Task Draw(PlayerChoiceContext ctx, Player player, int count)
         => await CardPileCmd.Draw(ctx, count, player);
@@ -414,7 +414,7 @@ public sealed class FusionPrimordialSporePower : CultivatePowerBase
         {
             try
             {
-                await CreatureCmd.Damage(ctx, e, 20m, DamageProps.card, null, null);
+                await CreatureCmd.Damage(ctx, e, 20m, ValueProp.Unpowered, Owner);
             }
             catch (Exception ex)
             {

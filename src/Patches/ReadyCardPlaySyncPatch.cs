@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Multiplayer;
 using MegaCrit.Sts2.Core.GameActions;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
@@ -249,10 +250,40 @@ public static class ReadyCardPlayActionPatch
         {
             PlayingReadyCards.Remove(card);
             CultivatePileUI.ReleasePendingPlay(planting);
+            if (NCardPlayQueue.Instance is { } playQueue && GodotObject.IsInstanceValid(playQueue)
+                && playQueue.GetCardNode(card) is { } queuedNode)
+            {
+                playQueue.RemoveCardFromQueueForExecution(card);
+                if (GodotObject.IsInstanceValid(queuedNode) && queuedNode.GetParent() is null)
+                    queuedNode.QueueFreeSafely();
+            }
             if (player is not null)
                 CultivatePileUI.Refresh(player);
         }
     }
+}
+
+/// <summary>
+/// 收获至手牌借用了 PlayCardAction（TargetId=63）走同步队列，但不属于真正的出牌，
+/// 必须阻止它进入 NCardPlayQueue，避免画面中央残留悬停的幽灵卡牌。
+/// </summary>
+[HarmonyPatch(typeof(NCardPlayQueue))]
+public static class HarvestToHandSkipPlayQueuePatch
+{
+    [HarmonyPrefix]
+    [HarmonyPatch("OnActionEnqueued", [typeof(GameAction)])]
+    public static bool PrefixOnActionEnqueued(GameAction action)
+        => action is not PlayCardAction pca || pca.TargetId != CultivateSystem.HarvestToHandTargetId;
+
+    [HarmonyPrefix]
+    [HarmonyPatch("UpdateCardBeforeExecution", [typeof(PlayCardAction)])]
+    public static bool PrefixUpdateCardBeforeExecution(PlayCardAction action)
+        => action.TargetId != CultivateSystem.HarvestToHandTargetId;
+
+    [HarmonyPrefix]
+    [HarmonyPatch("OnLocalCardPlayed")]
+    public static bool PrefixOnLocalCardPlayed(PlayCardAction action)
+        => action.TargetId != CultivateSystem.HarvestToHandTargetId;
 }
 
 /// <summary>

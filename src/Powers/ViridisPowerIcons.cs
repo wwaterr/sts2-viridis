@@ -21,7 +21,7 @@ internal static class ViridisPowerIcons
         nameof(FusionOldTreeRootsPower) => $"{Root}/old_tree_roots.ctex",
         nameof(FusionRootNetworkPower) => $"{Root}/root_network.ctex",
         nameof(FusionMycorrhizaPower) => $"{Root}/mycorrhiza.ctex",
-        nameof(FusionFlowerBudPower) => "res://images/relics/happy_flower.png",
+        nameof(FusionFlowerBudPower) => $"{Root}/flower_bud.ctex",
         nameof(FusionLandedRootPower) => $"{Root}/landed_root.ctex",
         nameof(FusionLeafVeinPower) => $"{Root}/leaf_vein.ctex",
         nameof(FusionForestLordPower) => $"{Root}/forest_lord.ctex",
@@ -41,9 +41,9 @@ internal static class ViridisPowerIcons
         nameof(FusionWorldTreePower) => "res://images/relics/new_leaf.png",
         nameof(FusionPrimordialSporePower) => "res://images/relics/big_mushroom.png",
         nameof(FusionHumusCyclePower) => "res://images/powers/duplication_power.png",
-        nameof(FusionSmugVillagerPower) => "res://images/relics/lantern.png",
-        nameof(FusionDocumentaryFiledPower) => "res://images/powers/block_next_turn_power.png",
-        nameof(FusionGreenFriendsPower) => "res://images/powers/tag_team_power.png",
+        nameof(FusionSmugVillagerPower) => $"{Root}/smug_villager.ctex",
+        nameof(FusionDocumentaryFiledPower) => $"{Root}/documentary_filed.ctex",
+        nameof(FusionGreenFriendsPower) => $"{Root}/green_friends.ctex",
         _ => Fallback
     };
 }

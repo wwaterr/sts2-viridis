@@ -61,7 +61,7 @@ public sealed class FusionLikeYouPower : ModPowerTemplate
     public override LocString Title => new("powers", "VIRIDIS_POWER_FUSION_LIKE_YOU_POWER.title");
     public override LocString Description => new("powers", "VIRIDIS_POWER_FUSION_LIKE_YOU_POWER.description");
     public override PowerAssetProfile AssetProfile =>
-        new("res://images/ui/emote/heart.png", "res://images/ui/emote/heart.png");
+        new("res://Viridis/images/powers/like_you.ctex", "res://Viridis/images/powers/like_you.ctex");
 
     public override async Task AfterCardPlayed(PlayerChoiceContext ctx, CardPlay play)
     {
@@ -149,7 +149,7 @@ public sealed class EssentialFlirting : PlaceholderArtCard, IHypeCard
 public sealed class FusionEssentialFlirtingPower : ModPowerTemplate
 {
     public override PowerAssetProfile AssetProfile =>
-        new("res://images/powers/friendship_power.png", "res://images/powers/friendship_power.png");
+        new("res://Viridis/images/powers/essential_flirting.ctex", "res://Viridis/images/powers/essential_flirting.ctex");
 
     public override PowerType Type => PowerType.Buff;
 

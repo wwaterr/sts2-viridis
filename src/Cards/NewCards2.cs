@@ -207,7 +207,7 @@ public sealed class FullGreen : PlaceholderArtCard, IHypeCard
         var cards = state.Hand.Cards
             .Concat(state.DrawPile.Cards)
             .Concat(state.DiscardPile.Cards)
-            .Where(c => c != this && !c.Keywords.Contains(CardKeyword.Unplayable) && HasHypeWord(c))
+            .Where(c => c != this && c is not FullGreen && !c.Keywords.Contains(CardKeyword.Unplayable) && HasHypeWord(c))
             .ToList();
 
         foreach (var card in cards)

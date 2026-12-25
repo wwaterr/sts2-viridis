@@ -1,23 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="648" height="892" viewBox="0 0 324 446">
-  <defs>
-    <linearGradient id="sun" x1="0" y1="0" x2=".8" y2="1">
-      <stop stop-color="#fff2ae"/><stop offset=".24" stop-color="#e39e38"/>
-      <stop offset=".39" stop-color="#fff8bb"/><stop offset=".64" stop-color="#be7e2b"/>
-      <stop offset=".82" stop-color="#ffe48a"/><stop offset="1" stop-color="#fba932"/>
-    </linearGradient>
-  </defs>
-  <!-- Leave the native cost orb and its number completely uncovered. -->
-  <g fill="none" stroke-linecap="round">
-    <path d="M85 13H287Q311 13 311 37V409Q311 433 287 433H37Q13 433 13 409V85" stroke="#ffbe45" stroke-opacity=".17" stroke-width="18"/>
-    <path d="M85 13H287Q311 13 311 37V409Q311 433 287 433H37Q13 433 13 409V85" stroke="#623b19" stroke-width="8"/>
-    <path d="M85 13H287Q311 13 311 37V409Q311 433 287 433H37Q13 433 13 409V85" stroke="url(#sun)" stroke-width="4.8"/>
-    <path d="M86 18H249M22 147V86M302 147V71" stroke="#fff0a6" stroke-opacity=".82" stroke-width="2"/>
+  <!-- Warm painted edge, leaving the stock cost, title and portrait visible. -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M78 13L285 13Q311 13 311 37V408Q311 433 286 433H37Q13 433 13 408V83" stroke="#4c2c12" stroke-width="9"/>
+    <path d="M77 12Q185 14 285 12Q312 13 311 37L310 185L312 408Q311 434 286 433L39 433Q13 433 13 408L12 207L13 83" stroke="#e99830" stroke-width="6"/>
+    <path d="M81 11L209 12L258 10M312 80L312 129M249 434L37 434Q11 433 12 408L11 216L12 81" stroke="#ffe48b" stroke-width="3.5"/>
   </g>
-  <g fill="url(#sun)" stroke="#71441d" stroke-width="1.5" stroke-linejoin="round">
-    <path d="M300 89Q294 48 259 29Q237 16 222 10Q259 17 286 41Q300 56 300 89Z"/>
-    <path d="M271 34Q244 37 234 23Q250 18 271 34ZM278 35Q255 16 259 5Q275 9 278 35ZM292 52Q269 56 253 40Q274 35 292 52ZM296 57Q283 35 298 22Q306 40 296 57ZM300 75Q278 72 275 58Q290 57 300 75Z"/>
-    <path d="M162 4L171 13L162 22L153 13Z"/>
-    <path d="M24 391Q42 420 87 428Q40 425 24 391ZM43 411Q27 416 19 406Q26 400 43 411ZM59 419Q44 403 50 393Q60 400 59 419Z"/>
+  <g fill="#ffce54" stroke="#593411" stroke-width="2.6" stroke-linejoin="round">
+    <path d="M310 69Q307 25 255 14L246 10Q267 9 288 20Q309 33 310 69Z"/>
+    <path d="M264 14Q247 19 232 9Q253 3 264 14ZM278 16Q268 4 257 3Q260 17 278 16ZM280 20Q264 14 252 23Q267 31 280 20ZM294 27Q292 10 277 6Q275 19 294 27ZM309 44Q314 24 302 17Q295 32 309 44Z"/>
+    <path d="M13 389Q24 423 57 432Q18 434 13 389Z"/>
+    <path d="M29 416Q27 400 15 396Q13 409 29 416ZM45 429Q30 415 19 421Q27 434 45 429Z"/>
   </g>
-  <circle cx="162" cy="13" r="3" fill="#fffde4"/>
+  <path d="M308 61Q314 44 320 41Q323 55 308 68ZM299 33Q281 36 276 29Q293 25 299 33Z" fill="#accc54" stroke="#313d16" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M244 10L255 10M265 7L272 12M264 22L272 21M281 10L288 17M305 23L306 34M22 425L33 428" stroke="#fff3ad" stroke-width="2.8" fill="none" stroke-linecap="round"/>
 </svg>

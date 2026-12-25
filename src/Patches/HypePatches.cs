@@ -102,7 +102,7 @@ public static class GardeningToolsInspectTipPatch
         var detailedCultivate = new HoverTip(
             new LocString("card_keywords", "VIRIDIS_KEYWORD_FUSION_CULTIVATE_DETAILED.title"),
             new LocString("card_keywords", "VIRIDIS_KEYWORD_FUSION_CULTIVATE_DETAILED.description"),
-            null!);
+            ViridisKeywordIcons.Load(ViridisKeywordIcons.Cultivate));
         var tipSet = NHoverTipSet.CreateAndShow(
             ____hoverTipRect,
             new IHoverTip[] { detailedCultivate, CultivateTips.Harvest },

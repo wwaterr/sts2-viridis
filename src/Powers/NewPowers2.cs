@@ -38,7 +38,7 @@ public sealed class FusionCedarPower : ModPowerTemplate
     {
         if (target != Owner || !props.HasFlag(ValueProp.Move))
             return;
-        await CreatureCmd.GainBlock(Owner, Amount, ValueProp.Move, null);
+        await CreatureCmd.GainBlock(Owner, Amount, ValueProp.Unpowered, null);
     }
 }
 
