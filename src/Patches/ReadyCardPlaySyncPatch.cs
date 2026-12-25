@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Multiplayer;
 using MegaCrit.Sts2.Core.GameActions;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
@@ -55,6 +56,24 @@ public static class ReadyCardCombatStatePatch
 
         if (CultivateSystem.IsReadyCard(__instance) || ReadyCardPlayActionPatch.IsPlayingReadyCard(__instance))
             __result = __instance.Owner?.Creature?.CombatState;
+    }
+}
+
+[HarmonyPatch(typeof(CardModel), nameof(CardModel.CanPlay), new[] { typeof(UnplayableReason), typeof(AbstractModel) }, new[] { ArgumentType.Out, ArgumentType.Out })]
+public static class ReadyCardCanPlayPatch
+{
+    [HarmonyPostfix]
+    public static void Postfix(CardModel __instance, ref bool __result, ref UnplayableReason reason, ref AbstractModel? preventer)
+    {
+        if (!__result || __instance is null || !__instance.IsMutable)
+            return;
+
+        if (CultivateSystem.IsReadyCard(__instance) && CultivateSystem.IsHarvestBlocked(__instance.Owner))
+        {
+            __result = false;
+            reason = UnplayableReason.BlockedByCardLogic;
+            preventer = __instance.Owner?.PlayerCombatState?.Hand.Cards.FirstOrDefault(c => c is Viridis.Cards.ForgotToWater);
+        }
     }
 }
 
@@ -119,10 +138,11 @@ public static class ReadyCardPlayActionPatch
                 return;
             }
 
-            if (!card.CanPlay(out var reason, out _)
+            if (CultivateSystem.IsHarvestBlocked(player)
+                || !card.CanPlay(out var reason, out _)
                 || !card.IsValidTarget(target))
             {
-                Log.Warn($"[Cultivate] synced ready card play rejected: {card.Id}");
+                Log.Warn($"[Cultivate] synced ready card play rejected: {card.Id} blocked={CultivateSystem.IsHarvestBlocked(player)}");
                 action.Cancel();
                 return;
             }
@@ -198,6 +218,7 @@ public static class ReadyCardPlayActionPatch
             var field = player.Creature.GetPower<FusionCultivateFieldPower>();
             var hand = player.PlayerCombatState?.Hand;
             if (field is null
+                || CultivateSystem.IsHarvestBlocked(player)
                 || !field.Pending.Contains(planting)
                 || !planting.IsReady
                 || !ReferenceEquals(planting.ReadyCard, card)
@@ -229,10 +250,40 @@ public static class ReadyCardPlayActionPatch
         {
             PlayingReadyCards.Remove(card);
             CultivatePileUI.ReleasePendingPlay(planting);
+            if (NCardPlayQueue.Instance is { } playQueue && GodotObject.IsInstanceValid(playQueue)
+                && playQueue.GetCardNode(card) is { } queuedNode)
+            {
+                playQueue.RemoveCardFromQueueForExecution(card);
+                if (GodotObject.IsInstanceValid(queuedNode) && queuedNode.GetParent() is null)
+                    queuedNode.QueueFreeSafely();
+            }
             if (player is not null)
                 CultivatePileUI.Refresh(player);
         }
     }
+}
+
+/// <summary>
+/// 收获至手牌借用了 PlayCardAction（TargetId=63）走同步队列，但不属于真正的出牌，
+/// 必须阻止它进入 NCardPlayQueue，避免画面中央残留悬停的幽灵卡牌。
+/// </summary>
+[HarmonyPatch(typeof(NCardPlayQueue))]
+public static class HarvestToHandSkipPlayQueuePatch
+{
+    [HarmonyPrefix]
+    [HarmonyPatch("OnActionEnqueued", [typeof(GameAction)])]
+    public static bool PrefixOnActionEnqueued(GameAction __0)
+        => __0 is not PlayCardAction pca || pca.TargetId != CultivateSystem.HarvestToHandTargetId;
+
+    [HarmonyPrefix]
+    [HarmonyPatch("UpdateCardBeforeExecution", [typeof(PlayCardAction)])]
+    public static bool PrefixUpdateCardBeforeExecution(PlayCardAction __0)
+        => __0.TargetId != CultivateSystem.HarvestToHandTargetId;
+
+    [HarmonyPrefix]
+    [HarmonyPatch("OnLocalCardPlayed")]
+    public static bool PrefixOnLocalCardPlayed(PlayCardAction __0)
+        => __0.TargetId != CultivateSystem.HarvestToHandTargetId;
 }
 
 /// <summary>
