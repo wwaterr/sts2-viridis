@@ -1,6 +1,6 @@
 # 小松绿 Viridis
 
-《杀戮尖塔 2》自定义角色模组 · **7.3.0** · 单人试玩 · 简体中文 / English
+《杀戮尖塔 2》自定义角色模组 · **0.7.3** · 单人试玩 · 简体中文 / English
 
 把一张这回合用不上的牌种下去，等它长成一张更稀有的牌。急着脱险时，也可以让它提前枯萎，换取眼前的收益。小松绿还有自己的直播间，出牌、考子和反踩都能带来同接。
 
@@ -11,7 +11,7 @@
 当前主支采用单版工程。启动后直接选择小松绿，无需选择 A、B 或 C 版。
 
 1. 在 Steam 创意工坊订阅并启用 [RitsuLib](https://steamcommunity.com/sharedfiles/filedetails/?id=3747602295)，然后退出游戏。
-2. 准备好包含 `Viridis.dll` 和 `Viridis.pck` 的 **7.3.0 安装包**。GitHub 的 **Code → Download ZIP** 提供源码。只有源码时，请按[构建说明](DEVELOPMENT.md#本地构建)生成 `dist/Viridis/`。
+2. 准备好包含 `Viridis.dll` 和 `Viridis.pck` 的 **0.7.3 安装包**。GitHub 的 **Code → Download ZIP** 提供源码。只有源码时，请按[构建说明](DEVELOPMENT.md#本地构建)生成 `dist/Viridis/`。
 3. 在 Steam 中浏览游戏本地文件。若已安装旧版，先将旧的 `mods/Viridis/` 整个移到游戏目录之外，避免旧加载器、分版 DLL 或资源包一起加载。
 4. 将安装包中的 `Viridis` 文件夹放入游戏的 `mods` 目录。检查文件层级，避免多套一层文件夹。
 

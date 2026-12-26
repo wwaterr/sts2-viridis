@@ -1,4 +1,4 @@
-小松绿 Viridis Demo  7.3.0
+小松绿 Viridis Demo  0.7.3
 《杀戮尖塔 2》自定义角色 · 标准单人试玩 · 简体中文 / English
 
 安装
