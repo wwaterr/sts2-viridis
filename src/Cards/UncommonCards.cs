@@ -56,20 +56,6 @@ public sealed class Transplant : CultivateCard
     protected override void OnUpgrade() => RemoveKeyword(CardKeyword.Exhaust);
 }
 
-[RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionRootNetwork")]
-public sealed class RootNetwork : CultivateCard
-{
-    public RootNetwork() : base(1, CardType.Power, CardRarity.Uncommon, TargetType.Self) { }
-
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-        new[] { new PowerVar<FusionRootNetworkPower>(3m) };
-
-    protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
-        => await Apply<FusionRootNetworkPower>(ctx, play, play.Player.Creature, DynamicVars["FusionRootNetworkPower"].BaseValue);
-
-    protected override void OnUpgrade() => DynamicVars["FusionRootNetworkPower"].UpgradeValueBy(1m);
-}
-
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionMycorrhiza")]
 public sealed class Mycorrhiza : CultivateCard
 {
@@ -141,11 +127,11 @@ public sealed class VineEntangle : CultivateCard
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionDivision")]
 public sealed class Division : CultivateCard
 {
-    public Division() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
+    public Division() : base(1, CardType.Skill, CardRarity.Common, TargetType.Self) { }
 
     protected override bool ShowsCultivateKeyword => true;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new IntVar("Copies", 2m)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new IntVar("Copies", 1m)];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
         => await CultivateSystem.CultivateWithCopies(ctx, play.Player, this, DynamicVars["Copies"].IntValue);

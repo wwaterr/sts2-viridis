@@ -13,7 +13,7 @@ using Viridis.Pools;
 
 namespace Viridis.Cards;
 
-/// <summary>小众品味：消耗手牌中的普通/基础等牌，换取煎蛋与黄鼠狼。</summary>
+/// <summary>小众品味：升级后额外消耗罕见手牌，并保留煎蛋与黄鼠狼的升级。</summary>
 
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionNicheTaste")]
 public sealed class NicheTaste : PlaceholderArtCard
@@ -26,13 +26,17 @@ public sealed class NicheTaste : PlaceholderArtCard
         HoverTipFactory.FromCard<Weasel>(),
     ];
 
+    internal static bool ShouldExhaust(CardRarity rarity, bool upgraded)
+        => rarity is not (CardRarity.Rare or CardRarity.Ancient)
+            && (upgraded || rarity != CardRarity.Uncommon);
+
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         var hand = play.Player.PlayerCombatState?.Hand;
         if (hand is not null)
         {
             var targets = hand.Cards
-                .Where(c => c.Rarity is not (CardRarity.Uncommon or CardRarity.Rare or CardRarity.Ancient))
+                .Where(c => c != this && ShouldExhaust(c.Rarity, IsUpgraded))
                 .ToList();
 
             foreach (var card in targets)

@@ -24,7 +24,6 @@ public sealed class GoLive : CultivateCard, IHypeCard
         {
             new DamageVar(8m, ValueProp.Move),
             new IntVar("ViewerGain", 3m),
-            new KaoziGainVar(1m),
         };
 
     public override IEnumerable<CardKeyword> CanonicalKeywords =>
@@ -37,7 +36,7 @@ public sealed class GoLive : CultivateCard, IHypeCard
 
         await Hit(ctx, play, play.Target, DynamicVars.Damage.BaseValue);
         HypeSystem.Add(play.Player, (int)DynamicVars["ViewerGain"].BaseValue);
-        await HypeSystem.GainKaozi(ctx, play.Player, (int)DynamicVars["FusionKaoziPower"].BaseValue, this);
+        await HypeSystem.GainKaozi(ctx, play.Player, 1, this);
     }
 
     protected override void OnUpgrade()

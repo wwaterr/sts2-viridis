@@ -267,29 +267,24 @@ public sealed class RedSuperChat : PlaceholderArtCard, IHypeCard
     }
 }
 
-/// <summary>永久下放！：1费-普通-攻击。对所有敌人造成【8】（11）点伤害。选择栽培牌库中一张牌的剩余回合改为99。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionPermanentDemotion")]
 public sealed class PermanentDemotion : PlaceholderArtCard
 {
-    public PermanentDemotion() : base(1, CardType.Attack, CardRarity.Common, TargetType.AllEnemies) { }
+    public PermanentDemotion() : base(1, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy) { }
 
-    protected override IEnumerable<IHoverTip> CardSpecificHoverTips => [CultivateTips.Cultivate];
+    protected override bool ShowsCultivateKeyword => true;
+    protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
+        [CultivateTips.Cultivate, HoverTipFactory.FromKeyword(WitherKeyword.Value)];
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(8m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+        [new DamageVar(6m, ValueProp.Move), new CardsVar(1)];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        await HitAll(ctx, play, DynamicVars.Damage.BaseValue);
-
-        if (play.Player.Creature.CombatState?.HittableEnemies.Count == 0)
-            return;
-
-        var planting = await CultivateSystem.SelectPlanting(ctx, play.Player, "VIRIDIS_CARD_FUSION_DEMOTE_CULTIVATE_PROMPT");
-        if (planting is not null && !planting.Permanent && !planting.IsReady)
-        {
-            planting.TurnsLeft = 99;
-            CultivatePileUI.Refresh(play.Player);
-        }
+        await CultivateSystem.CultivateAndWither(ctx, play.Player, this);
+        if (ResolveEnemy(play) is { } target)
+            await Hit(ctx, play, target, DynamicVars.Damage.BaseValue);
+        await CardPileCmd.Draw(ctx, DynamicVars.Cards.BaseValue, play.Player);
     }
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);

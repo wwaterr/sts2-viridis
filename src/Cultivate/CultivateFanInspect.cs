@@ -1,7 +1,6 @@
 using Godot;
 using MegaCrit.Sts2.addons.mega_text;
 using MegaCrit.Sts2.Core.Entities.Cards;
-using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Models;
@@ -60,7 +59,7 @@ internal static partial class CultivateFanUI
                 ShowDetails(Crops[permanent], permanent);
             return;
         }
-        LowerInspection(blocked || target >= 0);
+        LowerInspection(immediate: false);
         if (target < 0) return;
 
         var plant = _slots[target];
@@ -72,19 +71,15 @@ internal static partial class CultivateFanUI
         crop.LastTime = -1;
         ShowDetails(crop, plant);
 
-        // The native hand goes from GetScale(count) to Vector2.One on focus.
-        // Apply that ratio to the resting crop, including the smaller edge cards.
-        var rest = CultivateFanLayout.At(target, _slots.Length);
-        int handSize = NPlayerHand.Instance is { CardHolderContainer: not null } hand
-            ? hand.ActiveHolders.Count : _player?.PlayerCombatState?.Hand.Cards.Count ?? 0;
-        float focusedScale = rest.Scale / HandPosHelper.GetScale(Math.Max(1, handSize)).X;
-        float scale = Math.Clamp(Math.Min((viewport.Y - 24) / 447f, (viewport.X - 16) / 300f), 0.1f, focusedScale);
+        // Match the playable cards in this row, independent of lower hand size.
+        var focus = CultivateFanLayout.At(target, _slots.Length, focused: true);
+        float scale = Math.Min(focus.Scale, Math.Max(0.1f, Math.Min((viewport.Y - 24) / 447f, (viewport.X - 16) / 300f)));
         float limit = Math.Max(0, viewport.X / 2 - scale * 150 - 8);
-        float x = Math.Clamp(rest.Offset.X, -limit, limit);
-        float lift = Math.Min(207 + scale * 211, viewport.Y - scale * 236 - 12);
+        float x = Math.Clamp(focus.Offset.X, -limit, limit);
+        float lift = Math.Min(-focus.Offset.Y, viewport.Y - scale * 236 - 12);
         // A fast pointer may reach the raised card before its tween completes.
         _destination = new Rect2(x - 150 * scale, -lift - 236 * scale, 300 * scale, 447 * scale);
-        SlideTo(crop, new Vector2(x, -lift), Vector2.One * scale, 0, .135);
+        SlideTo(crop, new Vector2(x, -lift), Vector2.One * scale, 0, .15);
     }
 
     private static void LowerInspection(bool immediate)
@@ -95,20 +90,22 @@ internal static partial class CultivateFanUI
         var face = crop.Face;
         var start = (face.Position, face.Scale, face.Rotation);
         crop.Details?.Hide();
-        face.ZIndex = 0;
         Arrange(face, index);
         crop.LastTime = -1;
         if (immediate) return;
         var end = (face.Position, face.Scale, face.Rotation);
         (face.Position, face.Scale, face.Rotation) = start;
-        SlideTo(crop, end.Position, end.Scale, end.Rotation, .105);
+        // Keep the descending card above resting neighbours and below the new focus.
+        face.ZIndex = 1;
+        SlideTo(crop, end.Position, end.Scale, end.Rotation, .19);
+        crop.Slide!.Finished += () => face.ZIndex = 0;
     }
 
     private static void SlideTo(Crop crop, Vector2 end, Vector2 scale, float angle, double duration)
     {
         crop.Slide?.Kill();
         var tween = crop.Slide = crop.Face.CreateTween().SetParallel()
-            .SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
+            .SetTrans(Tween.TransitionType.Quad).SetEase(Tween.EaseType.Out);
         tween.TweenProperty(crop.Face, "position", end, duration);
         tween.TweenProperty(crop.Face, "scale", scale, duration);
         tween.TweenProperty(crop.Face, "rotation", angle, duration);
@@ -119,7 +116,7 @@ internal static partial class CultivateFanUI
     private static (string Cost, string Type, string Body, bool Dynamic) ReadCard(Planting plant, CardModel source)
     {
         var copy = source.ToMutable();
-        bool calculated = copy.DynamicVars.Values.Any(v => v is CalculatedDamageVar or CalculatedBlockVar);
+        bool calculated = copy is Cards.CultivationMastery || copy.DynamicVars.Values.Any(v => v is CalculatedDamageVar or CalculatedBlockVar);
         if (calculated && _player != null) copy.Owner = _player;
         int levels = Math.Max(plant.UpgradeLevel, plant.Upgraded ? 1 : 0);
         for (int i = 0; i < levels && copy.IsUpgradable; ++i)

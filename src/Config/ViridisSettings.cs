@@ -35,6 +35,11 @@ public sealed class ViridisConfigData
     // 没有此字段的旧配置与全新配置都使用默认名称。
     public bool StreamerMode { get; set; } = true;
 
+    public bool JirousuEnabled { get; set; } = false;
+
+    public bool CultivatePlayOverlapOnly { get; set; } = true;
+    public bool CultivateOverlapOnly { get; set; } = true;
+
     public CardArtSet CardArtSet { get; set; } = CardArtSet.Default;
 
     /// <summary>是否允许通过栽培收获获得多人模式专属卡。</summary>
@@ -154,6 +159,18 @@ public static class ViridisSettings
         }
     }
 
+    private static readonly ViridisConfigData Defaults = new();
+
+    internal static ViridisConfigData Preferences
+    {
+        get
+        {
+            if (!_initialized) return Defaults;
+            try { return ModDataStore.For(ModEntry.ModId).Get<ViridisConfigData>(DataKey); }
+            catch { return Defaults; }
+        }
+    }
+
     public static void Initialize()
     {
         if (_initialized)
@@ -176,6 +193,13 @@ public static class ViridisSettings
                 DataKey,
                 data => data.StreamerMode,
                 (data, value) => data.StreamerMode = value);
+
+            var jirousu = ModSettingsBindings.Global<ViridisConfigData, bool>(
+                ModEntry.ModId, DataKey, d => d.JirousuEnabled, (d, v) => d.JirousuEnabled = v);
+            var playOverlapOnly = ModSettingsBindings.Global<ViridisConfigData, bool>(
+                ModEntry.ModId, DataKey, d => d.CultivatePlayOverlapOnly, (d, v) => d.CultivatePlayOverlapOnly = v);
+            var overlapOnly = ModSettingsBindings.Global<ViridisConfigData, bool>(
+                ModEntry.ModId, DataKey, d => d.CultivateOverlapOnly, (d, v) => d.CultivateOverlapOnly = v);
 
             var artSetBinding = ModSettingsBindings.Global<ViridisConfigData, CardArtSet>(
                 ModEntry.ModId,
@@ -262,6 +286,16 @@ public static class ViridisSettings
                                     "选择卡绘套装。没有梗图卡绘的牌会自动显示第一套卡绘。"),
                                 presentation: ModSettingsChoicePresentation.Stepper);
                     })
+                    .AddSection("cultivate_avoidance", section =>
+                    {
+                        static ModSettingsText Text(string key, string fallback) =>
+                            ModSettingsText.LocString("card_keywords", "VIRIDIS_SETTINGS_AVOID_" + key, fallback);
+                        section.WithTitle(Text("SECTION.title", "栽培区避让"))
+                            .AddToggle("cultivate_overlap_only", Text("OVERLAP.label", "悬停时仅在遮挡目标时避让"),
+                                overlapOnly, description: Text("OVERLAP.description", "未按住卡牌时，只有栽培区挡住鼠标所指的目标、血条或状态图标时才缩回。关闭后，悬停任意目标都会缩回。"))
+                            .AddToggle("cultivate_play_overlap_only", Text("PLAY.label", "按住卡牌时仅在遮挡目标时避让"),
+                                playOverlapOnly, description: Text("PLAY.description", "按住卡牌时，只有栽培区挡住该牌的可选目标、血条或状态图标时才缩回。关闭后，按住任意卡牌都会缩回。"));
+                    })
                     .AddSection("gameplay", section =>
                     {
                         section.WithTitle(ModSettingsText.LocString(
@@ -272,6 +306,10 @@ public static class ViridisSettings
                                 "card_keywords",
                                 "VIRIDIS_SETTINGS_FUSION_GAMEPLAY_SECTION.description",
                                 "栽培与可获得卡牌相关设置。"))
+                            .AddToggle("jirousu_enabled",
+                                ModSettingsText.LocString("card_keywords", "VIRIDIS_SETTINGS_JIROUSU.label", "肌肉素彩蛋"),
+                                jirousu, description: ModSettingsText.LocString("card_keywords", "VIRIDIS_SETTINGS_JIROUSU.description",
+                                    "仅限小松绿单人战斗。开启后显示肌肉素按钮，点击可一拳击败所有敌人。"))
                             .AddToggle(
                                 "cultivate_multiplayer_cards",
                                 ModSettingsText.LocString(

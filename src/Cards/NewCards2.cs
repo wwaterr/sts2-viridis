@@ -58,8 +58,6 @@ public sealed class StreamEmperor : PlaceholderArtCard
 {
     public StreamEmperor() : base(2, CardType.Power, CardRarity.Rare, TargetType.Self) { }
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<FusionAntiStompPower>(3m)];
-
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
         => await Apply<FusionEmperorPower>(ctx, play, play.Player.Creature, 1m);
 
@@ -73,7 +71,7 @@ public sealed class FruitSmash : PlaceholderArtCard, IHypeCard
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new KaoziGainIntVar(5m),
+        new IntVar("KaoziGain", 5m),
         new IntVar("Multiplier", 2m),
     ];
 
@@ -245,7 +243,7 @@ public sealed class Day0 : PlaceholderArtCard
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         var player = play.Player;
-        await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, player);
+        await Energy(ctx, play, DynamicVars.Energy.IntValue);
         await CardPileCmd.Draw(ctx, DynamicVars.Cards.BaseValue, player);
         await Apply<FusionDay0Power>(ctx, play, player.Creature, 1m);
     }

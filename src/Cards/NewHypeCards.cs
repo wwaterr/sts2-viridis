@@ -25,11 +25,9 @@ public sealed class LikeYou : PlaceholderArtCard, IHypeCard
 {
     public LikeYou() : base(1, CardType.Power, CardRarity.Uncommon, TargetType.Self) { }
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<FusionKaoziPower>(1m)];
-
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
     [
-        HoverTipFactory.FromCard<Joy>(IsUpgraded),
+        HoverTipFactory.FromCard<Joy>(false),
         HoverTipFactory.FromPower<FusionKaoziPower>(),
         HoverTipFactory.FromKeyword(ViewerCountKeyword.Value),
     ];
@@ -41,14 +39,15 @@ public sealed class LikeYou : PlaceholderArtCard, IHypeCard
         for (var i = 0; i < 2; i++)
         {
             var joy = state.CreateCard<Joy>(play.Player);
-            if (IsUpgraded)
-                CardCmd.Upgrade(joy, CardPreviewStyle.None);
             joys.Add(joy);
         }
         await CardPileCmd.AddGeneratedCardsToCombat(joys, PileType.Hand, play.Player);
         await Apply<FusionLikeYouPower>(ctx, play, play.Player.Creature, DynamicVars["FusionKaoziPower"].BaseValue);
-        HypeCardPreview.RefreshNow(play.Player);
     }
+
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<FusionKaoziPower>(1m)];
+
+    protected override void OnUpgrade() => DynamicVars["FusionKaoziPower"].UpgradeValueBy(1m);
 }
 
 public sealed class FusionLikeYouPower : ModPowerTemplate
@@ -58,7 +57,7 @@ public sealed class FusionLikeYouPower : ModPowerTemplate
     public override LocString Title => new("powers", "VIRIDIS_POWER_FUSION_LIKE_YOU_POWER.title");
     public override LocString Description => new("powers", "VIRIDIS_POWER_FUSION_LIKE_YOU_POWER.description");
     public override PowerAssetProfile AssetProfile =>
-        new("res://Viridis/images/powers/like_you.ctex", "res://Viridis/images/powers/like_you.ctex");
+        new("res://images/ui/emote/heart.png", "res://images/ui/emote/heart.png");
 
     public override async Task AfterCardPlayed(PlayerChoiceContext ctx, CardPlay play)
     {
@@ -77,7 +76,7 @@ public sealed class HateYou : PlaceholderArtCard, IHypeCard
         new DamageVar(8m, ValueProp.Move),
         new PowerVar<VulnerablePower>(2m),
         new PowerVar<DebilitatePower>(2m),
-        new KaoziGainVar(3m),
+        new PowerVar<FusionKaoziPower>(3m),
     ];
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
@@ -133,20 +132,19 @@ public sealed class EssentialFlirting : PlaceholderArtCard, IHypeCard
             if (anti is { Amount: > 0 })
             {
                 var amount = anti.Amount;
-                await HypeSystem.LoseAntiStomp(ctx, play.Player, amount);
+                await PowerCmd.Remove(anti);
                 await HypeSystem.GainKaozi(ctx, play.Player, amount, this);
             }
         }
 
         await Apply<FusionEssentialFlirtingPower>(ctx, play, play.Player.Creature, 1m);
-        HypeCardPreview.RefreshNow(play.Player);
     }
 }
 
 public sealed class FusionEssentialFlirtingPower : ModPowerTemplate
 {
     public override PowerAssetProfile AssetProfile =>
-        new("res://Viridis/images/powers/essential_flirting.ctex", "res://Viridis/images/powers/essential_flirting.ctex");
+        new("res://images/powers/friendship_power.png", "res://images/powers/friendship_power.png");
 
     public override PowerType Type => PowerType.Buff;
 
@@ -167,9 +165,7 @@ public sealed class FusionEssentialFlirtingPower : ModPowerTemplate
         if (converted <= 0)
             return;
 
-        if (Owner.Player is { } owner)
-            await HypeSystem.LoseAntiStomp(ctx, owner, converted);
-        else if (current - converted <= 0)
+        if (current - converted <= 0)
             await PowerCmd.Remove(power);
         else
             power.SetAmount(current - converted);
@@ -187,7 +183,7 @@ public sealed class MountainClimbing : PlaceholderArtCard, IHypeCard
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new PowerVar<IntangiblePower>(1m),
-        new AntiStompGainIntVar(5m),
+        new IntVar("AntiStomp", 5m),
     ];
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Ethereal, CardKeyword.Exhaust];
@@ -266,12 +262,7 @@ public sealed class VtuberAppreciationStream : PlaceholderArtCard, IHypeCard
 {
     public VtuberAppreciationStream() : base(0, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
 
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-    [
-        new BlockVar(8m, ValueProp.Move),
-        new PowerVar<WeakPower>(2m),
-        new AntiStompGainVar(2m),
-    ];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(8m, ValueProp.Move)];
 
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
     [
@@ -282,8 +273,8 @@ public sealed class VtuberAppreciationStream : PlaceholderArtCard, IHypeCard
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         await Block(ctx, play, HypeSystem.GetAmount(play.Player) + DynamicVars.Block.BaseValue);
-        await Apply<WeakPower>(ctx, play, play.Player.Creature, DynamicVars["WeakPower"].BaseValue);
-        await HypeSystem.GainAntiStomp(ctx, play.Player, (int)DynamicVars["FusionAntiStompPower"].BaseValue, this);
+        await Apply<WeakPower>(ctx, play, play.Player.Creature, 2m);
+        await HypeSystem.GainAntiStomp(ctx, play.Player, 2, this);
     }
 
     protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(5m);
@@ -313,7 +304,7 @@ public sealed class MoeRadioStream : PlaceholderArtCard, IHypeCard
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new KaoziGainVar(3m),
+        new PowerVar<FusionKaoziPower>(3m),
         new IntVar("Viewer", 3m),
     ];
 

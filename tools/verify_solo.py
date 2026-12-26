@@ -44,11 +44,20 @@ for lang in ('zhs','eng'):
 assert languages[0]==languages[1], 'Language files or translation keys differ'
 assert assets['Viridis/images/ui/energy_orb_icon.png'].startswith(b'\x89PNG\r\n\x1a\n')
 pool=texts['Viridis/data/card_pools.json']['pool2']
-assert len(pool)==len(set(pool))==111
+assert len(pool)==len(set(pool))==118
 registered=re.findall(r'\[RegisterCard\(typeof\(\w+\), StableEntryStem = "Fusion(\w+)"\)\](?:\s*\[.*?\])*\s*public sealed class (\w+)',src)
-assert len(registered)==len(set(registered))==121,len(registered)
+assert len(registered)==len(set(registered))==128,len(registered)
 missing=set(pool)-{stem for stem,_ in registered}
 assert not missing, f'Unknown cards in pool: {sorted(missing)}'
+alt_root='Viridis/images/cards_alt/'
+active_art={re.sub(r'(?<!^)(?=[A-Z])','_',name).lower() for _,name in registered}
+for k,asset in assets.items():
+    if k.startswith(alt_root) and k.endswith('.ctex'):
+        assert Path(k).stem in active_art and asset.startswith(b'GST2'),k
+for lang in ('zhs','eng'):
+    powers=texts[f'Viridis/localization/{lang}/powers.json']
+    for field in ('title','description'):
+        assert powers['VIRIDIS_POWER_FUSION_MYCORRHIZAL_NETWORK_POWER.'+field].strip()
 rarities=collections.Counter()
 types=collections.Counter()
 for stem,name in registered:
@@ -68,7 +77,7 @@ for stem,name in registered:
         if r in ('Common','Uncommon','Rare'):
             rarities[r]+=1
             types[t]+=1
-assert rarities=={'Common':21,'Uncommon':39,'Rare':24},rarities
+assert rarities=={'Common':21,'Uncommon':38,'Rare':25},rarities
 # Visible powers must resolve both combat and tooltip icons. Hidden counters have no UI.
 for name,base,body in re.findall(r'public sealed class (\w+Power) : ([^\n]+)\n\{(.*?)\n\}',src,re.S):
     if 'IsVisibleInternal => false' in body or 'PowerAssetProfile AssetProfile' in body:

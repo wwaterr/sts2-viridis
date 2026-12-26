@@ -11,7 +11,7 @@ internal static class FusionCardTips
     internal static IEnumerable<IHoverTip> For(CultivateCard card)
     {
         if (card is AerialRoot or ApicalDominance or ExtremeGrowth or
-            LandedRoot or Mycorrhiza or Overwater or Pollen or RootNetwork or
+            LandedRoot or Mycorrhiza or Overwater or Pollen or
             StreetTreeStream or TerminalBud or WaterDrawing or WowXiaolv or
             FruitSmash or MeltToWater or WitherBloom)
             yield return CultivateTips.Cultivate;
@@ -31,7 +31,7 @@ internal static class FusionCardTips
             yield return HoverTipFactory.FromKeyword(AntiStompKeyword.Value);
         if (card is TrueGymnosperm)
             yield return HoverTipFactory.FromKeyword(GymnospermKeyword.Value);
-        if (card is RootNetwork or CushionWillow or TowerRhubarb or VtuberAppreciationStream or MicaPhilodendron)
+        if (card is CushionWillow or TowerRhubarb or VtuberAppreciationStream or MicaPhilodendron)
             yield return HoverTipFactory.Static(StaticHoverTip.Block);
         if (card is KaoziSlayer)
             yield return HoverTipFactory.Static(StaticHoverTip.Stun);
@@ -53,6 +53,8 @@ internal static class FusionCardTips
             yield return HoverTipFactory.FromPower<RegenPower>();
         if (card is MountainHedge)
             yield return HoverTipFactory.FromPower<IntangiblePower>();
+        if (card is Cedar)
+            yield return HoverTipFactory.FromPower<BlurPower>();
         if (card is YellowRose)
             yield return HoverTipFactory.FromPower<ThornsPower>();
     }

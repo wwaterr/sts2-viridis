@@ -158,7 +158,7 @@ public sealed class MeltToWater : PlaceholderArtCard
         if (n <= 0)
             return;
 
-        await PlayerCmd.GainEnergy(n, play.Player);
+        await Energy(ctx, play, n);
         // Each Wither grants its own packet, including Dexterity and Frail.
         for (int i = 0; i < n; i++)
             await Block(ctx, play, DynamicVars.Block.BaseValue);

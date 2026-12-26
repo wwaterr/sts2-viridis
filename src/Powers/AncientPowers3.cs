@@ -115,7 +115,7 @@ public sealed class FusionYewPower : ModPowerTemplate
     }
 }
 
-/// <summary>长叶肾蕨：本场战斗中所有长叶肾蕨的伤害加成。</summary>
+/// <summary>肾蕨：本场战斗中所有肾蕨的伤害加成。</summary>
 public sealed class FusionLongLeafFernPower : ModPowerTemplate
 {
     public override PowerType Type => PowerType.Buff;

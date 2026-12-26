@@ -1,6 +1,5 @@
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Combat;
-using MegaCrit.Sts2.Core.Combat.History.Entries;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -10,6 +9,7 @@ using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.CardPools;
 using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.Models.Monsters;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Interop.AutoRegistration;
@@ -37,7 +37,7 @@ public sealed class GoodEvening : PlaceholderArtCard, IHypeCard
     [
         new EnergyVar(1),
         new IntVar("Viewer", 2m),
-        new KaoziGainVar(2m)
+        new PowerVar<FusionKaoziPower>(2m)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
@@ -325,7 +325,7 @@ public sealed class FusionDormantPhoneIsSoFun : PlaceholderArtCard
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new PowerVar<ArtifactPower>(1m),
-        new AntiStompGainVar(2m)
+        new PowerVar<FusionAntiStompPower>(2m)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
@@ -355,21 +355,20 @@ public sealed class RedCoin : PlaceholderArtCard
         if (state is null)
             return;
 
-        var history = CombatManager.Instance.History;
-        var firstNewEntry = history.Entries.Count();
-
         int kaozi = HypeSystem.KaoziStacks(play.Player);
         if (kaozi > 0)
-            await HitAll(ctx, play, kaozi * 10m);
-
-        var damageDealt = history.Entries
-            .Skip(firstNewEntry)
-            .OfType<DamageReceivedEntry>()
-            .Where(e => e.HappenedThisTurn(state) && e.Dealer == play.Player.Creature && e.CardSource == this)
-            .Sum(e => e.Result.UnblockedDamage);
-
-        if (damageDealt > 0m)
-            await PlayerCmd.GainGold(FusionCoinStreamPower.GoldWithinRange(play.Player, damageDealt), play.Player);
+        {
+            // The final kill can end history recording before the hit is logged.
+            var attack = await DamageCmd.Attack(kaozi * 10m).WithHitCount(1)
+                .FromCard(this, play).TargetingAllOpponents(state).Execute(ctx);
+            // Match NDamageNumVfx.Create: include overkill except on Osty and Wuppy.
+            decimal displayedDamage = attack.Results.SelectMany(hit => hit).Sum(result =>
+                (decimal)result.UnblockedDamage +
+                (result.Receiver.Monster is Osty or Wuppy ? 0 : result.OverkillDamage));
+            decimal gold = FusionCoinStreamPower.GoldWithinRange(play.Player, displayedDamage);
+            if (gold > 0m)
+                await PlayerCmd.GainGold(gold, play.Player);
+        }
 
         if (DeckVersion is not { } deckCopy || deckCopy.Pile?.Type != PileType.Deck)
             return;

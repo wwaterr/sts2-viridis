@@ -44,13 +44,15 @@ public sealed class Photosynthesis : CultivateCard
 {
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips => [CultivateTips.Cultivate];
 
-    public Photosynthesis() : base(1, CardType.Skill, CardRarity.Common, TargetType.Self) { }
+    public Photosynthesis() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
+
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [new EnergyVar(1), new CardsVar(1)];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        int times = 1 + Pile(play);
+        int times = Pile(play);
         for (int i = 0; i < times; i++)
         {
             await Energy(ctx, play, DynamicVars.Energy.IntValue);
@@ -58,7 +60,7 @@ public sealed class Photosynthesis : CultivateCard
         }
     }
 
-    protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1m);
+    protected override void OnUpgrade() => RemoveKeyword(CardKeyword.Exhaust);
 }
 
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionSporePowder")]

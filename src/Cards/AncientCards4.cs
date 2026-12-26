@@ -8,7 +8,6 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models.Powers;
-using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Interop.AutoRegistration;
 using Viridis.Cultivate;
@@ -26,7 +25,7 @@ public sealed class Mulberry : AncientPlaceholderArtCard
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new PowerVar<VulnerablePower>(2m),
-        new PowerVar<FusionMangoPower>(45m),
+        new PowerVar<FusionMangoPower>(60m),
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
@@ -38,7 +37,7 @@ public sealed class Mulberry : AncientPlaceholderArtCard
     protected override void OnUpgrade()
     {
         DynamicVars["VulnerablePower"].UpgradeValueBy(1m);
-        DynamicVars["FusionMangoPower"].UpgradeValueBy(10m);
+        DynamicVars["FusionMangoPower"].UpgradeValueBy(15m);
     }
 }
 
@@ -57,7 +56,7 @@ public sealed class Mabaoer : AncientPlaceholderArtCard
         if (creature.GetPower<FusionKaoziPower>() is { } kaozi)
         {
             total += kaozi.Amount;
-            await HypeSystem.LoseKaozi(ctx, play.Player, kaozi.Amount);
+            await PowerCmd.Remove(kaozi);
         }
 
         if (creature.GetPower<PoisonPower>() is { } poison)
@@ -69,7 +68,7 @@ public sealed class Mabaoer : AncientPlaceholderArtCard
         if (IsUpgraded && creature.GetPower<FusionAntiStompPower>() is { } antiStomp)
         {
             total += antiStomp.Amount;
-            await HypeSystem.LoseAntiStomp(ctx, play.Player, antiStomp.Amount);
+            await PowerCmd.Remove(antiStomp);
         }
 
         HypeSystem.RefreshPolarityDependents(play.Player);
@@ -130,44 +129,23 @@ public sealed class BrackenFern : AncientPlaceholderArtCard
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionLongLeafFern")]
 public sealed class LongLeafFern : AncientPlaceholderArtCard
 {
-    public LongLeafFern() : base(0, CardType.Attack, CardRarity.Ancient, TargetType.AnyEnemy) { }
+    public LongLeafFern() : base(0, CardType.Skill, CardRarity.Ancient, TargetType.Self) { }
+
+    public override bool GainsBlock => true;
 
     public override IEnumerable<CardKeyword> CanonicalKeywords =>
         base.CanonicalKeywords.Append(GymnospermKeyword.Value);
 
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-    [
-        new CalculationBaseVar(12m),
-        new ExtraDamageVar(1m),
-        new CalculatedDamageVar(ValueProp.Move)
-            .WithMultiplier((card, _) => card.Owner.Creature.GetPower<FusionLongLeafFernPower>()?.Amount ?? 0),
-        new PowerVar<FusionLongLeafFernPower>(3m),
-    ];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(13m, ValueProp.Move)];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        await HitCalculatedEnemy(ctx, play);
-        await Apply<FusionLongLeafFernPower>(ctx, play, play.Player.Creature, DynamicVars["FusionLongLeafFernPower"].BaseValue);
-
-        var combat = play.Player.Creature.CombatState;
-        if (combat is null)
-            return;
-
-        var discardCopy = combat.CreateCard<LongLeafFern>(play.Player);
-        var drawCopy = combat.CreateCard<LongLeafFern>(play.Player);
-        if (IsUpgraded)
-        {
-            CardCmd.Upgrade(discardCopy, CardPreviewStyle.None);
-            CardCmd.Upgrade(drawCopy, CardPreviewStyle.None);
-        }
-
+        await Block(ctx, play, DynamicVars.Block.BaseValue);
+        var discardCopy = CreateClone();
+        var drawCopy = CreateClone();
         await CardPileCmd.AddGeneratedCardToCombat(discardCopy, PileType.Discard, play.Player);
         await CardPileCmd.AddGeneratedCardToCombat(drawCopy, PileType.Draw, play.Player);
     }
 
-    protected override void OnUpgrade()
-    {
-        DynamicVars.CalculationBase.UpgradeValueBy(4m);
-        DynamicVars["FusionLongLeafFernPower"].UpgradeValueBy(2m);
-    }
+    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(4m);
 }

@@ -33,7 +33,7 @@ public abstract class CultivatePowerBase : ModPowerTemplate
 
     protected static int Pile(Player player) => CultivateSystem.PileCount(player);
 
-    public virtual Task OnCultivated(PlayerChoiceContext ctx, Player player) => Task.CompletedTask;
+    public virtual Task OnCultivated(PlayerChoiceContext ctx, Player player, CardModel plantedCard) => Task.CompletedTask;
 
     public virtual Task OnHarvested(PlayerChoiceContext ctx, Player player, CardModel card) => Task.CompletedTask;
 
@@ -75,7 +75,7 @@ public sealed class FusionSymbiosisPower : CultivatePowerBase
 {
     public override PowerStackType StackType => PowerStackType.Counter;
 
-    public override async Task OnCultivated(PlayerChoiceContext ctx, Player player)
+    public override async Task OnCultivated(PlayerChoiceContext ctx, Player player, CardModel plantedCard)
     {
         if (Owner != player.Creature || Owner.CombatState?.HittableEnemies is not { Count: > 0 } enemies)
             return;
@@ -86,26 +86,6 @@ public sealed class FusionSymbiosisPower : CultivatePowerBase
 
         Flash();
         await CreatureCmd.Damage(ctx, target, Amount, ValueProp.Unpowered, Owner);
-    }
-}
-
-/// <summary>根系网络：自己的回合结束时，栽培区每有1张牌便获得等同层数的格挡（先于回合结束自动收获结算）。</summary>
-public sealed class FusionRootNetworkPower : CultivatePowerBase
-{
-    public override PowerStackType StackType => PowerStackType.Counter;
-
-    public override async Task BeforeSideTurnEnd(PlayerChoiceContext ctx, CombatSide side, IEnumerable<Creature> participants)
-    {
-        if (side != CombatSide.Player || !participants.Contains(Owner))
-            return;
-
-        var player = Owner.Player;
-        if (player is null)
-            return;
-
-        int n = Pile(player);
-        for (int i = 0; i < n; i++)
-            await Block(player, Amount);
     }
 }
 
@@ -190,12 +170,12 @@ public sealed class FusionTundraPower : CultivatePowerBase
     }
 }
 
-/// <summary>菌根：每当你栽培 1 张牌，抽等同层数的牌。</summary>
+/// <summary>再来一盆：每当你栽培 1 张牌，抽等同层数的牌。</summary>
 public sealed class FusionMycorrhizaPower : CultivatePowerBase
 {
     public override PowerStackType StackType => PowerStackType.Counter;
 
-    public override async Task OnCultivated(PlayerChoiceContext ctx, Player player)
+    public override async Task OnCultivated(PlayerChoiceContext ctx, Player player, CardModel plantedCard)
         => await Draw(ctx, player, Amount);
 }
 
@@ -260,7 +240,7 @@ public sealed class FusionForestLordPower : CultivatePowerBase
 /// <summary>深根：每当你栽培 1 张牌，获得 1 点力量与 1 点敏捷。</summary>
 public sealed class FusionDeepRootPower : CultivatePowerBase
 {
-    public override async Task OnCultivated(PlayerChoiceContext ctx, Player player)
+    public override async Task OnCultivated(PlayerChoiceContext ctx, Player player, CardModel plantedCard)
     {
         await PowerCmd.Apply<StrengthPower>(ctx, player.Creature, 1m, player.Creature, null);
         await PowerCmd.Apply<DexterityPower>(ctx, player.Creature, 1m, player.Creature, null);
@@ -320,7 +300,7 @@ public sealed class FusionNextCultivateEnergyPower : CultivatePowerBase
 {
     public override PowerStackType StackType => PowerStackType.Counter;
 
-    public override async Task OnCultivated(PlayerChoiceContext ctx, Player player)
+    public override async Task OnCultivated(PlayerChoiceContext ctx, Player player, CardModel plantedCard)
     {
         int stacks = Amount;
         await PowerCmd.Remove(this);
@@ -329,15 +309,17 @@ public sealed class FusionNextCultivateEnergyPower : CultivatePowerBase
     }
 }
 
-/// <summary>落地生根：自己的牌每命中一名敌人，获得 1 点格挡。</summary>
+/// <summary>顽强：按被栽培牌的不可被打出关键词选择敏捷或覆甲。</summary>
 public sealed class FusionLandedRootPower : CultivatePowerBase
 {
     public override PowerStackType StackType => PowerStackType.Counter;
 
-    public override async Task OnCultivated(PlayerChoiceContext ctx, Player player)
+    public override async Task OnCultivated(PlayerChoiceContext ctx, Player player, CardModel plantedCard)
     {
-        await PowerCmd.Apply<PlatingPower>(ctx, Owner, Amount, Owner, null);
-        await PowerCmd.Apply<DexterityPower>(ctx, Owner, Amount, Owner, null);
+        if (plantedCard.Keywords.Contains(CardKeyword.Unplayable))
+            await PowerCmd.Apply<DexterityPower>(ctx, Owner, Amount, Owner, null);
+        else
+            await PowerCmd.Apply<PlatingPower>(ctx, Owner, Amount, Owner, null);
     }
 }
 

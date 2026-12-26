@@ -17,6 +17,7 @@ public class ModEntry
     public static void Initialize()
     {
         ViridisSettings.Initialize();
+        Cards.CultivationMastery.RegisterProgress();
         try
         {
             Cultivate.ReadyExtraHand.Register();

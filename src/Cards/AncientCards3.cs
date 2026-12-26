@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Interop.AutoRegistration;
 using Viridis.Cultivate;
@@ -25,19 +26,21 @@ public sealed class Cedar : AncientPlaceholderArtCard
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new BlockVar(20m, ValueProp.Move),
-        new PowerVar<FusionCedarPower>(5m),
+        new PowerVar<BlurPower>(1m),
+        new PowerVar<FusionCedarPower>(7m),
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         await Block(ctx, play, DynamicVars.Block.BaseValue);
+        await Apply<BlurPower>(ctx, play, play.Player.Creature, DynamicVars["BlurPower"].BaseValue);
         await Apply<FusionCedarPower>(ctx, play, play.Player.Creature, DynamicVars["FusionCedarPower"].BaseValue);
     }
 
     protected override void OnUpgrade()
     {
         DynamicVars.Block.UpgradeValueBy(5m);
-        DynamicVars["FusionCedarPower"].UpgradeValueBy(2m);
+        DynamicVars["FusionCedarPower"].UpgradeValueBy(3m);
     }
 }
 

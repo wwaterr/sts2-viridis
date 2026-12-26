@@ -13,6 +13,7 @@ using Viridis.Characters;
 using Viridis.Config;
 using MegaCrit.Sts2.Core.Localization;
 using Viridis.Pools;
+using Viridis.Powers;
 using Viridis.Cultivate;
 
 namespace Viridis.Cards;
@@ -183,5 +184,8 @@ public abstract class CultivateCard : ModCardTemplate
     }
 
     protected async Task Energy(PlayerChoiceContext ctx, CardPlay play, int amount)
-        => await PlayerCmd.GainEnergy(amount, play.Player);
+    {
+        var poppy = play.Player.Creature.GetPower<FusionBluePoppyPower>();
+        await PlayerCmd.GainEnergy(poppy?.CardEnergy(play, amount) ?? amount, play.Player);
+    }
 }
