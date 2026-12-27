@@ -11,6 +11,7 @@ internal static class ViridisKeywordIcons
     internal const string Wither = "res://Viridis/images/keywords/wither.ctex";
     internal const string WitherXTo = "res://Viridis/images/keywords/wither_x_to.ctex";
     internal const string Gymnosperm = "res://Viridis/images/keywords/gymnosperm.ctex";
+    internal const string Fern = "res://Viridis/images/keywords/fern.ctex";
     internal const string Consumable = "res://Viridis/images/keywords/consumable.ctex";
     internal const string ViewerCount = "res://Viridis/images/keywords/viewer_count.ctex";
     internal const string Kaozi = "res://Viridis/images/powers/kaozi.ctex";

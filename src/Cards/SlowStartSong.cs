@@ -11,13 +11,14 @@ using Viridis.Powers;
 namespace Viridis.Cards;
 
 /// <summary>
-/// 慢启动歌回：将 10 张感染加入弃牌堆；每个回合开始把若干状态牌变化为歌回124，
-/// 变化数量从 1 开始逐回合 +1。升级后获得保留。
+/// 慢启动唱唱歌：2费-稀有-能力。
+/// 基础：将10张感染随机加入抽牌堆与弃牌堆；每回合开始将2张状态牌变化为歌回124（优先手牌）。
+/// 升级：打出本牌后立即额外触发一次变化。
 /// </summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionSlowStartSong")]
 public sealed class SlowStartSong : CultivateCard
 {
-    public SlowStartSong() : base(3, CardType.Power, CardRarity.Rare, TargetType.Self) { }
+    public SlowStartSong() : base(2, CardType.Power, CardRarity.Rare, TargetType.Self) { }
 
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
     [
@@ -31,16 +32,30 @@ public sealed class SlowStartSong : CultivateCard
         if (state is null)
             return;
 
-        var infections = new List<CardModel>();
-        for (var i = 0; i < 10; i++)
-            infections.Add(state.CreateCard<Infection>(play.Player));
+        var rng = play.Player.RunState.Rng.CombatCardGeneration;
+        var toDraw = new List<CardModel>();
+        var toDiscard = new List<CardModel>();
 
-        await CardPileCmd.AddGeneratedCardsToCombat(infections, PileType.Discard, play.Player);
-        await Apply<FusionSlowStartSongPower>(ctx, play, play.Player.Creature, 1m);
+        for (var i = 0; i < 10; i++)
+        {
+            var infection = state.CreateCard<Infection>(play.Player);
+            if (rng.NextInt(2) == 0)
+                toDraw.Add(infection);
+            else
+                toDiscard.Add(infection);
+        }
+
+        if (toDraw.Count > 0)
+            await CardPileCmd.AddGeneratedCardsToCombat(toDraw, PileType.Draw, play.Player, CardPilePosition.Random);
+        if (toDiscard.Count > 0)
+            await CardPileCmd.AddGeneratedCardsToCombat(toDiscard, PileType.Discard, play.Player);
+
+        var power = await PowerCmd.Apply<FusionSlowStartSongPower>(ctx, play.Player.Creature, 2m, play.Player.Creature, this);
+        if (IsUpgraded && power is not null)
+            await power.TransformStatusesAsync(ctx, play.Player, 2);
     }
 
     protected override void OnUpgrade()
     {
-        AddKeyword(CardKeyword.Retain);
     }
 }

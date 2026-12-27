@@ -10,6 +10,7 @@ using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.CardPools;
 using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.Models.Monsters;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Interop.AutoRegistration;
@@ -337,16 +338,16 @@ public sealed class FusionDormantPhoneIsSoFun : PlaceholderArtCard
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }
 
-/// <summary>红色钢镚：2费-稀有-攻击。对所有敌人造成十倍考子数的伤害，获得等量金币。打出后从牌组移除并消耗，升级后改为降级。</summary>
+/// <summary>红色钢镚：3费-稀有-攻击。对所有敌人造成五倍同接层数的伤害，获得等量金币。打出后从牌组移除并消耗，升级后改为降级。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionRedCoin")]
-public sealed class RedCoin : PlaceholderArtCard
+public sealed class RedCoin : PlaceholderArtCard, IHypeCard
 {
-    public RedCoin() : base(2, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies) { }
+    public RedCoin() : base(3, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies) { }
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => new[]
     {
         CardKeyword.Exhaust,
-        KaoziKeyword.Value
+        ViewerCountKeyword.Value
     };
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
@@ -355,21 +356,20 @@ public sealed class RedCoin : PlaceholderArtCard
         if (state is null)
             return;
 
-        var history = CombatManager.Instance.History;
-        var firstNewEntry = history.Entries.Count();
-
-        int kaozi = HypeSystem.KaoziStacks(play.Player);
-        if (kaozi > 0)
-            await HitAll(ctx, play, kaozi * 10m);
-
-        var damageDealt = history.Entries
-            .Skip(firstNewEntry)
-            .OfType<DamageReceivedEntry>()
-            .Where(e => e.HappenedThisTurn(state) && e.Dealer == play.Player.Creature && e.CardSource == this)
-            .Sum(e => e.Result.UnblockedDamage);
-
-        if (damageDealt > 0m)
-            await PlayerCmd.GainGold(FusionCoinStreamPower.GoldWithinRange(play.Player, damageDealt), play.Player);
+        int viewers = HypeSystem.GetAmount(play.Player);
+        if (viewers > 0)
+        {
+            // The final kill can end history recording before the hit is logged.
+            var attack = await DamageCmd.Attack(viewers * 5m).WithHitCount(1)
+                .FromCard(this, play).TargetingAllOpponents(state).Execute(ctx);
+            // Match NDamageNumVfx.Create: include overkill except on Osty and Wuppy.
+            decimal displayedDamage = attack.Results.SelectMany(hit => hit).Sum(result =>
+                (decimal)result.UnblockedDamage +
+                (result.Receiver.Monster is Osty or Wuppy ? 0 : result.OverkillDamage));
+            decimal gold = FusionCoinStreamPower.GoldWithinRange(play.Player, displayedDamage);
+            if (gold > 0m)
+                await PlayerCmd.GainGold(gold, play.Player);
+        }
 
         if (DeckVersion is not { } deckCopy || deckCopy.Pile?.Type != PileType.Deck)
             return;

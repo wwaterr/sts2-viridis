@@ -17,11 +17,11 @@ using Viridis.Powers;
 
 namespace Viridis.Cards;
 
-/// <summary>已回旋：1费-普通-技能。（保留。）反转你的考子/反踩。</summary>
+/// <summary>已回旋：0费-普通-技能。（保留。）反转你的考子/反踩。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionBoomerang")]
 public sealed class Boomerang : PlaceholderArtCard, IHypeCard
 {
-    public Boomerang() : base(1, CardType.Skill, CardRarity.Common, TargetType.Self) { }
+    public Boomerang() : base(0, CardType.Skill, CardRarity.Common, TargetType.Self) { }
 
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
     [
@@ -89,31 +89,7 @@ public sealed class ForgotToWater : PlaceholderArtCard
     protected override Task OnPlay(PlayerChoiceContext ctx, CardPlay play) => Task.CompletedTask;
 }
 
-/// <summary>小女孩月季：X费-先古-攻击。造成10（13）点伤害X次，获得X点能量。</summary>
-[RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionLittleGirlRose")]
-public sealed class LittleGirlRose : AncientPlaceholderArtCard
-{
-    public LittleGirlRose() : base(0, CardType.Attack, CardRarity.Ancient, TargetType.AnyEnemy) { }
-
-    protected override bool HasEnergyCostX => true;
-
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DamageVar(10m, ValueProp.Move)];
-
-    protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
-    {
-        int x = ResolveEnergyXValue();
-        if (x > 0 && ResolveEnemy(play) is { } target)
-            await Hit(ctx, play, target, DynamicVars.Damage.BaseValue, hits: x);
-
-        if (x > 0)
-            await Energy(ctx, play, x);
-    }
-
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);
-}
-
-/// <summary>二球悬铃木：1费-先古-能力。罕见及以下卡牌提供的格挡与对敌方伤害提升40%（60%）；普通及以下再提升40%（90%）。</summary>
+/// <summary>二球悬铃木：1费-先古-能力。罕见及以下卡牌提供的格挡与对敌方伤害提升33%（50%）；普通及以下再提升33%（50%）。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionLondonPlane")]
 public sealed class LondonPlane : AncientPlaceholderArtCard
 {
@@ -124,8 +100,8 @@ public sealed class LondonPlane : AncientPlaceholderArtCard
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new IntVar("UncommonBonus", 40m),
-        new IntVar("CommonBonus", 40m),
+        new IntVar("UncommonBonus", 33m),
+        new IntVar("CommonBonus", 33m),
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
@@ -141,8 +117,8 @@ public sealed class LondonPlane : AncientPlaceholderArtCard
 
     protected override void OnUpgrade()
     {
-        DynamicVars["UncommonBonus"].UpgradeValueBy(20m);
-        DynamicVars["CommonBonus"].UpgradeValueBy(50m);
+        DynamicVars["UncommonBonus"].UpgradeValueBy(17m);
+        DynamicVars["CommonBonus"].UpgradeValueBy(17m);
     }
 }
 
@@ -264,14 +240,11 @@ public sealed class RandomDrop : PlaceholderArtCard, IHypeCard
     }
 }
 
-/// <summary>奶龙变声器：3费-稀有-能力。唱/歌牌增加获得3（4）层反踩；所有提供反踩的牌耗能减1并随机造成等同同接的伤害。打出一张歌回124（+）。</summary>
+/// <summary>奶龙变声器：3费-稀有-能力。歌回124提供反踩而非考子；所有提供反踩的牌耗能减1并随机造成等同同接的伤害。打出一张歌回124（+）。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionNailongVoiceChanger")]
 public sealed class NailongVoiceChanger : PlaceholderArtCard, IHypeCard
 {
     public NailongVoiceChanger() : base(3, CardType.Power, CardRarity.Rare, TargetType.Self) { }
-
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new AntiStompGainIntVar("AntiBonus", 3m)];
 
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
     [
@@ -282,8 +255,7 @@ public sealed class NailongVoiceChanger : PlaceholderArtCard, IHypeCard
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        await Apply<FusionNailongVoiceChangerPower>(
-            ctx, play, play.Player.Creature, DynamicVars["AntiBonus"].BaseValue);
+        await Apply<FusionNailongVoiceChangerPower>(ctx, play, play.Player.Creature, 1m);
 
         if (play.Player.Creature.CombatState is not { } combat)
             return;
@@ -295,5 +267,7 @@ public sealed class NailongVoiceChanger : PlaceholderArtCard, IHypeCard
         HypeCardPreview.RefreshNow(play.Player);
     }
 
-    protected override void OnUpgrade() => DynamicVars["AntiBonus"].UpgradeValueBy(1m);
+    protected override void OnUpgrade()
+    {
+    }
 }

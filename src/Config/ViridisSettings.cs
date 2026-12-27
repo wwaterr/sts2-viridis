@@ -15,6 +15,16 @@ public enum CardArtSet
     Alternate = 1,
 }
 
+/// <summary>考子 / 反踩核心规则模式。</summary>
+public enum HypeRuleMode
+{
+    /// <summary>完整模式：异极抵消时双倍获得、失去考子得格挡、失去反踩得活力、显示格挡/活力徽章。</summary>
+    Full = 0,
+
+    /// <summary>简洁模式：1:1 抵消、无失层格挡/活力、无格挡/活力徽章。</summary>
+    Simple = 1,
+}
+
 /// <summary>百科大全的调试显示模式。</summary>
 public enum CompendiumDebugMode
 {
@@ -34,6 +44,13 @@ public sealed class ViridisConfigData
 {
     // 没有此字段的旧配置与全新配置都使用默认名称。
     public bool StreamerMode { get; set; } = true;
+
+    public bool JirousuEnabled { get; set; } = false;
+
+    public bool CultivatePlayOverlapOnly { get; set; } = true;
+    public bool CultivateOverlapOnly { get; set; } = true;
+
+    public HypeRuleMode HypeRuleMode { get; set; } = HypeRuleMode.Full;
 
     public CardArtSet CardArtSet { get; set; } = CardArtSet.Default;
 
@@ -65,7 +82,7 @@ public sealed class ViridisConfigData
 
 /// <summary>
 /// 小松绿模组配置入口：基于 RitsuLib ModDataStore 与 ModSettingsRegistry 注册原生设置页，
-/// 支持在游戏内「模组设置」中随时切换第一套 / 第二套卡绘与百科大全全遇见显示。
+/// 支持在游戏内「模组设置」中随时切换第一套 / 第二套卡绘、考子/反踩规则模式与百科大全全遇见显示。
 /// </summary>
 public static class ViridisSettings
 {
@@ -73,6 +90,7 @@ public static class ViridisSettings
     private const string SettingsPageId = "viridis_demo";
 
     private static bool _initialized;
+    private static IModSettingsValueBinding<HypeRuleMode>? _hypeRuleModeBinding;
     internal static bool IsInitialized => _initialized;
 
     public static bool StreamerMode
@@ -90,6 +108,58 @@ public static class ViridisSettings
             {
                 return true;
             }
+        }
+    }
+
+    public static HypeRuleMode HypeRuleMode
+    {
+        get
+        {
+            if (!_initialized)
+                return HypeRuleMode.Full;
+
+            try
+            {
+                var mode = ModDataStore.For(ModEntry.ModId).Get<ViridisConfigData>(DataKey).HypeRuleMode;
+                return Enum.IsDefined(mode) ? mode : HypeRuleMode.Full;
+            }
+            catch
+            {
+                return HypeRuleMode.Full;
+            }
+        }
+    }
+
+    public static bool IsFullHypeMode => HypeRuleMode == HypeRuleMode.Full;
+
+    public static void SetHypeRuleMode(HypeRuleMode mode)
+    {
+        if (!Enum.IsDefined(mode))
+            mode = HypeRuleMode.Full;
+
+        if (!_initialized)
+        {
+            Defaults.HypeRuleMode = mode;
+            return;
+        }
+
+        try
+        {
+            if (_hypeRuleModeBinding is not null)
+            {
+                _hypeRuleModeBinding.Write(mode);
+                _hypeRuleModeBinding.Save();
+            }
+            else
+            {
+                var store = ModDataStore.For(ModEntry.ModId);
+                store.Get<ViridisConfigData>(DataKey).HypeRuleMode = mode;
+                store.Save(DataKey);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"[{ModEntry.ModId}] SetHypeRuleMode failed: {ex}");
         }
     }
 
@@ -154,6 +224,18 @@ public static class ViridisSettings
         }
     }
 
+    private static readonly ViridisConfigData Defaults = new();
+
+    internal static ViridisConfigData Preferences
+    {
+        get
+        {
+            if (!_initialized) return Defaults;
+            try { return ModDataStore.For(ModEntry.ModId).Get<ViridisConfigData>(DataKey); }
+            catch { return Defaults; }
+        }
+    }
+
     public static void Initialize()
     {
         if (_initialized)
@@ -176,6 +258,20 @@ public static class ViridisSettings
                 DataKey,
                 data => data.StreamerMode,
                 (data, value) => data.StreamerMode = value);
+
+            var jirousu = ModSettingsBindings.Global<ViridisConfigData, bool>(
+                ModEntry.ModId, DataKey, d => d.JirousuEnabled, (d, v) => d.JirousuEnabled = v);
+            var playOverlapOnly = ModSettingsBindings.Global<ViridisConfigData, bool>(
+                ModEntry.ModId, DataKey, d => d.CultivatePlayOverlapOnly, (d, v) => d.CultivatePlayOverlapOnly = v);
+            var overlapOnly = ModSettingsBindings.Global<ViridisConfigData, bool>(
+                ModEntry.ModId, DataKey, d => d.CultivateOverlapOnly, (d, v) => d.CultivateOverlapOnly = v);
+
+            var hypeRuleModeBinding = ModSettingsBindings.Global<ViridisConfigData, HypeRuleMode>(
+                ModEntry.ModId,
+                DataKey,
+                data => data.HypeRuleMode,
+                (data, value) => data.HypeRuleMode = value);
+            _hypeRuleModeBinding = hypeRuleModeBinding;
 
             var artSetBinding = ModSettingsBindings.Global<ViridisConfigData, CardArtSet>(
                 ModEntry.ModId,
@@ -262,6 +358,16 @@ public static class ViridisSettings
                                     "选择卡绘套装。没有梗图卡绘的牌会自动显示第一套卡绘。"),
                                 presentation: ModSettingsChoicePresentation.Stepper);
                     })
+                    .AddSection("cultivate_avoidance", section =>
+                    {
+                        static ModSettingsText Text(string key, string fallback) =>
+                            ModSettingsText.LocString("card_keywords", "VIRIDIS_SETTINGS_AVOID_" + key, fallback);
+                        section.WithTitle(Text("SECTION.title", "栽培区避让"))
+                            .AddToggle("cultivate_overlap_only", Text("OVERLAP.label", "悬停时仅在遮挡目标时避让"),
+                                overlapOnly, description: Text("OVERLAP.description", "未按住卡牌时，只有栽培区挡住鼠标所指的目标、血条或状态图标时才缩回。关闭后，悬停任意目标都会缩回。"))
+                            .AddToggle("cultivate_play_overlap_only", Text("PLAY.label", "按住卡牌时仅在遮挡目标时避让"),
+                                playOverlapOnly, description: Text("PLAY.description", "按住卡牌时，只有栽培区挡住该牌的可选目标、血条或状态图标时才缩回。关闭后，按住任意卡牌都会缩回。"));
+                    })
                     .AddSection("gameplay", section =>
                     {
                         section.WithTitle(ModSettingsText.LocString(
@@ -272,6 +378,33 @@ public static class ViridisSettings
                                 "card_keywords",
                                 "VIRIDIS_SETTINGS_FUSION_GAMEPLAY_SECTION.description",
                                 "栽培与可获得卡牌相关设置。"))
+                            .AddEnumChoice(
+                                "hype_rule_mode",
+                                ModSettingsText.LocString(
+                                    "card_keywords",
+                                    "VIRIDIS_SETTINGS_HYPE_RULE_MODE.label",
+                                    "考子/反踩规则"),
+                                hypeRuleModeBinding,
+                                optionLabelFactory: mode => mode switch
+                                {
+                                    HypeRuleMode.Simple => ModSettingsText.LocString(
+                                        "card_keywords",
+                                        "VIRIDIS_SETTINGS_HYPE_RULE_MODE.simple",
+                                        "简洁"),
+                                    _ => ModSettingsText.LocString(
+                                        "card_keywords",
+                                        "VIRIDIS_SETTINGS_HYPE_RULE_MODE.full",
+                                        "完整"),
+                                },
+                                description: ModSettingsText.LocString(
+                                    "card_keywords",
+                                    "VIRIDIS_SETTINGS_HYPE_RULE_MODE.description",
+                                    "完整：异极抵消时双倍获得，失去考子得格挡，失去反踩得活力，并显示格挡/活力徽章。简洁：1:1 抵消，无失层格挡/活力与徽章。"),
+                                presentation: ModSettingsChoicePresentation.Stepper)
+                            .AddToggle("jirousu_enabled",
+                                ModSettingsText.LocString("card_keywords", "VIRIDIS_SETTINGS_JIROUSU.label", "肌肉素彩蛋"),
+                                jirousu, description: ModSettingsText.LocString("card_keywords", "VIRIDIS_SETTINGS_JIROUSU.description",
+                                    "仅限小松绿单人战斗。开启后显示肌肉素按钮，点击可一拳击败所有敌人。"))
                             .AddToggle(
                                 "cultivate_multiplayer_cards",
                                 ModSettingsText.LocString(
@@ -321,7 +454,7 @@ public static class ViridisSettings
             }, SettingsPageId);
 
             _initialized = true;
-            Log.Info($"[{ModEntry.ModId}] Mod settings registered (CardArtSet={CurrentCardArtSet}, AllowMpCultivate={AllowMultiplayerCardsInCultivate}, CompendiumMode={CompendiumMode}, ShowIsolatedSongs={ShowIsolatedSongCardsInLibrary}).");
+            Log.Info($"[{ModEntry.ModId}] Mod settings registered (HypeRuleMode={HypeRuleMode}, CardArtSet={CurrentCardArtSet}, AllowMpCultivate={AllowMultiplayerCardsInCultivate}, CompendiumMode={CompendiumMode}, ShowIsolatedSongs={ShowIsolatedSongCardsInLibrary}).");
         }
         catch (Exception ex)
         {

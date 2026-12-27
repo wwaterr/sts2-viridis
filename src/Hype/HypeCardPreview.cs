@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Nodes.Cards.Holders;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using Viridis.Cards;
+using Viridis.Config;
 using Viridis.Cultivate;
 using Viridis.Powers;
 
@@ -40,6 +41,7 @@ internal static class HypeCardPreview
     private static bool _lastHasLikeYou;
     private static bool _lastHasEnergy;
     private static bool _lastHasViewers;
+    private static bool _lastFullHypeMode;
     private static bool _hasLast;
 
     private static Texture2D? _blockIcon;
@@ -60,6 +62,7 @@ internal static class HypeCardPreview
         bool hasLikeYou = creature?.GetPower<FusionLikeYouPower>() is { Amount: > 0 };
         bool hasEnergy = (player.PlayerCombatState?.Energy ?? 0) > 0;
         bool hasViewers = HypeSystem.GetAmount(player) > 0;
+        bool fullHypeMode = ViridisSettings.IsFullHypeMode;
 
         if (_hasLast
             && ReferenceEquals(player, _lastPlayer)
@@ -69,7 +72,8 @@ internal static class HypeCardPreview
             && hasNailong == _lastHasNailong
             && hasLikeYou == _lastHasLikeYou
             && hasEnergy == _lastHasEnergy
-            && hasViewers == _lastHasViewers)
+            && hasViewers == _lastHasViewers
+            && fullHypeMode == _lastFullHypeMode)
             return;
 
         _hasLast = true;
@@ -81,6 +85,7 @@ internal static class HypeCardPreview
         _lastHasLikeYou = hasLikeYou;
         _lastHasEnergy = hasEnergy;
         _lastHasViewers = hasViewers;
+        _lastFullHypeMode = fullHypeMode;
         RefreshCards(player);
     }
 
@@ -101,10 +106,14 @@ internal static class HypeCardPreview
         _lastHasLikeYou = false;
         _lastHasEnergy = false;
         _lastHasViewers = false;
+        _lastFullHypeMode = false;
     }
 
     internal static PolarityBadgeKind ResolveBadge(CardModel? card)
     {
+        if (!ViridisSettings.IsFullHypeMode)
+            return PolarityBadgeKind.None;
+
         if (card?.Owner is not { } player || player.Creature is not { } creature)
             return PolarityBadgeKind.None;
 
@@ -148,8 +157,10 @@ internal static class HypeCardPreview
         if (card is BadEnd && HypeSystem.GetAmount(player) > 0)
             return true;
 
-        if (creature.GetPower<FusionNailongVoiceChangerPower>() is { Amount: > 0 }
-            && NailongVoiceChangerRules.IsZeroCostCard(card))
+        if (card is NailongVoiceChanger)
+            return true;
+
+        if (card is HeavenlyMelody && creature.GetPower<FusionNailongVoiceChangerPower>() is not null)
             return true;
 
         return false;
@@ -166,8 +177,8 @@ internal static class HypeCardPreview
             }
         }
 
-        if (card is NailongVoiceChanger)
-            return true;
+        if (card is HeavenlyMelody && creature.GetPower<FusionNailongVoiceChangerPower>() is not null)
+            return false;
 
         if (card is Llbbhhb && HypeSystem.GetAmount(player) > 0)
             return true;

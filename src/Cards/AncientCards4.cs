@@ -43,56 +43,43 @@ public sealed class Mulberry : AncientPlaceholderArtCard
 }
 
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionMabaoer")]
-public sealed class Mabaoer : AncientPlaceholderArtCard
+public sealed class Mabaoer : AncientPlaceholderArtCard, IHypeCard
 {
     public Mabaoer() : base(3, CardType.Skill, CardRarity.Ancient, TargetType.Self) { }
 
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new IntVar("Divisor", 3m)];
+
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         var creature = play.Player.Creature;
-        var total = 0;
+        int viewers = HypeSystem.GetAmount(play.Player);
+        int poison = creature.GetPower<PoisonPower>()?.Amount ?? 0;
+        int divisor = Math.Max(1, (int)DynamicVars["Divisor"].BaseValue);
+        int regen = (viewers + poison) / divisor;
 
-        if (creature.GetPower<FusionKaoziPower>() is { } kaozi)
-        {
-            total += kaozi.Amount;
-            await HypeSystem.LoseKaozi(ctx, play.Player, kaozi.Amount);
-        }
-
-        if (creature.GetPower<PoisonPower>() is { } poison)
-        {
-            total += poison.Amount;
-            await PowerCmd.Remove(poison);
-        }
-
-        if (IsUpgraded && creature.GetPower<FusionAntiStompPower>() is { } antiStomp)
-        {
-            total += antiStomp.Amount;
-            await HypeSystem.LoseAntiStomp(ctx, play.Player, antiStomp.Amount);
-        }
-
-        HypeSystem.RefreshPolarityDependents(play.Player);
-
-        if (total > 0)
-            await Apply<RegenPower>(ctx, play, creature, total);
+        if (regen > 0)
+            await Apply<RegenPower>(ctx, play, creature, regen);
 
         await Apply<ExtraTurnPower>(ctx, play, creature, 1m);
         PlayerCmd.EndTurn(play.Player, canBackOut: false);
     }
+
+    protected override void OnUpgrade() => DynamicVars["Divisor"].UpgradeValueBy(-1m);
 }
 
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionYew")]
 public sealed class Yew : AncientPlaceholderArtCard
 {
-    public Yew() : base(2, CardType.Skill, CardRarity.Ancient, TargetType.Self) { }
+    public Yew() : base(3, CardType.Skill, CardRarity.Ancient, TargetType.Self) { }
 
     public override bool GainsBlock => true;
 
     public override IEnumerable<CardKeyword> CanonicalKeywords =>
         base.CanonicalKeywords.Append(GymnospermKeyword.Value);
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(16m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(30m, ValueProp.Move)];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
@@ -102,7 +89,7 @@ public sealed class Yew : AncientPlaceholderArtCard
         power?.AddCopy();
     }
 
-    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(4m);
+    protected override void OnUpgrade() => AddKeyword(CardKeyword.Retain);
 }
 
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionBrackenFern")]
@@ -111,7 +98,7 @@ public sealed class BrackenFern : AncientPlaceholderArtCard
     public BrackenFern() : base(0, CardType.Attack, CardRarity.Ancient, TargetType.AnyEnemy) { }
 
     public override IEnumerable<CardKeyword> CanonicalKeywords =>
-        base.CanonicalKeywords.Append(GymnospermKeyword.Value);
+        base.CanonicalKeywords.Append(FernKeyword.Value);
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(6m, ValueProp.Move)];
 
@@ -130,44 +117,23 @@ public sealed class BrackenFern : AncientPlaceholderArtCard
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionLongLeafFern")]
 public sealed class LongLeafFern : AncientPlaceholderArtCard
 {
-    public LongLeafFern() : base(0, CardType.Attack, CardRarity.Ancient, TargetType.AnyEnemy) { }
+    public LongLeafFern() : base(0, CardType.Skill, CardRarity.Ancient, TargetType.Self) { }
+
+    public override bool GainsBlock => true;
 
     public override IEnumerable<CardKeyword> CanonicalKeywords =>
-        base.CanonicalKeywords.Append(GymnospermKeyword.Value);
+        base.CanonicalKeywords.Append(FernKeyword.Value);
 
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-    [
-        new CalculationBaseVar(12m),
-        new ExtraDamageVar(1m),
-        new CalculatedDamageVar(ValueProp.Move)
-            .WithMultiplier((card, _) => card.Owner.Creature.GetPower<FusionLongLeafFernPower>()?.Amount ?? 0),
-        new PowerVar<FusionLongLeafFernPower>(3m),
-    ];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(11m, ValueProp.Move)];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        await HitCalculatedEnemy(ctx, play);
-        await Apply<FusionLongLeafFernPower>(ctx, play, play.Player.Creature, DynamicVars["FusionLongLeafFernPower"].BaseValue);
-
-        var combat = play.Player.Creature.CombatState;
-        if (combat is null)
-            return;
-
-        var discardCopy = combat.CreateCard<LongLeafFern>(play.Player);
-        var drawCopy = combat.CreateCard<LongLeafFern>(play.Player);
-        if (IsUpgraded)
-        {
-            CardCmd.Upgrade(discardCopy, CardPreviewStyle.None);
-            CardCmd.Upgrade(drawCopy, CardPreviewStyle.None);
-        }
-
+        await Block(ctx, play, DynamicVars.Block.BaseValue);
+        var discardCopy = CreateClone();
+        var drawCopy = CreateClone();
         await CardPileCmd.AddGeneratedCardToCombat(discardCopy, PileType.Discard, play.Player);
         await CardPileCmd.AddGeneratedCardToCombat(drawCopy, PileType.Draw, play.Player);
     }
 
-    protected override void OnUpgrade()
-    {
-        DynamicVars.CalculationBase.UpgradeValueBy(4m);
-        DynamicVars["FusionLongLeafFernPower"].UpgradeValueBy(2m);
-    }
+    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(4m);
 }

@@ -248,7 +248,7 @@ public sealed class Day0 : PlaceholderArtCard
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         var player = play.Player;
-        await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, player);
+        await Energy(ctx, play, DynamicVars.Energy.IntValue);
         await CardPileCmd.Draw(ctx, DynamicVars.Cards.BaseValue, player);
         await Apply<FusionDay0Power>(ctx, play, player.Creature, 1m);
     }

@@ -20,6 +20,7 @@ internal static class ViridisPowerIcons
         nameof(FusionLeafLitterPower) => $"{Root}/leaf_litter.ctex",
         nameof(FusionOldTreeRootsPower) => $"{Root}/old_tree_roots.ctex",
         nameof(FusionRootNetworkPower) => $"{Root}/root_network.ctex",
+        nameof(FusionMycorrhizalNetworkPower) => $"{Root}/mycorrhizal_network.ctex",
         nameof(FusionMycorrhizaPower) => $"{Root}/mycorrhiza.ctex",
         nameof(FusionFlowerBudPower) => $"{Root}/flower_bud.ctex",
         nameof(FusionLandedRootPower) => $"{Root}/landed_root.ctex",

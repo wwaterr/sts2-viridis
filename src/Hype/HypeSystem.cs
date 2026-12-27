@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using Viridis.Cards;
 using Viridis.Characters;
+using Viridis.Config;
 using Viridis.Powers;
 
 namespace Viridis.Hype;
@@ -129,19 +130,19 @@ public static class HypeSystem
         return amount;
     }
 
-    /// <summary>失去考子时，每点获得 1 点格挡。</summary>
+    /// <summary>完整模式下失去考子时，每点获得 1 点格挡。</summary>
     private static async Task GrantBlockForKaoziLoss(Player player, int amount)
     {
-        if (amount <= 0)
+        if (!ViridisSettings.IsFullHypeMode || amount <= 0)
             return;
 
         await CreatureCmd.GainBlock(player.Creature, amount, ValueProp.Unpowered, null);
     }
 
-    /// <summary>失去反踩时，每点获得 1 点活力。</summary>
+    /// <summary>完整模式下失去反踩时，每点获得 1 点活力。</summary>
     private static async Task GrantVigorForAntiStompLoss(PlayerChoiceContext ctx, Player player, int amount)
     {
-        if (amount <= 0)
+        if (!ViridisSettings.IsFullHypeMode || amount <= 0)
             return;
 
         await PowerCmd.Apply<VigorPower>(ctx, player.Creature, amount, player.Creature, null);
@@ -242,8 +243,8 @@ public static class HypeSystem
             return;
 
         var antiPower = creature.GetPower<FusionAntiStompPower>();
-        // 处在反踩时，获得考子翻倍。
-        if (antiPower is { Amount: > 0 })
+        // 完整模式下处在反踩时，获得考子翻倍。
+        if (ViridisSettings.IsFullHypeMode && antiPower is { Amount: > 0 })
             amount *= 2;
 
         bool flirting = creature.GetPower<FusionEssentialFlirtingPower>() is not null;
@@ -308,8 +309,8 @@ public static class HypeSystem
             return;
 
         var kaoziPower = creature.GetPower<FusionKaoziPower>();
-        // 处在考子时，获得反踩翻倍。
-        if (kaoziPower is { Amount: > 0 })
+        // 完整模式下处在考子时，获得反踩翻倍。
+        if (ViridisSettings.IsFullHypeMode && kaoziPower is { Amount: > 0 })
             amount *= 2;
 
         bool flirting = creature.GetPower<FusionEssentialFlirtingPower>() is not null;

@@ -36,7 +36,7 @@ public sealed class FusionCedarPower : ModPowerTemplate
         Creature? dealer,
         CardModel? cardSource)
     {
-        if (target != Owner || !props.HasFlag(ValueProp.Move))
+        if (target != Owner || dealer is not { IsEnemy: true } || !props.HasFlag(ValueProp.Move))
             return;
         await CreatureCmd.GainBlock(Owner, Amount, ValueProp.Unpowered, null);
     }
@@ -105,7 +105,7 @@ public sealed class FusionOverwaterPower : CultivatePowerBase
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
 
-    public override async Task OnCultivated(PlayerChoiceContext ctx, Player player)
+    public override async Task OnCultivated(PlayerChoiceContext ctx, Player player, CardModel plantedCard)
     {
         if (player != Owner.Player)
             return;

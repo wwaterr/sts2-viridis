@@ -141,11 +141,11 @@ public sealed class VineEntangle : CultivateCard
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionDivision")]
 public sealed class Division : CultivateCard
 {
-    public Division() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
+    public Division() : base(1, CardType.Skill, CardRarity.Common, TargetType.Self) { }
 
     protected override bool ShowsCultivateKeyword => true;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new IntVar("Copies", 2m)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new IntVar("Copies", 1m)];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
         => await CultivateSystem.CultivateWithCopies(ctx, play.Player, this, DynamicVars["Copies"].IntValue);
@@ -168,7 +168,7 @@ public sealed class TerminalBud : CultivateCard
 
         await CardPileCmd.Draw(ctx, 1m, play.Player);
 
-        var extra = CultivateSystem.PileCount(play.Player);
+        var extra = CultivateSystem.CountdownCount(play.Player);
         if (extra > 0)
             await CardPileCmd.Draw(ctx, extra, play.Player);
     }

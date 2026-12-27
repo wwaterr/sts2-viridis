@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Interop.AutoRegistration;
 using STS2RitsuLib.Scaffolding.Content;
@@ -17,11 +18,7 @@ namespace Viridis.Cards;
 
 // ---------- 先古牌 ----------
 
-/// <summary>
-/// 小松绿：永久栽培（被动，只有被其它效果栽培时才生效）。
-/// 打出时获得 3（5）格挡并随机造成 3（5）伤害，然后这两个数值翻倍，牌进入弃牌堆。
-/// 在栽培区时每个己方回合结束再触发一次，触发后同样翻倍。
-/// </summary>
+/// <summary>打出或永久栽培触发后，仅升级本场战斗中的这张牌（基础 7 伤/格挡）。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionSmallPine")]
 public sealed class SmallPine : CultivateCard
 {
@@ -30,7 +27,7 @@ public sealed class SmallPine : CultivateCard
     public SmallPine() : base(1, CardType.Attack, CardRarity.Ancient, TargetType.RandomEnemy) { }
 
     public override bool GainsBlock => true;
-
+    public override int MaxUpgradeLevel => 999_999_999; // 与暗淡匕首相同
 
     public override CardAssetProfile AssetProfile =>
         new(PortraitPath: CultivateCard.PortraitFor(GetType()));
@@ -47,38 +44,32 @@ public sealed class SmallPine : CultivateCard
     public override decimal PermanentDamageValue => DynamicVars.Damage.BaseValue;
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        new DynamicVar[]
-        {
-            new BlockVar(3m, ValueProp.Move),
-            new DamageVar(3m, ValueProp.Move),
-        };
+        [new BlockVar(7m, ValueProp.Move), new DamageVar(7m, ValueProp.Move)];
 
-    protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
-    {
-        await PlayEffects(ctx, play.Player, play);
-        DynamicVars.Block.BaseValue *= 2m;
-        DynamicVars.Damage.BaseValue *= 2m;
-    }
+    protected override Task OnPlay(PlayerChoiceContext ctx, CardPlay play) =>
+        ResolveAndUpgrade(ctx, play.Player, play);
 
-    private async Task PlayEffects(PlayerChoiceContext ctx, Player player, CardPlay? play)
+    internal async Task ResolveAndUpgrade(PlayerChoiceContext ctx, Player player, CardPlay? play)
     {
         await CreatureCmd.GainBlock(player.Creature, DynamicVars.Block.BaseValue, BlockProps.card, play);
 
-        var state = player.Creature.CombatState;
-        if (state is null)
-            return;
+        if (player.Creature.CombatState is { HittableEnemies.Count: > 0 } state)
+        {
+            await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
+                .FromCard(this, play)
+                .TargetingRandomOpponents(state)
+                .WithHitFx("vfx/vfx_attack_slash")
+                .Execute(ctx);
+        }
 
-        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
-            .FromCard(this, play)
-            .TargetingRandomOpponents(state)
-            .WithHitFx("vfx/vfx_attack_slash")
-            .Execute(ctx);
+        CardCmd.Upgrade(this, CardPreviewStyle.None);
     }
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Block.UpgradeValueBy(2m);
-        DynamicVars.Damage.UpgradeValueBy(2m);
+        decimal bonus = 3m + CurrentUpgradeLevel;
+        DynamicVars.Block.UpgradeValueBy(bonus);
+        DynamicVars.Damage.UpgradeValueBy(bonus);
     }
 }
 

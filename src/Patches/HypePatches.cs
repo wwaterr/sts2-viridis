@@ -9,6 +9,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Screens.InspectScreens;
+using Viridis.Config;
 using Viridis.Cultivate;
 using Viridis.Jirousu;
 using Viridis.Relics;
@@ -124,6 +125,36 @@ public static class CultivateAlwaysWithHarvestTipPatch
         var list = hoverTips.ToList();
         if (list.Count == 0)
             return;
+
+        if (!ViridisSettings.IsFullHypeMode)
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                var id = list[i].Id;
+                if (id is null)
+                    continue;
+                string? kw = null;
+                string? iconPath = null;
+                if (id.Contains("FUSION_KAOZI", StringComparison.OrdinalIgnoreCase))
+                {
+                    kw = "KAOZI";
+                    iconPath = ViridisKeywordIcons.Kaozi;
+                }
+                else if (id.Contains("FUSION_ANTI_STOMP", StringComparison.OrdinalIgnoreCase))
+                {
+                    kw = "ANTI_STOMP";
+                    iconPath = ViridisKeywordIcons.AntiStomp;
+                }
+                if (kw is not null && iconPath is not null)
+                {
+                    list[i] = new HoverTip(
+                        new LocString("card_keywords", $"VIRIDIS_KEYWORD_FUSION_{kw}.title"),
+                        new LocString("card_keywords", $"VIRIDIS_KEYWORD_FUSION_{kw}.simpleDescription"),
+                        ViridisKeywordIcons.Load(iconPath));
+                }
+            }
+            hoverTips = list;
+        }
 
         string cultivateId = CultivateTips.Cultivate.Id;
         string harvestId = CultivateTips.Harvest.Id;

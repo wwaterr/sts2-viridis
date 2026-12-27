@@ -1,3 +1,4 @@
+using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -75,32 +76,45 @@ public sealed class FusionDormantEndlessGuard : PlaceholderArtCard
     protected override void OnUpgrade() => DynamicVars["StretchPower"].UpgradeValueBy(3m);
 }
 
-/// <summary>工作量不饱和：栽培本牌和其他所有手牌，结束回合。升级保留。</summary>
+/// <summary>工作量不饱和：2费-罕见-技能。选择1张手牌，栽培其他所有手牌。升级后同时栽培本牌。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionUnderworked")]
 public sealed class Underworked : PlaceholderArtCard
 {
-    public Underworked() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
+    public Underworked() : base(2, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
 
     protected override bool ShowsCultivateKeyword => true;
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         var player = play.Player;
-        if (CultivateFlags.CanCultivate(player))
-        {
-            // 只处理打出时的手牌，排除栽培途中生成的新牌。
-            var hand = player.PlayerCombatState?.Hand;
-            var others = hand?.Cards.Where(c => c != this).ToArray() ?? [];
-            await CultivateSystem.Cultivate(ctx, player, this);
-            foreach (var card in others)
-                if (card.Pile == hand)
-                    await CultivateSystem.Cultivate(ctx, player, card);
-        }
+        if (!CultivateFlags.CanCultivate(player))
+            return;
 
-        PlayerCmd.EndTurn(player, canBackOut: false);
+        if (IsUpgraded)
+            await CultivateSystem.Cultivate(ctx, player, this);
+
+        var hand = player.PlayerCombatState?.Hand;
+        var others = hand?.Cards.Where(c => c != this).ToList() ?? [];
+        if (others.Count <= 1)
+            return;
+
+        var prefs = new CardSelectorPrefs(new LocString("cards", "VIRIDIS_CARD_FUSION_UNDERWORKED.select_prompt"), 1)
+        {
+            Cancelable = false,
+            RequireManualConfirmation = false
+        };
+        var selected = await CardSelectCmd.FromHand(ctx, player, prefs, c => c != this, this);
+        var kept = selected?.FirstOrDefault();
+        foreach (var card in others)
+        {
+            if (card != kept && card.Pile == hand)
+                await CultivateSystem.Cultivate(ctx, player, card);
+        }
     }
 
-    protected override void OnUpgrade() => AddKeyword(CardKeyword.Retain);
+    protected override void OnUpgrade()
+    {
+    }
 }
 
 /// <summary>去雄：1费-罕见-攻击。使栽培库的一半(向上取整)枯萎，每张枯萎的牌造成【9】（12）点伤害。</summary>
@@ -267,7 +281,7 @@ public sealed class RedSuperChat : PlaceholderArtCard, IHypeCard
     }
 }
 
-/// <summary>永久下放！：1费-普通-攻击。对所有敌人造成【8】（11）点伤害。选择栽培牌库中一张牌的剩余回合改为99。</summary>
+/// <summary>永久下放！：1费-普通-攻击。对所有敌人造成【9】（12）点伤害。选择栽培牌库中一张牌的剩余回合改为99。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionPermanentDemotion")]
 public sealed class PermanentDemotion : PlaceholderArtCard
 {
@@ -275,7 +289,7 @@ public sealed class PermanentDemotion : PlaceholderArtCard
 
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips => [CultivateTips.Cultivate];
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(8m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(9m, ValueProp.Move)];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {

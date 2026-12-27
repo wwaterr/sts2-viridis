@@ -41,12 +41,13 @@ public sealed class FarmerForm : CultivateCard
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
+        if (IsUpgraded)
+            await CultivateSystem.Grow(ctx, play.Player, 1);
         await Apply<FusionFarmerFormPower>(ctx, play, play.Player.Creature, 1m);
     }
 
     protected override void OnUpgrade()
     {
-        AddKeyword(CardKeyword.Innate);
     }
 }
 
@@ -166,36 +167,40 @@ public sealed class KaoziSlayer : CultivateCard, IHypeCard
 
     protected override IEnumerable<DynamicVar> CanonicalVars => new DynamicVar[]
     {
-        new DamageVar(16m, ValueProp.Move)
+        new DamageVar(16m, ValueProp.Move),
+        new IntVar("Multiplier", 3m),
     };
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
+        int kaoziStacks = HypeSystem.KaoziStacks(play.Player);
+
+        if (CombatState is { } combat && combat.HittableEnemies.Count > 0)
+        {
+            var targets = combat.HittableEnemies.ToList();
+            var results = new List<DamageResult>();
+            await using var attack = await AttackContext.CreateAsync(combat, ctx, play);
+            await CreatureCmd.TriggerAnim(play.Player.Creature, "Attack", play.Player.Character.AttackAnimDelay);
+            foreach (var enemy in targets)
+            {
+                var noAttackIntent = enemy.Monster?.IntendsToAttack != true;
+                var damage = DynamicVars.Damage.BaseValue + (noAttackIntent ? kaoziStacks * DynamicVars["Multiplier"].BaseValue : 0m);
+                results.AddRange(await CreatureCmd.Damage(ctx, enemy, damage, DamageProps.card, this, play));
+
+                if (noAttackIntent && enemy.IsAlive)
+                    await CreatureCmd.Stun(enemy);
+            }
+            attack.AddHit(results);
+        }
+
         if (play.Player.Creature.GetPower<FusionKaoziPower>() is { Amount: > 0 } kaozi)
             await HypeSystem.LoseKaozi(ctx, play.Player, kaozi.Amount);
         HypeSystem.RefreshPolarityDependents(play.Player);
-
-        if (CombatState is not { } combat || combat.HittableEnemies.Count == 0)
-            return;
-
-        var targets = combat.HittableEnemies.ToList();
-        var results = new List<DamageResult>();
-        await using var attack = await AttackContext.CreateAsync(combat, ctx, play);
-        await CreatureCmd.TriggerAnim(play.Player.Creature, "Attack", play.Player.Character.AttackAnimDelay);
-        foreach (var enemy in targets)
-        {
-            var triggersKaoziBonus = enemy.Monster?.IntendsToAttack != true;
-            var damage = DynamicVars.Damage.BaseValue * (triggersKaoziBonus ? 3m : 1m);
-            results.AddRange(await CreatureCmd.Damage(ctx, enemy, damage, DamageProps.card, this, play));
-
-            if (triggersKaoziBonus && enemy.IsAlive)
-                await CreatureCmd.Stun(enemy);
-        }
-        attack.AddHit(results);
     }
 
     protected override void OnUpgrade()
     {
         DynamicVars.Damage.UpgradeValueBy(5m);
+        DynamicVars["Multiplier"].UpgradeValueBy(1m);
     }
 }

@@ -17,7 +17,12 @@ public sealed class FusionCultivateFieldPower : PowerModel
     /// <summary>本场战斗累计收获的牌数（含先古牌的两张）。</summary>
     public int HarvestCount { get; private set; }
 
+    /// <summary>本场战斗累计栽培的牌数。</summary>
+    public int CultivateCount { get; private set; }
+
     public void RegisterHarvest() => HarvestCount++;
+
+    public void RegisterCultivate() => CultivateCount++;
 
     public override PowerType Type => PowerType.Buff;
 

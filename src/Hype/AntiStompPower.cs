@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Scaffolding.Content;
+using Viridis.Config;
 
 namespace Viridis.Hype;
 
@@ -20,7 +21,10 @@ public sealed class FusionAntiStompPower : ModPowerTemplate
 
     public override LocString Title => new("powers", "VIRIDIS_POWER_FUSION_ANTI_STOMP_POWER.title");
 
-    public override LocString Description => new("powers", "VIRIDIS_POWER_FUSION_ANTI_STOMP_POWER.description");
+    public override LocString Description => new("powers",
+        ViridisSettings.IsFullHypeMode
+            ? "VIRIDIS_POWER_FUSION_ANTI_STOMP_POWER.description"
+            : "VIRIDIS_POWER_FUSION_ANTI_STOMP_POWER.simpleDescription");
 
     public override PowerAssetProfile AssetProfile =>
         new("res://Viridis/images/powers/anti_stomp.ctex", "res://Viridis/images/powers/anti_stomp.ctex");

@@ -1,6 +1,5 @@
-using System.Reflection;
 using Godot;
-using HarmonyLib;
+using Viridis.Config;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -33,18 +32,12 @@ internal static partial class CultivateFanUI
     private static bool _failed, _trimFailed;
     private const float RecedeDistance = 100f; // Matches NPlayerHand._disablePosition.Y
     private const double RecedeDurationMs = 200.0; // Matches NPlayerHand._enableDisableDuration (0.2s)
-    private static readonly FieldInfo? HandIsDisabledField = AccessTools.Field(typeof(NPlayerHand), "_isDisabled");
-    private static readonly FieldInfo? HandAnimEnableTweenField = AccessTools.Field(typeof(NPlayerHand), "_animEnableTween");
-    private static readonly FieldInfo? HandAnimInTweenField = AccessTools.Field(typeof(NPlayerHand), "_animInTween");
-    private static readonly FieldInfo? HandAnimOutTweenField = AccessTools.Field(typeof(NPlayerHand), "_animOutTween");
     private static bool _turnReceded;
     private static float _recedeOffset, _recedeFrom, _recedeTo;
     private static ulong _recedeStartMs;
-    private static bool _handHoverActive;
-    private static float _handHoverOffset, _handHoverFrom, _handHoverTo;
-    private static ulong _handHoverStartMs;
     internal static IReadOnlyList<Planting> Slots => _slots;
-    internal static float RecedeOffset => _recedeOffset;
+    internal static float RecedeOffset => CultivateFanLayout.RecedeShift(
+        _recedeOffset / RecedeDistance, CultivateFanLayout.RestDrop, RecedeDistance);
     internal static bool IsReceded => _recedeTo > 0f || _recedeOffset > 0.5f;
 
     private sealed class Crop(Control face, Label title, Label timer, TextureRect clock)
@@ -60,6 +53,7 @@ internal static partial class CultivateFanUI
         internal Tween? Slide;
         internal Control? Details;
         internal bool Recalculate;
+        internal int DisplayedLevel;
         internal (decimal Block, decimal Damage) Stored;
     }
 
@@ -169,7 +163,9 @@ internal static partial class CultivateFanUI
         {
             _player = player;
             _ui = ui;
-            if (!_slots.SequenceEqual(pending, ReferenceEqualityComparer.Instance))
+            // 菌根可在槽位顺序不变时改变牌名、稀有度、费用和缓存的悬停说明。
+            if (!_slots.SequenceEqual(pending, ReferenceEqualityComparer.Instance)
+                || Crops.Any(pair => !pair.Key.Permanent && pair.Value.DisplayedLevel != pair.Key.UpgradeLevel))
             {
                 LowerInspection(immediate: true);
                 _slots = pending.ToArray();
@@ -177,7 +173,7 @@ internal static partial class CultivateFanUI
                 ReadyExtraHand.RefreshFan();
                 foreach (var (plant, old) in Crops.ToArray())
                 {
-                    if (!plant.IsReady && _slots.Contains(plant))
+                    if (!plant.IsReady && _slots.Contains(plant) && (plant.Permanent || old.DisplayedLevel == plant.UpgradeLevel))
                         continue;
                     old.Face.Hide();
                     old.Face.QueueFree();
@@ -198,6 +194,7 @@ internal static partial class CultivateFanUI
                             ui.MoveChild(_layer, 0);
                         }
                         crop = Build(plant);
+                        crop.DisplayedLevel = plant.UpgradeLevel;
                         Crops.Add(plant, crop);
                         _layer.AddChild(crop.Face);
                     }
@@ -205,8 +202,18 @@ internal static partial class CultivateFanUI
                     crop.LastTime = -1; // Refit the text after a change in fan density.
                 }
             }
+            // 永久栽培升级不会改变槽位顺序，标题要独立刷新。
+            foreach (var (plant, crop) in Crops)
+            {
+                if (!plant.Permanent || crop.Title.Text == plant.Title)
+                    continue;
+                float width = crop.Title.Size.X * crop.Title.Scale.X;
+                crop.Title.Text = plant.Title;
+                crop.Title.AddThemeColorOverride("font_color", new Color(plant.Upgraded ? "bffa80" : "fff5d7"));
+                FitLine(crop.Title, width, 41, 28);
+            }
             _nextTick = 0;
-            Tick(false);
+            Tick(IsReceded || ReadyHandUI.InCardPlay);
         }
         catch (Exception ex)
         {
@@ -334,6 +341,7 @@ internal static partial class CultivateFanUI
         var crop = Crops[_slots[i]];
         crop.Slide?.Kill();
         crop.Slide = null;
+        face.ZIndex = 0;
         face.Position = pose.Offset;
         face.RotationDegrees = pose.Angle;
         face.Scale = Vector2.One * pose.Scale;
@@ -413,9 +421,7 @@ internal static partial class CultivateFanUI
         {
             if (!GodotObject.IsInstanceValid(enemy) || enemy.Entity is not { IsEnemy: true, IsAlive: true }
                 || !enemy.IsInsideTree()) continue;
-            var display = enemy.GetNodeOrNull<Control>("%HealthBar");
-            var hp = display?.GetNodeOrNull<NHealthBar>("%HealthBar")?.HpBarContainer
-                ?? display?.GetNodeOrNull<Control>("%HpBarHitbox");
+            var hp = HealthBar(enemy);
             if (hp == null || !GodotObject.IsInstanceValid(hp) || !hp.IsVisibleInTree()
                 || hp.Size.X <= 0 || hp.Size.Y <= 0) continue;
             var rect = toUi * hp.GetGlobalTransformWithCanvas() * new Rect2(Vector2.Zero, hp.Size);
@@ -432,8 +438,6 @@ internal static partial class CultivateFanUI
         try
         {
             ulong now = Time.GetTicksMsec();
-            if (now < _nextTick && !(suppressHover && _raised >= 0)) return;
-            _nextTick = now + 32;
             if (_raised < 0 && !suppressHover && now >= _nextClearance && GodotObject.IsInstanceValid(_ui) && _ui!.IsInsideTree())
             {
                 _nextClearance = now + 200;
@@ -453,8 +457,12 @@ internal static partial class CultivateFanUI
             if (Crops.Count == 0 || _layer is null || !GodotObject.IsInstanceValid(_layer) || !_layer.IsInsideTree())
                 return;
             var size = _layer.GetViewportRect().Size;
-            _layer.Position = new Vector2(size.X / 2, size.Y + _recedeOffset);
-            UpdateInspection(_layer, size, suppressHover);
+            _layer.Position = new Vector2(size.X / 2, size.Y + RecedeOffset);
+            // Track the pointer every frame. Only throttle the timer labels.
+            int previous = _raised;
+            UpdateInspection(_layer, size, suppressHover || IsUiBlocked(_layer));
+            if (now < _nextTick && previous == _raised) return;
+            _nextTick = now + 32;
             var combat = CombatManager.Instance;
             bool afterTick = _player?.Creature?.CombatState?.CurrentSide == CombatSide.Enemy
                 || combat.EndingPlayerTurnPhaseOne || combat.EndingPlayerTurnPhaseTwo;
@@ -513,8 +521,8 @@ internal static partial class CultivateFanUI
             _turnReceded = false;
         }
 
-        bool creatureHovered = hasCrops && IsHoveringCreature(viewport);
-        bool shouldRecede = hasCrops && (_turnReceded || creatureHovered);
+        bool blocked = IsUiBlocked(_layer);
+        bool shouldRecede = hasCrops && (_turnReceded || (!blocked && ShouldAvoid(viewport, ViridisSettings.Preferences)));
         float target = shouldRecede ? RecedeDistance : 0f;
         if (MathF.Abs(target - _recedeTo) > 0.01f)
         {
@@ -539,107 +547,11 @@ internal static partial class CultivateFanUI
         if (_layer is not null && GodotObject.IsInstanceValid(_layer) && _layer.IsInsideTree())
         {
             var size = _layer.GetViewportRect().Size;
-            _layer.Position = new Vector2(size.X / 2, size.Y + _recedeOffset);
+            _layer.Position = new Vector2(size.X / 2, size.Y + RecedeOffset);
         }
 
-        ReadyExtraHand.ApplyRecedeOffset(_recedeOffset);
-        UpdateHandHoverRecede(creatureHovered && !_turnReceded);
-        return _recedeOffset;
-    }
-
-    private static void UpdateHandHoverRecede(bool wantHandHover)
-    {
-        var hand = NPlayerHand.Instance;
-        if (hand is null || !GodotObject.IsInstanceValid(hand) || !hand.IsInsideTree())
-        {
-            ResetHandHoverState();
-            return;
-        }
-
-        // Never fight native AnimDisable (turn end / action execution) or combat AnimIn / AnimOut.
-        bool nativeDisabled = HandIsDisabledField?.GetValue(hand) is true;
-        bool inOutRunning = IsTweenRunning(HandAnimInTweenField?.GetValue(hand) as Tween)
-            || IsTweenRunning(HandAnimOutTweenField?.GetValue(hand) as Tween);
-        if (nativeDisabled || inOutRunning)
-        {
-            ResetHandHoverState();
-            return;
-        }
-
-        bool blocked = hand.InCardPlay || ReadyHandUI.InCardPlay || hand.CurrentMode != NPlayerHand.Mode.Play;
-        float target = wantHandHover && !blocked ? RecedeDistance : 0f;
-
-        if (!_handHoverActive && target <= 0f)
-            return;
-
-        if (!_handHoverActive)
-        {
-            _handHoverActive = true;
-            if (HandAnimEnableTweenField?.GetValue(hand) is Tween enableTween && GodotObject.IsInstanceValid(enableTween))
-                enableTween.Kill();
-            _handHoverOffset = hand.Position.Y;
-            _handHoverFrom = _handHoverOffset;
-            _handHoverTo = target;
-            _handHoverStartMs = Time.GetTicksMsec();
-        }
-        else if (MathF.Abs(target - _handHoverTo) > 0.01f)
-        {
-            if (target > 0f && HandAnimEnableTweenField?.GetValue(hand) is Tween enableTween && GodotObject.IsInstanceValid(enableTween))
-                enableTween.Kill();
-            _handHoverFrom = _handHoverOffset;
-            _handHoverTo = target;
-            _handHoverStartMs = Time.GetTicksMsec();
-        }
-
-        if (MathF.Abs(_handHoverOffset - _handHoverTo) > 0.01f)
-        {
-            double t = Math.Clamp((Time.GetTicksMsec() - _handHoverStartMs) / RecedeDurationMs, 0.0, 1.0);
-            float eased = 1f - MathF.Pow(1f - (float)t, 3f);
-            _handHoverOffset = t >= 1.0 ? _handHoverTo : float.Lerp(_handHoverFrom, _handHoverTo, eased);
-        }
-        else
-        {
-            _handHoverOffset = _handHoverTo;
-        }
-
-        hand.Position = new Vector2(hand.Position.X, _handHoverOffset);
-        if (_handHoverTo <= 0f && MathF.Abs(_handHoverOffset) < 0.01f)
-        {
-            hand.Position = new Vector2(hand.Position.X, 0f);
-            ResetHandHoverState();
-        }
-    }
-
-    private static bool IsTweenRunning(Tween? tween)
-        => tween is not null && GodotObject.IsInstanceValid(tween) && tween.IsRunning();
-
-    private static void ResetHandHoverState()
-    {
-        _handHoverActive = false;
-        _handHoverOffset = 0f;
-        _handHoverFrom = 0f;
-        _handHoverTo = 0f;
-        _handHoverStartMs = 0;
-    }
-
-    private static bool IsHoveringCreature(Viewport? viewport)
-    {
-        if (NCombatRoom.Instance is { } room)
-        {
-            foreach (var creature in room.CreatureNodes)
-            {
-                if (GodotObject.IsInstanceValid(creature) && creature.IsInsideTree() && creature.IsFocused)
-                    return true;
-            }
-        }
-
-        for (Node? node = viewport?.GuiGetHoveredControl(); node is not null; node = node.GetParent())
-        {
-            if (node is NCreature { IsInteractable: true })
-                return true;
-        }
-
-        return false;
+        ReadyExtraHand.ApplyRecedeOffset(RecedeOffset);
+        return RecedeOffset;
     }
 
     internal static void Reset()
@@ -651,7 +563,6 @@ internal static partial class CultivateFanUI
         _recedeFrom = 0f;
         _recedeTo = 0f;
         _recedeStartMs = 0;
-        ResetHandHoverState();
         if (GodotObject.IsInstanceValid(_layer))
         {
             _layer!.Hide();

@@ -61,7 +61,7 @@ public sealed class ApicalDominance : CultivateCard
 {
     public ApicalDominance() : base(1, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy) { }
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(8m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(6m, ValueProp.Move)];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
@@ -71,7 +71,7 @@ public sealed class ApicalDominance : CultivateCard
         await Hit(ctx, play, play.Target, DynamicVars.Damage.BaseValue, 1 + Pile(play));
     }
 
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2m);
 }
 
 /// <summary>引水：获得 1 能量；库数非空时抽 1 张。</summary>
@@ -80,17 +80,17 @@ public sealed class WaterDrawing : CultivateCard
 {
     public WaterDrawing() : base(2, CardType.Attack, CardRarity.Common, TargetType.AllEnemies) { }
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(12m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(11m, ValueProp.Move)];
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         await HitAll(ctx, play, DynamicVars.Damage.BaseValue);
-        int energy = Pile(play);
+        int energy = CultivateSystem.CountdownCount(play.Player);
         if (energy > 0)
             await Energy(ctx, play, energy);
     }
 
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(4m);
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);
 }
 
 /// <summary>煎蛋！本回合获得5（7）点力量。</summary>
@@ -158,7 +158,7 @@ public sealed class MeltToWater : PlaceholderArtCard
         if (n <= 0)
             return;
 
-        await PlayerCmd.GainEnergy(n, play.Player);
+        await Energy(ctx, play, n);
         // Each Wither grants its own packet, including Dexterity and Frail.
         for (int i = 0; i < n; i++)
             await Block(ctx, play, DynamicVars.Block.BaseValue);

@@ -28,8 +28,9 @@ public static class CultivateSystem
     private static string PlantingTitle(CardModel target) =>
         target.Title; // CardModel.Title already includes the upgrade suffix.
 
+    // 产物按升级前的基础费用分池。0 费有自己的池，X 费和无费用材料沿用 1 费规则。
     public static int XOf(CardModel card) =>
-        card.EnergyCost.CostsX ? 1 : Math.Clamp(card.EnergyCost.Canonical, 1, 3);
+        card.EnergyCost.CostsX || card.EnergyCost.Canonical < 0 ? 1 : Math.Min(card.EnergyCost.Canonical, 3);
 
     public static CardRarity? TargetRarity(CardRarity r) => r switch
     {
@@ -217,6 +218,10 @@ public static class CultivateSystem
         return result;
     }
 
+    // 保留 0.7.3 接口，供需要栽培并立刻枯萎刚种下作物的效果复用。
+    public static Task<int> CultivateAndWither(PlayerChoiceContext ctx, Player player, AbstractModel source)
+        => PlantRangeFromHand(ctx, player, source, 1, 1, 0, witherImmediately: true);
+
     private static async Task<int> PlantRangeFromHand(
         PlayerChoiceContext ctx,
         Player player,
@@ -225,7 +230,8 @@ public static class CultivateSystem
         int maxCount,
         int extraTurns,
         bool harvestImmediately = false,
-        int extraCopies = 0)
+        int extraCopies = 0,
+        bool witherImmediately = false)
     {
         if (!CultivateFlags.CanCultivate(player))
         {
@@ -294,14 +300,14 @@ public static class CultivateSystem
             var readyMatch = readyPairs.FirstOrDefault(p => ReferenceEquals(p.DisplayCard, card));
             if (readyMatch.Planting is not null)
             {
-                if (await PlantReadyPlanting(ctx, player, readyMatch.Planting, extraTurns, harvestImmediately, extraCopies))
+                if (await PlantReadyPlanting(ctx, player, readyMatch.Planting, extraTurns, harvestImmediately, extraCopies, witherImmediately))
                     planted++;
                 continue;
             }
 
             if (hand is null || card.Pile != hand)
                 continue;
-            if (await PlantCard(ctx, player, card, hand, extraTurns, harvestImmediately, extraCopies))
+            if (await PlantCard(ctx, player, card, hand, extraTurns, harvestImmediately, extraCopies, witherImmediately: witherImmediately))
                 planted++;
         }
 
@@ -313,14 +319,15 @@ public static class CultivateSystem
 
     // ---------- 事件通知 ----------
 
-    private static async Task NotifyCultivated(PlayerChoiceContext ctx, Player player)
+    private static async Task NotifyCultivated(PlayerChoiceContext ctx, Player player, CardModel plantedCard)
     {
         ViridisMotion.Play(player, ViridisMotion.Cultivate);
+        player.Creature.GetPower<FusionCultivateFieldPower>()?.RegisterCultivate();
         foreach (var p in player.Creature.Powers.OfType<CultivatePowerBase>().ToList())
         {
             try
             {
-                await p.OnCultivated(ctx, player);
+                await p.OnCultivated(ctx, player, plantedCard);
             }
             catch (Exception e)
             {
@@ -358,6 +365,18 @@ public static class CultivateSystem
     /// <summary>当前栽培区中处于待收获状态的牌数。</summary>
     public static int ReadyCount(Player? player)
         => player?.Creature?.GetPower<FusionCultivateFieldPower>()?.Pending.Count(p => p.IsReady) ?? 0;
+
+    /// <summary>当前栽培区中处于倒计时状态（非待收获、非永久栽培）的牌数。</summary>
+    public static int CountdownCount(Player? player)
+        => player?.Creature?.GetPower<FusionCultivateFieldPower>()?.Pending.Count(p => !p.IsReady && !p.Permanent) ?? 0;
+
+    /// <summary>本场战斗累计收获的牌数。</summary>
+    public static int HarvestedCount(Player? player)
+        => player?.Creature?.GetPower<FusionCultivateFieldPower>()?.HarvestCount ?? 0;
+
+    /// <summary>本场战斗累计栽培的牌数。</summary>
+    public static int CultivatedCount(Player? player)
+        => player?.Creature?.GetPower<FusionCultivateFieldPower>()?.CultivateCount ?? 0;
 
     /// <summary>当前是否因手牌中的《忘记浇水！》而禁止收获。</summary>
     public static bool IsHarvestBlocked(Player? player)
@@ -633,8 +652,9 @@ public static class CultivateSystem
             return 0;
 
         var src = candidates[player.RunState.Rng.CombatCardSelection.NextInt(candidates.Count)];
-        var copy = new Planting(src.SourceId, src.TargetRarity, 1, src.Count, src.SourceRarity, src.Upgraded, src.Title)
+        var copy = new Planting(src.SourceId, src.TargetRarity, src.X, src.Count, src.SourceRarity, src.Upgraded, src.Title)
         {
+            TurnsLeft = 1,
             UpgradeLevel = src.UpgradeLevel,
             TargetedHarvestId = src.TargetedHarvestId,
         };
@@ -779,11 +799,11 @@ public static class CultivateSystem
                 if (combat is not null && ModelDb.GetByIdOrNull<CardModel>(readyCard.Id) is { } canonical)
                 {
                     clone = combat.CreateCard(canonical, player);
-                    if (readyCard.IsUpgraded && !clone.IsUpgraded && clone.IsUpgradable)
+                    if (readyCard.IsUpgraded && clone.IsUpgradable)
                     {
                         try
                         {
-                            CardCmd.Upgrade(clone, MegaCrit.Sts2.Core.Nodes.CommonUi.CardPreviewStyle.None);
+                            InheritHarvestUpgrades(clone, readyCard.CurrentUpgradeLevel);
                         }
                         catch (Exception e)
                         {
@@ -834,7 +854,7 @@ public static class CultivateSystem
                 Permanent = src.Permanent,
                 StoredBlock = src.StoredBlock,
                 StoredDamage = src.StoredDamage,
-                Card = src.Card,
+                Card = (CardModel?)src.Card?.ClonePreservingMutability(),
                 TurnsLeft = src.Permanent ? int.MaxValue : Math.Max(1, src.TurnsLeft + extraTurns)
             };
             power.Pending.Add(copy);
@@ -929,7 +949,7 @@ public static class CultivateSystem
         {
             planting.Permanent = true;
             planting.TurnsLeft = int.MaxValue;
-            planting.Card = target;
+            planting.Card = (CardModel)target.ClonePreservingMutability();
             planting.StoredBlock = permanent.PermanentBlockValue;
             planting.StoredDamage = permanent.PermanentDamageValue;
         }
@@ -943,7 +963,7 @@ public static class CultivateSystem
             await PowerCmd.Remove(fast);
 
         CultivatePileUI.Refresh(player);
-        await NotifyCultivated(ctx, player);
+        await NotifyCultivated(ctx, player, target);
 
         if (target is CultivateCard cultivatedCard)
             await cultivatedCard.OnCultivated(ctx, player);
@@ -1016,14 +1036,14 @@ public static class CultivateSystem
             : Task.CompletedTask;
 
     private static Task<bool> PlantReadyPlanting(PlayerChoiceContext ctx, Player player, Planting ready,
-        int extraTurns, bool harvestImmediately, int extraCopies)
+        int extraTurns, bool harvestImmediately, int extraCopies, bool witherImmediately = false)
         => ready.IsReady && ready.ReadyCard is { } target
-            ? PlantCard(ctx, player, target, null, extraTurns, harvestImmediately, extraCopies, ready)
+            ? PlantCard(ctx, player, target, null, extraTurns, harvestImmediately, extraCopies, ready, witherImmediately)
             : Task.FromResult(false);
 
     private static async Task<bool> PlantCard(PlayerChoiceContext ctx, Player player, CardModel target,
         CardPile? sourcePile, int extraTurns = 0, bool harvestImmediately = false, int extraCopies = 0,
-        Planting? ready = null)
+        Planting? ready = null, bool witherImmediately = false)
     {
         try
         {
@@ -1043,7 +1063,7 @@ public static class CultivateSystem
                     sourcePile,
                     permanent.PermanentBlockValue,
                     permanent.PermanentDamageValue,
-                    ready);
+                    ready, witherImmediately);
                 if (planted)
                     for (int i = 0; i < extraCopies; i++)
                         await CultivateCopy(ctx, player, target);
@@ -1086,10 +1106,16 @@ public static class CultivateSystem
             if (fast is not null)
                 await PowerCmd.Remove(fast);
             CultivatePileUI.Refresh(player);
-            await NotifyCultivated(ctx, player);
+            await NotifyCultivated(ctx, player, target);
 
             if (target is CultivateCard cultivatedCard)
                 await cultivatedCard.OnCultivated(ctx, player);
+
+            if (witherImmediately)
+            {
+                await Wither(ctx, player, planting);
+                return true;
+            }
 
             // 分株：复制是真正独立种下的作物，各自在栽培区显示并独立倒计时。
             for (int i = 0; i < extraCopies; i++)
@@ -1109,7 +1135,7 @@ public static class CultivateSystem
                 };
                 copy.TurnsLeft = planting.TurnsLeft;
                 power.Pending.Add(copy);
-                await NotifyCultivated(ctx, player);
+                await NotifyCultivated(ctx, player, target);
                 if (target is CultivateCard source)
                     await source.OnCultivated(ctx, player);
             }
@@ -1159,7 +1185,7 @@ public static class CultivateSystem
         CardPile? sourcePile,
         decimal block,
         decimal damage,
-        Planting? ready = null)
+        Planting? ready = null, bool witherImmediately = false)
     {
         try
         {
@@ -1179,6 +1205,7 @@ public static class CultivateSystem
                 PlantingTitle(target))
             {
                 Permanent = true,
+                UpgradeLevel = target.CurrentUpgradeLevel,
                 CultivatedOnTurn = player.PlayerCombatState?.TurnNumber,
                 TurnsLeft = int.MaxValue,
                 StoredBlock = block,
@@ -1198,7 +1225,10 @@ public static class CultivateSystem
 
             power.Pending.Add(planting);
             CultivatePileUI.Refresh(player);
-            await NotifyCultivated(ctx, player);
+            await NotifyCultivated(ctx, player, target);
+
+            if (witherImmediately)
+                await Wither(ctx, player, planting);
 
             Log.Info($"[Cultivate] permanently planted {target.Id} from {sourcePile?.Type.ToString() ?? "ready"} block={block} damage={damage}");
             return true;
@@ -1258,22 +1288,16 @@ public static class CultivateSystem
 
     private static async Task TriggerPermanent(PlayerChoiceContext ctx, Player player, Planting p)
     {
-        await CreatureCmd.GainBlock(player.Creature, p.StoredBlock, BlockProps.card, null);
+        // 小松绿是当前唯一的永久栽培牌。独立实例让分株和复制品各自升级。
+        if (p.Card is not SmallPine pine)
+            return;
 
-        var state = player.Creature.CombatState;
-        if (state is not null && p.Card is not null)
-        {
-            await DamageCmd.Attack(p.StoredDamage)
-                .FromCard(p.Card, null)
-                .TargetingRandomOpponents(state)
-                .WithHitFx("vfx/vfx_attack_slash")
-                .Execute(ctx);
-        }
-
-        p.StoredBlock *= 2m;
-        p.StoredDamage *= 2m;
-
-        Log.Info($"[Cultivate] permanent trigger {p.Title}: block={p.StoredBlock / 2} damage={p.StoredDamage / 2} -> next {p.StoredBlock}/{p.StoredDamage}");
+        await pine.ResolveAndUpgrade(ctx, player, null);
+        p.UpgradeLevel = pine.CurrentUpgradeLevel;
+        p.Upgraded = pine.IsUpgraded;
+        p.Title = PlantingTitle(pine);
+        p.StoredBlock = pine.PermanentBlockValue;
+        p.StoredDamage = pine.PermanentDamageValue;
     }
 
     private static async Task<FusionCultivateFieldPower?> GetOrApply(PlayerChoiceContext ctx, Player player, CardModel source)
@@ -1359,6 +1383,14 @@ public static class CultivateSystem
         return maturedCrops;
     }
 
+    // 多级产物（微小种子 +2 → 小松绿 +2）继承全部等级，普通牌仍受自身升级上限约束。
+    private static void InheritHarvestUpgrades(CardModel card, int levels)
+    {
+        int goal = Math.Min(levels, card.MaxUpgradeLevel);
+        for (int i = card.CurrentUpgradeLevel; i < goal; i++)
+            CardCmd.Upgrade(card, MegaCrit.Sts2.Core.Nodes.CommonUi.CardPreviewStyle.None);
+    }
+
     private static CardModel? CreateReadyCard(Player player, Planting p)
     {
         var canonical = p.TargetedHarvestId is { } targetedId
@@ -1385,11 +1417,11 @@ public static class CultivateSystem
             return null;
 
         // 升级继承：被栽培的牌是升级版，产物牌也是升级版
-        if (p.Upgraded && !card.IsUpgraded && card.IsUpgradable)
+        if (p.Upgraded && card.IsUpgradable)
         {
             try
             {
-                CardCmd.Upgrade(card, MegaCrit.Sts2.Core.Nodes.CommonUi.CardPreviewStyle.None);
+                InheritHarvestUpgrades(card, Math.Max(1, p.UpgradeLevel));
                 Log.Info($"[Cultivate] inherited upgrade -> {card.Id} upgraded={card.IsUpgraded}");
             }
             catch (Exception e)
@@ -1613,29 +1645,34 @@ public static class CultivateSystem
 
     private static CardModel? Pick(Player player, CardRarity? rarity, int x, bool statusOnly)
     {
-        // X 费可作材料，普通收获的同费池和回退池都只给固定费用的牌。
-        var all = Pool(statusOnly).Where(c => c.Rarity == rarity && !c.EnergyCost.CostsX).ToList();
-
-        // 先要求可生成，实在没有就放宽（原型期避免因为标志位导致空池）
+        var all = Pool(statusOnly).Where(c => c.Rarity == rarity &&
+            (c.EnergyCost.CostsX ? rarity == CardRarity.Ancient : c.EnergyCost.Canonical is >= 0 and <= 3)).ToList();
         var generatable = all.Where(c => c.CanBeGeneratedInCombat).ToList();
         var source = generatable.Count > 0 ? generatable : all;
+        var rng = player.RunState.Rng.CombatCardSelection;
 
-        var exact = source.Where(c => c.EnergyCost.Canonical == x).ToList();
-        if (exact.Count > 0)
-            return exact[player.RunState.Rng.CombatCardSelection.NextInt(exact.Count)];
-
-        // 回退：从 X-1 开始逐级向下，只接受更低费用
-        for (int fallbackCost = x - 1; fallbackCost >= 0; fallbackCost--)
+        // 先古 X 费共享全部费用档。以半份为单位，每张固定费权重 1，每张 X 费权重 0.5。
+        // 4 费山绿篱不参与抽取或分母；没有 X 费先古时不额外消耗随机数。
+        var wild = source.Where(c => c.EnergyCost.CostsX).ToList();
+        if (wild.Count > 0)
         {
-            var lower = source.Where(c => c.EnergyCost.Canonical == fallbackCost).ToList();
-            if (lower.Count == 0)
-                continue;
-
-            Log.Info($"[Cultivate] no {rarity} card with cost {x}, falling back to cost {fallbackCost}");
-            return lower[player.RunState.Rng.CombatCardSelection.NextInt(lower.Count)];
+            const int fixedWeight = 2;
+            const int xWeight = 1;
+            int wildTotal = wild.Count * xWeight;
+            int roll = rng.NextInt((source.Count - wild.Count) * fixedWeight + wildTotal);
+            if (roll < wildTotal)
+                return wild[roll / xWeight];
         }
 
-        return null;
+        // 固定费用优先同费，缺档逐级向下。X 费的 Canonical 也是 0，不能再次进 0 费池。
+        for (int cost = x; cost >= 0; cost--)
+        {
+            var candidates = source.Where(c => !c.EnergyCost.CostsX && c.EnergyCost.Canonical == cost).ToList();
+            if (candidates.Count > 0)
+                return candidates[rng.NextInt(candidates.Count)];
+        }
+
+        return wild.Count > 0 ? wild[rng.NextInt(wild.Count)] : null;
     }
 }
 
@@ -1650,19 +1687,19 @@ public sealed class Planting
         SourceRarity = sourceRarity;
         Upgraded = upgraded;
         Title = title;
-        TurnsLeft = x;
+        TurnsLeft = Math.Max(1, x); // 0 费仍需生长 1 回合。
     }
 
     public ModelId SourceId { get; }
-    public CardRarity? TargetRarity { get; }
-    public CardRarity SourceRarity { get; }
+    public CardRarity? TargetRarity { get; internal set; }
+    public CardRarity SourceRarity { get; internal set; }
     public int X { get; }
     public int Count { get; }
     internal int? RemainingHarvest { get; set; }
-    public bool Upgraded { get; }
+    public bool Upgraded { get; internal set; }
     /// <summary>被栽培牌的升级等级（支持多级升级，如微小种子 +2）。</summary>
-    public int UpgradeLevel { get; init; }
-    public string Title { get; }
+    public int UpgradeLevel { get; set; }
+    public string Title { get; internal set; }
     public int TurnsLeft { get; set; }
 
     /// <summary>待收获：倒计时已归零并生成产物牌，于栽培区等待打出或回合末收获。</summary>

@@ -41,7 +41,7 @@ public sealed class Sorbaria : AncientPlaceholderArtCard
     public override bool GainsBlock => true;
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        new DynamicVar[] { new BlockVar(15m, ValueProp.Move) };
+        new DynamicVar[] { new BlockVar(20m, ValueProp.Move) };
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
@@ -59,7 +59,7 @@ public sealed class Sorbaria : AncientPlaceholderArtCard
             await CardPileCmd.Draw(ctx, debuffs.Count, player);
     }
 
-    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(5m);
+    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(6m);
 }
 
 /// <summary>塔黄：对所有敌人造成当前格挡值 2（3）倍的伤害。保留。</summary>
@@ -81,7 +81,7 @@ public sealed class TowerRhubarb : AncientPlaceholderArtCard
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionCushionWillow")]
 public sealed class CushionWillow : AncientPlaceholderArtCard
 {
-    public CushionWillow() : base(1, CardType.Skill, CardRarity.Ancient, TargetType.Self) { }
+    public CushionWillow() : base(0, CardType.Skill, CardRarity.Ancient, TargetType.Self) { }
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
@@ -102,8 +102,8 @@ public sealed class Apple : AncientPlaceholderArtCard
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         new DynamicVar[]
         {
-            new BlockVar(18m, ValueProp.Move),
-            new DamageVar(18m, ValueProp.Move),
+            new BlockVar(14m, ValueProp.Move),
+            new DamageVar(14m, ValueProp.Move),
         };
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
@@ -115,8 +115,8 @@ public sealed class Apple : AncientPlaceholderArtCard
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Block.UpgradeValueBy(7m);
-        DynamicVars.Damage.UpgradeValueBy(7m);
+        DynamicVars.Block.UpgradeValueBy(5m);
+        DynamicVars.Damage.UpgradeValueBy(5m);
     }
 }
 
@@ -124,7 +124,7 @@ public sealed class Apple : AncientPlaceholderArtCard
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionBlackEyedSusan")]
 public sealed class BlackEyedSusan : AncientPlaceholderArtCard
 {
-    public BlackEyedSusan() : base(1, CardType.Attack, CardRarity.Ancient, TargetType.AnyEnemy) { }
+    public BlackEyedSusan() : base(2, CardType.Attack, CardRarity.Ancient, TargetType.AnyEnemy) { }
 
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
     [
@@ -134,7 +134,7 @@ public sealed class BlackEyedSusan : AncientPlaceholderArtCard
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         new DynamicVar[]
         {
-            new DamageVar(10m, ValueProp.Move),
+            new DamageVar(16m, ValueProp.Move),
             new EnergyVar(2),
         };
 
@@ -150,7 +150,6 @@ public sealed class BlackEyedSusan : AncientPlaceholderArtCard
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(4m);
         DynamicVars.Energy.UpgradeValueBy(1m);
     }
 }
@@ -170,7 +169,7 @@ public sealed class EveningPrimrose : AncientPlaceholderArtCard
         new[] { CardKeyword.Exhaust, CardKeyword.Ethereal };
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        new DynamicVar[] { new PowerVar<VulnerablePower>(1m) };
+        new DynamicVar[] { new PowerVar<VulnerablePower>(2m) };
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
@@ -184,7 +183,7 @@ public sealed class EveningPrimrose : AncientPlaceholderArtCard
 
     protected override void OnUpgrade()
     {
-        AddKeyword(CardKeyword.Retain);
+        DynamicVars["VulnerablePower"].UpgradeValueBy(2m);
     }
 
     private static decimal GetAttackIntentDamage(Creature target, Player player)
@@ -201,24 +200,31 @@ public sealed class EveningPrimrose : AncientPlaceholderArtCard
     }
 }
 
-/// <summary>黄刺玫：每打出一张牌，获得荆棘。</summary>
+/// <summary>黄刺玫：2费-先古-能力。获得1点荆棘；每打出一张技能牌（升级后：任意牌）获得1点荆棘。</summary>
 [RegisterCard(typeof(ViridisCardPool), StableEntryStem = "FusionYellowRose")]
 public sealed class YellowRose : AncientPlaceholderArtCard
 {
-    public YellowRose() : base(3, CardType.Power, CardRarity.Ancient, TargetType.Self) { }
+    public YellowRose() : base(2, CardType.Power, CardRarity.Ancient, TargetType.Self) { }
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         new DynamicVar[] { new PowerVar<FusionYellowRosePower>(1m) };
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        await Apply<FusionYellowRosePower>(ctx, play, play.Player.Creature,
-            DynamicVars["FusionYellowRosePower"].BaseValue);
+        await Apply<ThornsPower>(ctx, play, play.Player.Creature, 1m);
+        var power = await PowerCmd.Apply<FusionYellowRosePower>(
+            ctx, play.Player.Creature, 1m, play.Player.Creature, this);
+        if (power is not null)
+        {
+            if (IsUpgraded)
+                power.AnyCardStacks++;
+            else
+                power.SkillStacks++;
+        }
     }
 
     protected override void OnUpgrade()
     {
-        DynamicVars["FusionYellowRosePower"].UpgradeValueBy(1m);
     }
 }
 
@@ -238,7 +244,7 @@ public sealed class MicaPhilodendron : AncientPlaceholderArtCard
 
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
-        await CardPileCmd.Draw(ctx, 3m, play.Player);
+        await CardPileCmd.Draw(ctx, 2m, play.Player);
         await Apply<FusionMicaWardPower>(ctx, play, play.Player.Creature,
             DynamicVars["FusionMicaWardPower"].BaseValue);
     }
@@ -272,5 +278,6 @@ public sealed class Bittercress : AncientPlaceholderArtCard
     protected override void OnUpgrade()
     {
         DynamicVars.Damage.UpgradeValueBy(4m);
+        DynamicVars["Draw"].UpgradeValueBy(1m);
     }
 }

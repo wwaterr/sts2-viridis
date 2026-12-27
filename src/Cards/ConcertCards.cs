@@ -92,7 +92,12 @@ public sealed class HeavenlyMelody : CultivateCard
     protected override async Task OnPlay(PlayerChoiceContext ctx, CardPlay play)
     {
         HypeSystem.Add(play.Player, (int)DynamicVars["Viewer"].BaseValue);
-        await HypeSystem.GainKaozi(ctx, play.Player, (int)DynamicVars["FusionKaoziPower"].BaseValue, this);
+        int amount = (int)DynamicVars["FusionKaoziPower"].BaseValue;
+        bool flippedToAnti = play.Player.Creature?.GetPower<Viridis.Powers.FusionNailongVoiceChangerPower>() is not null;
+        if (flippedToAnti)
+            await HypeSystem.GainAntiStomp(ctx, play.Player, amount, this);
+        else
+            await HypeSystem.GainKaozi(ctx, play.Player, amount, this);
         await Energy(ctx, play, (int)DynamicVars.Energy.BaseValue);
         await CardPileCmd.Draw(ctx, 1m, play.Player);
     }

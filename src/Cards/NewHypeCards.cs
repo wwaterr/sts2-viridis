@@ -32,7 +32,7 @@ public sealed class LikeYou : PlaceholderArtCard, IHypeCard
 
     protected override IEnumerable<IHoverTip> CardSpecificHoverTips =>
     [
-        HoverTipFactory.FromCard<Joy>(IsUpgraded),
+        HoverTipFactory.FromCard<Joy>(),
         HoverTipFactory.FromPower<FusionKaoziPower>(),
         HoverTipFactory.FromKeyword(ViewerCountKeyword.Value),
     ];
@@ -42,16 +42,15 @@ public sealed class LikeYou : PlaceholderArtCard, IHypeCard
         var state = play.Player.Creature.CombatState!;
         var joys = new List<CardModel>();
         for (var i = 0; i < 2; i++)
-        {
-            var joy = state.CreateCard<Joy>(play.Player);
-            if (IsUpgraded)
-                CardCmd.Upgrade(joy, CardPreviewStyle.None);
-            joys.Add(joy);
-        }
+            joys.Add(state.CreateCard<Joy>(play.Player));
         await CardPileCmd.AddGeneratedCardsToCombat(joys, PileType.Hand, play.Player);
+        if (IsUpgraded)
+            await CardPileCmd.AddGeneratedCardToCombat(state.CreateCard<Joy>(play.Player), PileType.Draw, play.Player, CardPilePosition.Random);
         await Apply<FusionLikeYouPower>(ctx, play, play.Player.Creature, DynamicVars["FusionKaoziPower"].BaseValue);
         HypeCardPreview.RefreshNow(play.Player);
     }
+
+    protected override void OnUpgrade() => DynamicVars["FusionKaoziPower"].UpgradeValueBy(1m);
 }
 
 public sealed class FusionLikeYouPower : ModPowerTemplate
@@ -61,7 +60,7 @@ public sealed class FusionLikeYouPower : ModPowerTemplate
     public override LocString Title => new("powers", "VIRIDIS_POWER_FUSION_LIKE_YOU_POWER.title");
     public override LocString Description => new("powers", "VIRIDIS_POWER_FUSION_LIKE_YOU_POWER.description");
     public override PowerAssetProfile AssetProfile =>
-        new("res://Viridis/images/powers/like_you.ctex", "res://Viridis/images/powers/like_you.ctex");
+        new("res://images/ui/emote/heart.png", "res://images/ui/emote/heart.png");
 
     public override async Task AfterCardPlayed(PlayerChoiceContext ctx, CardPlay play)
     {

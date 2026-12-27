@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.HoverTips;
+using Viridis.Config;
 
 namespace Viridis.Hype;
 
@@ -184,15 +185,25 @@ public static class HypeCounterUI
     {
         try
         {
-            CardKeyword keyword;
+            IHoverTip tip;
             if (owner == _viewers?.Panel)
-                keyword = ViewerCountKeyword.Value;
+                tip = HoverTipFactory.FromKeyword(ViewerCountKeyword.Value);
             else if (_sign == 0)
                 return;
             else
-                keyword = _sign > 0 ? KaoziKeyword.Value : AntiStompKeyword.Value;
+            {
+                string kw = _sign > 0 ? "KAOZI" : "ANTI_STOMP";
+                string descKey = ViridisSettings.IsFullHypeMode
+                    ? $"VIRIDIS_KEYWORD_FUSION_{kw}.description"
+                    : $"VIRIDIS_KEYWORD_FUSION_{kw}.simpleDescription";
+                string iconPath = _sign > 0 ? ViridisKeywordIcons.Kaozi : ViridisKeywordIcons.AntiStomp;
+                tip = new HoverTip(
+                    new LocString("card_keywords", $"VIRIDIS_KEYWORD_FUSION_{kw}.title"),
+                    new LocString("card_keywords", descKey),
+                    ViridisKeywordIcons.Load(iconPath));
+            }
             NHoverTipSet.Remove(owner);
-            var tipSet = NHoverTipSet.CreateAndShow(owner, HoverTipFactory.FromKeyword(keyword), HoverTipAlignment.Right);
+            var tipSet = NHoverTipSet.CreateAndShow(owner, tip, HoverTipAlignment.Right);
             if (tipSet is not null && owner.IsInsideTree())
                 tipSet.SetAlignment(owner.GetGlobalRect(), HoverTipAlignment.Right);
         }

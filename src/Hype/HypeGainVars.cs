@@ -3,6 +3,8 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using Viridis.Cards;
+using Viridis.Config;
+using Viridis.Powers;
 
 namespace Viridis.Hype;
 
@@ -17,7 +19,7 @@ internal static class HypeGainPreview
     {
         int amount = (int)baseAmount;
         var player = card?.Owner;
-        if (amount <= 0 || player?.Creature is null)
+        if (amount <= 0 || player?.Creature is null || !ViridisSettings.IsFullHypeMode)
             return amount;
 
         int anti = HypeSystem.AntiStompStacks(player);
@@ -35,7 +37,7 @@ internal static class HypeGainPreview
     {
         int amount = (int)baseAmount;
         var player = card?.Owner;
-        if (amount <= 0 || player?.Creature is null)
+        if (amount <= 0 || player?.Creature is null || !ViridisSettings.IsFullHypeMode)
             return amount;
 
         int kaozi = HypeSystem.KaoziStacks(player);
@@ -60,7 +62,10 @@ public sealed class KaoziGainVar : PowerVar<FusionKaoziPower>
         base.UpdateCardPreview(card, previewMode, target, runGlobalHooks);
         if (card.Owner?.Creature is null)
             return;
-        PreviewValue = HypeGainPreview.KaoziGain(card, BaseValue);
+        if (card is HeavenlyMelody && card.Owner.Creature.GetPower<FusionNailongVoiceChangerPower>() is not null)
+            PreviewValue = HypeGainPreview.AntiStompGain(card, BaseValue);
+        else
+            PreviewValue = HypeGainPreview.KaoziGain(card, BaseValue);
     }
 }
 
@@ -88,7 +93,10 @@ public sealed class KaoziGainIntVar : IntVar
         base.UpdateCardPreview(card, previewMode, target, runGlobalHooks);
         if (card.Owner?.Creature is null)
             return;
-        PreviewValue = HypeGainPreview.KaoziGain(card, BaseValue);
+        if (card is HeavenlyMelody && card.Owner.Creature.GetPower<FusionNailongVoiceChangerPower>() is not null)
+            PreviewValue = HypeGainPreview.AntiStompGain(card, BaseValue);
+        else
+            PreviewValue = HypeGainPreview.KaoziGain(card, BaseValue);
     }
 }
 

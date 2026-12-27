@@ -23,11 +23,11 @@ internal static class FusionCardTips
             yield return CultivateTips.Wither;
         if (card is FruitSmash)
             yield return CultivateTips.WitherXTo;
-        if (card is CoinStream or FullGreen or KitaBlessing or VtuberAppreciationStream)
+        if (card is CoinStream or FullGreen or KitaBlessing or Mabaoer or VtuberAppreciationStream)
             yield return HoverTipFactory.FromKeyword(ViewerCountKeyword.Value);
-        if (card is FruitSmash or FullGreen or Mabaoer)
+        if (card is FruitSmash or FullGreen)
             yield return HoverTipFactory.FromKeyword(KaoziKeyword.Value);
-        if (card is StreamEmperor or ResinShell || (card is Mabaoer && card.IsUpgraded))
+        if (card is StreamEmperor or ResinShell)
             yield return HoverTipFactory.FromKeyword(AntiStompKeyword.Value);
         if (card is TrueGymnosperm)
             yield return HoverTipFactory.FromKeyword(GymnospermKeyword.Value);
@@ -53,6 +53,8 @@ internal static class FusionCardTips
             yield return HoverTipFactory.FromPower<RegenPower>();
         if (card is MountainHedge)
             yield return HoverTipFactory.FromPower<IntangiblePower>();
+        if (card is Cedar)
+            yield return HoverTipFactory.FromPower<BlurPower>();
         if (card is YellowRose)
             yield return HoverTipFactory.FromPower<ThornsPower>();
     }

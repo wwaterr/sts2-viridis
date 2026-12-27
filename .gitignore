@@ -3,3 +3,12 @@ obj/
 dist/
 archive/
 __pycache__/
+*.py[cod]
+/studio_data/drafts.json
+/studio_data/drafts_*.json
+/studio_data/staging_art/
+/studio_data/staging_sfx/
+/studio_data/catalog_snapshot.json
+/studio_data/catalog_snapshot_*.json
+/studio_data/submissions/index.json
+/studio_data/studio_mode.json

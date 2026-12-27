@@ -12,8 +12,7 @@ using Viridis.Cards;
 namespace Viridis.Powers;
 
 /// <summary>
-/// 慢启动歌回的能力：每个己方回合开始，把 Amount 张状态牌变化为歌回124（优先手牌），
-/// 然后 Amount +1。第一次触发时 Amount 为 1。
+/// 慢启动唱唱歌的能力：每个己方回合开始，把至多 Amount 张状态牌变化为歌回124（优先手牌）。
 /// </summary>
 public sealed class FusionSlowStartSongPower : ModPowerTemplate
 {
@@ -33,26 +32,32 @@ public sealed class FusionSlowStartSongPower : ModPowerTemplate
         if (player != Owner.Player)
             return;
 
+        await TransformStatusesAsync(choiceContext, player, Amount);
+    }
+
+    public async Task TransformStatusesAsync(PlayerChoiceContext choiceContext, Player player, int maxCount)
+    {
+        if (maxCount <= 0)
+            return;
+
         var statuses = new List<CardModel>();
         CollectStatuses(PileType.Hand, player, statuses);
         CollectStatuses(PileType.Draw, player, statuses);
         CollectStatuses(PileType.Discard, player, statuses);
 
-        if (statuses.Count > 0)
-        {
-            var count = Math.Min(Amount, statuses.Count);
-            var transformations = new List<CardTransformation>();
-            foreach (var original in statuses.Take(count))
-            {
-                var replacement = CombatState.CreateCard<HeavenlyMelody>(player);
-                transformations.Add(new CardTransformation(original, replacement));
-            }
+        if (statuses.Count == 0)
+            return;
 
-            await CardCmd.Transform(transformations, null);
-            Flash();
+        var count = Math.Min(maxCount, statuses.Count);
+        var transformations = new List<CardTransformation>();
+        foreach (var original in statuses.Take(count))
+        {
+            var replacement = CombatState.CreateCard<HeavenlyMelody>(player);
+            transformations.Add(new CardTransformation(original, replacement));
         }
 
-        SetAmount(Amount + 1);
+        await CardCmd.Transform(transformations, null);
+        Flash();
     }
 
     private static void CollectStatuses(PileType pileType, Player player, List<CardModel> output)

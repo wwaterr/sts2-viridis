@@ -6,6 +6,7 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using STS2RitsuLib.Scaffolding.Content;
+using Viridis.Config;
 
 namespace Viridis.Hype;
 
@@ -19,7 +20,10 @@ public sealed class FusionKaoziPower : ModPowerTemplate
 
     public override LocString Title => new("powers", "VIRIDIS_POWER_FUSION_KAOZI_POWER.title");
 
-    public override LocString Description => new("powers", "VIRIDIS_POWER_FUSION_KAOZI_POWER.description");
+    public override LocString Description => new("powers",
+        ViridisSettings.IsFullHypeMode
+            ? "VIRIDIS_POWER_FUSION_KAOZI_POWER.description"
+            : "VIRIDIS_POWER_FUSION_KAOZI_POWER.simpleDescription");
 
     public override PowerAssetProfile AssetProfile =>
         new("res://Viridis/images/powers/kaozi.ctex", "res://Viridis/images/powers/kaozi.ctex");

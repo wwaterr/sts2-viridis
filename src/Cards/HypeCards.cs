@@ -54,7 +54,7 @@ public sealed class SurpriseStream : CultivateCard, IHypeCard
     public SurpriseStream() : base(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy) { }
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        new[] { new DamageVar(8m, ValueProp.Move) };
+        new[] { new DamageVar(7m, ValueProp.Move) };
 
     public override IEnumerable<CardKeyword> CanonicalKeywords =>
         new[] { ViewerCountKeyword.Value };
@@ -100,7 +100,7 @@ public sealed class SurpriseStream : CultivateCard, IHypeCard
             HypeSystem.Add(play.Player, damageDealt);
     }
 
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2m);
 }
 
 /// <summary>倒下：本回合已打出过牌则无法打出；给反踩，回复 30% 最大生命并结束回合。</summary>

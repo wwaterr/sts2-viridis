@@ -107,12 +107,12 @@ public sealed class FusionRandomDropPower : ModPowerTemplate
     }
 }
 
-/// <summary>奶龙变声器：唱/歌牌额外获得反踩；提供反踩的牌减费并在打出时造成同接伤害。</summary>
+/// <summary>奶龙变声器：歌回124改为提供反踩；提供反踩的牌减费并在打出时随机造成同接伤害。</summary>
 public sealed class FusionNailongVoiceChangerPower : ModPowerTemplate
 {
     public override PowerType Type => PowerType.Buff;
 
-    public override PowerStackType StackType => PowerStackType.Counter;
+    public override PowerStackType StackType => PowerStackType.Single;
 
     public override PowerAssetProfile AssetProfile =>
         new("res://Viridis/images/powers/nailong_voice_changer.ctex", "res://Viridis/images/powers/nailong_voice_changer.ctex");
@@ -124,9 +124,6 @@ public sealed class FusionNailongVoiceChangerPower : ModPowerTemplate
     {
         if (play.Player != Owner.Player)
             return;
-
-        if (NailongVoiceChangerRules.IsZeroCostCard(play.Card))
-            await HypeSystem.GainAntiStomp(ctx, play.Player, Amount, play.Card);
 
         if (!NailongVoiceChangerRules.ProvidesAntiStomp(play.Card))
             return;
